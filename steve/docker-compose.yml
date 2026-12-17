@@ -1,0 +1,130 @@
+# ════════════════════════════════════════════════════════════════════════════
+# SteVe, the OCPP 1.6J server for phase 1.
+#
+# Every fact in this file was read off the SteVe project itself rather than
+# assumed (see steve/README.md, "What was verified"):
+#
+#   • SteVe requires JDK 25 or newer, Maven, and MySQL or MariaDB — not
+#     PostgreSQL. Our own database is Postgres; SteVe's is separate and stays
+#     separate.
+#   • There is no official published image. The documented route is to build
+#     from the repository, which is what the build: block below does.
+#   • The project's own compose file puts the web interface on 8180, so that is
+#     kept here to match the documentation a technician will read.
+#   • It supports OCPP 1.2/1.5/1.6, S and J, including the 1.6 security
+#     extensions. It does NOT list 2.0.1. That matches the estate: ten BESCORE
+#     units, all 1.6J.
+#
+# UNVERIFIED, and marked as such wherever it is used: whether the REST API
+# answers under /api/v1/... or /steve/api/v1/..., and the exact field names in
+# its Transaction schema. The shim is where those get pinned down, against a
+# running instance, instead of being guessed at here.
+#
+#   docker compose up -d --build        first run; the build takes a while
+#   docker compose logs -f steve        watch it come up
+#   docker compose down                 stop, keeping the database
+#   docker compose down -v              stop and destroy the database
+# ════════════════════════════════════════════════════════════════════════════
+
+name: spero-ocpp
+
+services:
+  # ── SteVe's own database ──────────────────────────────────────────────────
+  # MariaDB, because that is what SteVe supports. The charset and collation are
+  # the ones SteVe's setup SQL asks for.
+  steve-db:
+    image: mariadb:11.4
+    container_name: spero-steve-db
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: stevedb
+      MARIADB_USER: steve
+      # Both of these must match what SteVe is built with (see README).
+      MARIADB_PASSWORD: ${STEVE_DB_PASSWORD:?set STEVE_DB_PASSWORD in steve/.env}
+      MARIADB_ROOT_PASSWORD: ${STEVE_DB_ROOT_PASSWORD:?set STEVE_DB_ROOT_PASSWORD in steve/.env}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      # SteVe's README: the database time zone must match SteVe's, and SteVe
+      # defaults to UTC. Ghana is UTC+0, so everything here is UTC and the
+      # timestamps on a receipt cannot be an hour out.
+      - --default-time-zone=+00:00
+    volumes:
+      - steve-db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks: [ocpp]
+
+  # ── SteVe itself ──────────────────────────────────────────────────────────
+  steve:
+    container_name: spero-steve
+    restart: unless-stopped
+    build:
+      # Pinned to a tag, never to master: master is where the API spec says
+      # 3.15.0-SNAPSHOT, and a charging estate does not run a snapshot.
+      context: https://github.com/steve-community/steve.git#steve-3.15.0
+      dockerfile: Dockerfile
+      args:
+        DB_HOST: steve-db
+        DB_PORT: "3306"
+        DB_DATABASE: stevedb
+        DB_USERNAME: steve
+        DB_PASSWORD: ${STEVE_DB_PASSWORD:?}
+    depends_on:
+      steve-db:
+        condition: service_healthy
+    ports:
+      # The web interface and the charge points' WebSocket share this port:
+      #   web UI     http://<host>:8180/steve/manager
+      #   OCPP 1.6J  ws://<host>:8180/steve/websocket/CentralSystemService/<id>
+      - "8180:8180"
+    environment:
+      TZ: UTC
+    volumes:
+      # SteVe reads its settings from application-docker.properties, NOT the
+      # prod one. README has what goes in it.
+      - ./application-docker.properties:/code/src/main/resources/application-docker.properties:ro
+    networks: [ocpp]
+
+  # ── the shim ──────────────────────────────────────────────────────────────
+  # Four routes in our vocabulary (/remote-start, /remote-stop,
+  # /connector-status, /transactions) plus the push that forwards every OCPP
+  # message to Supabase as it happens. It holds SteVe's basic-auth credential so
+  # no Edge Function has to, and it is the only thing in this file that knows
+  # SteVe's table and field names.
+  #
+  # It is NOT written yet. The Edge Functions code against its contract
+  # (supabase/functions/_shared/gateway.ts) and report "Charging is not
+  # connected yet" until it answers, which is the honest state of phase 1.
+  shim:
+    container_name: spero-shim
+    restart: unless-stopped
+    profiles: ["shim"]          # docker compose --profile shim up
+    build:
+      context: ./shim
+    depends_on:
+      steve:
+        condition: service_started
+    ports:
+      - "8181:8181"
+    environment:
+      STEVE_BASE: http://steve:8180
+      STEVE_USER: ${STEVE_API_USER:?}
+      STEVE_PASSWORD: ${STEVE_API_PASSWORD:?}
+      # The shim writes to Supabase as the gateway, which is why service_role
+      # lives here and nowhere else.
+      SUPABASE_URL: ${SUPABASE_URL:?}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:?}
+      # What the Edge Functions present as their bearer token.
+      SHIM_TOKEN: ${OCPP_GATEWAY_TOKEN:?}
+    networks: [ocpp]
+
+volumes:
+  steve-db:
+
+networks:
+  ocpp:
+    driver: bridge

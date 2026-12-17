@@ -5,3 +5,7 @@ __pycache__/
 *.pyc
 node_modules/
 .DS_Store
+
+# SteVe and the shim
+steve/.env
+steve/application-docker.properties

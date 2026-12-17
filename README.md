@@ -154,3 +154,71 @@ in the seed are prototype personas.
 Section C of `verify.sql` now reads each role's uid from the database instead of
 hard-coding one, so it runs unchanged locally and against a real project. If a
 role has no `auth_uid` yet, its block fails with that reason and psql exits 3.
+
+## The write path
+
+`0002_rls.sql` grants staff no INSERT, UPDATE or DELETE anywhere. Every change a
+person makes goes through one of the functions in `0003_functions.sql`, which run
+as their owner, resolve the caller from `auth.uid()` rather than from an
+argument, read their money limit from the `roles` table, and write their own
+audit row in the same transaction:
+
+| function | who | limit |
+|---|---|---|
+| `credit_wallet(driver, amount, memo)` | operator, operations, finance, owner | GHS 50 / 500 / unlimited, from `roles.credit_limit` |
+| `refund_session(session, amount, memo)` | same | same, and never more than the charge cost, never twice |
+| `close_session_manually(session, reason)` | operations, owner | billed at the last meter reading, marked reconstructed |
+| `authorise_charge(id_tag, bay_id)` | `service_role` only | answers the gateway: Accepted / Blocked / Invalid / Expired |
+
+The balance a driver needs to start is derived from the price, not typed:
+session fee plus five kWh at the tariff in force — GHS 29.50 at the Standard
+price.
+
+    psql -d spero -f scripts/verify_functions.sql     # section D
+
+Section D becomes each role and checks what §7 actually allows: an operator may
+credit GHS 50 and not GHS 50.01, a technician may not move money at all, a
+GHS 200 refund on a GHS 138.40 charge is refused, two refunds may not overpay
+one charge, and a hand-ended charge bills 18.0 kWh at GHS 101.00 from the last
+reading. It also asserts that Operations can move money but cannot read its own
+`money.*` audit row, while finance can — which is `audit_read` doing its job.
+
+## Charging
+
+Three Edge Functions, in `supabase/functions/`:
+
+| | |
+|---|---|
+| `start-charge` | authorises, checks the bay is free, sends RemoteStartTransaction |
+| `stop-charge` | sends RemoteStopTransaction for the caller's own open charge |
+| `sync-steve` | the reconciliation backstop, not the live path |
+
+None of them creates or closes a session. The charger does that, with
+StartTransaction and StopTransaction, and the close trigger prices it. A session
+written optimistically from an Edge Function would leave a phantom charge on
+every refused start, and the `sessions` EXCLUDE constraint would then refuse the
+real one.
+
+They speak to a four-route contract (`_shared/gateway.ts`), not to SteVe. Until
+a gateway answers, they say *"Charging is not connected yet"* rather than
+failing obscurely. `steve/README.md` has the routes, what was verified about
+SteVe and what was not.
+
+**Not yet type-checked.** Deno is not installed in the environment these were
+written in, so the three functions have never been compiled. Run
+`deno check supabase/functions/**/*.ts` before deploying them.
+
+## Faults
+
+`simulator/faults.py` sends the six things that actually go wrong, as real
+OCPP 1.6J traffic, against the mock central system or against SteVe:
+
+    python3 simulator/mock_csms.py --port 9000 &
+    python3 simulator/faults.py --list
+    python3 simulator/faults.py --scenario site-outage
+
+`cable-lock`, `overheat`, `no-draw`, `site-outage`, `firmware-behind`,
+`ground-fault`. Two of them carry no vendor error code at all — a bay reporting
+Charging at 0 W, and a whole site that has simply stopped answering — because
+those are the ones the control centre has to infer rather than be told. All six
+were run against `mock_csms.py` and behave as described.
