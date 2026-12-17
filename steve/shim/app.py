@@ -71,14 +71,25 @@ STEVE_WS = os.environ.get(
 )
 STEVE_USER = os.environ.get("STEVE_USER", "")
 STEVE_PASSWORD = os.environ.get("STEVE_PASSWORD", "")
-# SteVe's Web API is gated on a header pair, not on HTTP basic. Its own config
-# says so: "The header key and value for Web API access using API key
-# authorization. Both must be set for Web APIs to be enabled. Otherwise, we will
-# block all calls." Its OpenAPI export declares basicAuth, which is not what
-# this gate checks, and upstream ships webapi.value EMPTY — so a SteVe nobody
-# has configured answers 401 to everything no matter what credential is sent.
-STEVE_API_KEY_HEADER = os.environ.get("STEVE_API_KEY_HEADER", "STEVE-API-KEY")
-STEVE_API_KEY_VALUE = os.environ.get("STEVE_API_KEY_VALUE", "")
+# HOW SteVe's WEB API ACTUALLY AUTHENTICATES, after three wrong answers.
+#
+#   Its OpenAPI export says        basicAuth.
+#   Its properties file says       an API-key header pair, "both must be set
+#                                  for Web APIs to be enabled".
+#   Its SOURCE says                SecurityConfiguration.apiKeyFilterChain
+#                                  installs a BasicAuthenticationFilter, and
+#                                  ApiAuthenticationManager looks the username
+#                                  up in the web_user table and BCrypt-matches
+#                                  a SEPARATE api_password column.
+#
+# The source wins. It is HTTP Basic, with the web username and the value of
+# `webapi.value` — NOT the UI password, which lives in web_user.password and is
+# a different hash. `webapi.key` is referenced in no Java source in 3.15.0; the
+# header mechanism is vestigial. Verified against a running steve-3.15.0:
+# GET /steve/api/v1/statistics/connected answered 200 {"connections":[]} with
+# that pair, and 302 to the signin page with anything else.
+STEVE_API_USER = os.environ.get("STEVE_API_USER") or os.environ.get("STEVE_USER", "")
+STEVE_API_SECRET = os.environ.get("STEVE_API_SECRET", "")
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
 SERVICE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
 SHIM_TOKEN = os.environ.get("SHIM_TOKEN", "")
@@ -98,20 +109,11 @@ def now() -> str:
 
 
 def steve_auth() -> dict[str, str]:
-    """What SteVe's Web API actually wants.
-
-    The API key header is the gate. Basic auth is sent alongside because the
-    web interface uses it and older builds may check it on these routes too;
-    sending both costs nothing and removes a class of 401 that is otherwise
-    very hard to tell apart from "the API is switched off".
-    """
-    h: dict[str, str] = {}
-    if STEVE_API_KEY_VALUE:
-        h[STEVE_API_KEY_HEADER] = STEVE_API_KEY_VALUE
-    if STEVE_USER or STEVE_PASSWORD:
-        raw = f"{STEVE_USER}:{STEVE_PASSWORD}".encode()
-        h["Authorization"] = "Basic " + base64.b64encode(raw).decode()
-    return h
+    """HTTP Basic, web username plus the API secret. See the note above."""
+    if not (STEVE_API_USER and STEVE_API_SECRET):
+        return {}
+    raw = f"{STEVE_API_USER}:{STEVE_API_SECRET}".encode()
+    return {"Authorization": "Basic " + base64.b64encode(raw).decode()}
 
 
 # ════════════════════════════ SteVe's REST API ═════════════════════════════
@@ -142,13 +144,13 @@ class Steve:
                     if r.status != 404:
                         self.base = candidate
                         LOG.info("SteVe REST answers at %s (HTTP %s)", candidate, r.status)
-                        if r.status == 401:
+                        if r.status in (302, 401):
                             LOG.warning(
-                                "but it answered 401. SteVe's Web API is disabled "
-                                "until webapi.value is set in "
-                                "application-docker.properties, and is gated on "
-                                "the %s header \u2014 not the HTTP basic its "
-                                "OpenAPI export declares.", STEVE_API_KEY_HEADER)
+                                "but it answered %s. The API wants HTTP Basic with "
+                                "the web_user name and the webapi.value secret \u2014 "
+                                "NOT the UI password, and not an API-key header. A "
+                                "302 to /signin means the credential was not "
+                                "recognised at all.", r.status)
                         return candidate
                     LOG.debug("%s → 404", candidate)
             except Exception as e:                     # noqa: BLE001
@@ -476,7 +478,7 @@ async def health(req: web.Request) -> web.Response:
     return web.json_response({
         "ok": True,
         "steve_api": base,
-        "steve_api_key_set": bool(STEVE_API_KEY_VALUE),
+        "steve_api_credential_set": bool(STEVE_API_USER and STEVE_API_SECRET),
         "mirror": {"written": m.written, "dropped": m.dropped, "queued": m.q.qsize()},
         "mirroring": bool(SUPABASE_URL and SERVICE_KEY),
     })

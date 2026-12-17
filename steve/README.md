@@ -41,20 +41,45 @@ Verified from the project's README and its OpenAPI export:
 | REST auth | HTTP basic (`"security": [{"basicAuth": []}]`) |
 | Time zone | SteVe's database must share SteVe's time zone; UTC is its default |
 
-**Not verified, and the shim is where it gets settled against a running
-instance:**
+### Settled against a running steve-3.15.0, 17 Dec 2026
 
-- Whether the REST routes answer at `/api/v1/...` or `/steve/api/v1/...`. The
-  spec declares `servers: [{"url": "/"}]` while the UI lives under `/steve/`.
-- The field names in SteVe's `Transaction` schema. The part of `api-docs.json`
-  holding it could not be read, so **do not** assume `transactionId`,
-  `meterStart` or `idTag` until a live response has been looked at.
-- Whether the released `steve-3.15.0` ships the same API as the master snapshot
-  the spec was exported from.
+All three unknowns are now answered by the thing itself rather than by its
+documentation.
 
-Pin the tag, bring it up, read one real response, then write the shim against
-what it actually says. Guessing those three things into the compose file would
-have looked tidier and been worse.
+**Base path: `/steve/api/v1/...`.** `/api/v1/statistics/connected` answers 404;
+`/steve/api/v1/statistics/connected` answers. `context.path = steve` is why.
+
+**Authentication: HTTP Basic, web username + the `webapi.value` secret.** Three
+sources said three different things, and only the source code was right:
+
+| Source | Claim |
+|---|---|
+| `api-docs.json` | `basicAuth` |
+| `application-docker.properties` | an API-key header pair, *"both must be set for Web APIs to be enabled"* |
+| **`SecurityConfiguration.java`** | `apiKeyFilterChain` installs a `BasicAuthenticationFilter`; `ApiAuthenticationManager` looks the username up in `web_user` and BCrypt-matches a **separate `api_password` column** |
+
+`webapi.key` appears in no Java source in 3.15.0 — the header mechanism is
+vestigial. The UI password and the API password are different hashes in the same
+row, so the UI credential gets a 401 on the API and the API credential will not
+log you into the UI.
+
+**`Transaction` field names**, from a real charge rather than a schema:
+
+```
+id  chargeBoxId  chargeBoxPk  connectorId  ocppIdTag  ocppTagPk
+startTimestamp  startValue  stopTimestamp  stopValue  stopReason
+stopEventActor  userId
+```
+
+`startValue` and `stopValue` come back as **strings** (`'0'`, `'500'`), not
+numbers. Every candidate `pick()` was written to accept turned out to be the
+right one, so the shim normalised a real transaction without a single change —
+which is the whole argument for having written it defensively.
+
+**Registering a charge point has no API.** The REST surface is operations,
+`ocppTags`, `statistics` and `transactions` only. Charge points go in through
+the web UI or straight into `charge_box`, which is what the estate seeding in
+this README does.
 
 ## The shim
 
@@ -133,9 +158,24 @@ back, that an inbound RemoteStartTransaction crosses the other way, that the
 register stops exactly on target so no reading was lost or duplicated, and that
 connector 0 and the sessions were not mirrored.
 
-Both suites pass. Neither has met the real SteVe — that is what bringing the
-compose file up is for, and it is the moment the two unverified things above
-get settled.
+Both suites pass, and on 17 Dec 2026 the shim met the real SteVe for the first
+time and a full charge went through it:
+
+```
+charge_point.py → shim → SteVe
+  Authorize(SPRD0001)              → Accepted
+  StartTransaction                 → transactionId 1 from SteVe
+  StatusNotification Charging      → mirrored to connector_state
+  MeterValues 500 Wh               → relayed
+  StopTransaction meterStop 500    → Accepted
+  Finishing → Available            → mirrored
+  mirror: 11 written, 0 dropped
+```
+
+and the two bays behind that charge point — `SPR-ACC-05` and `SPR-ACC-06` —
+appeared in Supabase's `connector_state` with the charge's own timestamps.
+`/health` reported the base path it discovered and that its credential was
+accepted.
 
 ## Running it
 

@@ -119,22 +119,25 @@ services:
       # 8181 is the four routes the Edge Functions call.
       - "8081:8081"
       - "8181:8181"
+    # NOTE: these use :- rather than :?. `:?` is interpolated for every compose
+    # command whatever the profile, so one unset shim variable stopped `up`,
+    # `down` and `ps` working for SteVe as well. The shim checks its own
+    # configuration at startup and reports what is missing.
     environment:
       STEVE_BASE: http://steve:8180
       # Where the shim relays to. The chargers never see this address.
       STEVE_WS: ws://steve:8180/steve/websocket/CentralSystemService
-      # SteVe's Web API is gated on this header pair and is disabled without it.
-      STEVE_API_KEY_HEADER: STEVE-API-KEY
-      STEVE_API_KEY_VALUE: ${STEVE_API_VALUE:?set STEVE_API_VALUE in steve/.env}
-      # Kept for the web UI, and for older SteVe builds that want basic auth.
-      STEVE_USER: ${STEVE_WEB_USER:?}
-      STEVE_PASSWORD: ${STEVE_WEB_PASSWORD:?}
+      # SteVe's Web API takes HTTP Basic with the web_user name and the
+      # webapi.value secret — not the UI password. Verified against a running
+      # steve-3.15.0; see the note in shim/app.py.
+      STEVE_API_USER: ${STEVE_WEB_USER:-}
+      STEVE_API_SECRET: ${STEVE_API_VALUE:-}
       # The shim writes to Supabase as the gateway, which is why service_role
       # lives here and in no Edge Function.
-      SUPABASE_URL: ${SUPABASE_URL:?}
-      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:?}
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
       # What the Edge Functions present as their bearer token.
-      SHIM_TOKEN: ${OCPP_GATEWAY_TOKEN:?}
+      SHIM_TOKEN: ${OCPP_GATEWAY_TOKEN:-}
     networks: [ocpp]
 
 volumes:
