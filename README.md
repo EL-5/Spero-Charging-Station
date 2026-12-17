@@ -126,10 +126,11 @@ until real accounts exist it is run inside one transaction that creates the
 fourteen `auth.users` rows, sets `auth_uid`, impersonates each role and is then
 rolled back — nothing is kept.
 
-### Applied to Spero Charging Station
+### Applied to Spero Charge
 
-Project `odxbwdakxnivgwmdrlul` (eu-central-1), 17 Dec 2026: 0001, 0002 and
-`seed_cloud.sql` applied; section A and section B verified against it.
+Project `dokfpgixjmjytqikpzhj` (eu-central-1, Postgres 17), 17 Dec 2026:
+0001, 0002 and `seed_cloud.sql` applied, section A and section B verified
+against it. Section C needs the console sign-ins below.
 
 ## Console sign-ins
 
