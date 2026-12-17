@@ -9,3 +9,6 @@ node_modules/
 # SteVe and the shim
 steve/.env
 steve/application-docker.properties
+
+# Supabase CLI scratch
+supabase/.temp/
