@@ -9,6 +9,7 @@ import { act, create } from 'react-test-renderer';
 import { Text, View } from 'react-native';
 
 import { ActScope, useClaimAct, useFigureInk } from './act';
+import { Figure } from './type';
 import { paper } from '@/theme';
 
 /** Stands in for a painted field, without dragging the whole button in. */
@@ -68,6 +69,21 @@ describe('the act guard', () => {
       </ActScope>,
     );
     expect(withAct.root.findByType(Text).props.children).toBe(paper.ink);
+  });
+
+  // The bug this caught: a screen called useFigureInk() in its own body, which
+  // sits ABOVE the ActScope that <Screen> renders, so it read the default
+  // context and painted the wallet balance orange on an act screen. Asking a
+  // <Figure> for the money tone resolves below the provider, where it cannot.
+  it('demotes a money Figure, which resolves below the provider', () => {
+    const r = render(
+      <ActScope act>
+        <Figure size="lead" value="412.60" unit="GHS" tone="money" />
+      </ActScope>,
+    );
+    const colours = r.root.findAllByType(Text).map((n) => n.props.style?.[1]?.color);
+    expect(colours).toContain(paper.ink);
+    expect(colours).not.toContain(paper.money);
   });
 
   it('leaves money its own colour on a screen that does not', () => {

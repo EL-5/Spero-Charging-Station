@@ -8,6 +8,7 @@
  */
 import { Text, type TextProps, type TextStyle } from 'react-native';
 
+import { useHasAct } from '@/components/act';
 import { useTokens } from '@/hooks/use-theme';
 import { type as T, faces } from '@/theme';
 
@@ -56,7 +57,14 @@ type Tone = keyof ReturnType<typeof useTokens> | undefined;
 
 function useResolved(spec: ThemeTextStyle, tone: Tone) {
   const t = useTokens() as Record<string, string>;
-  const token = (tone as string | undefined) ?? spec.inkToken ?? 'ink';
+  const hasAct = useHasAct();
+
+  let token = (tone as string | undefined) ?? spec.inkToken ?? 'ink';
+  // The colour law. A screen that carries the act shows money in ink, so the
+  // one orange thing on it is the thing the driver came to do. Resolved here
+  // rather than at the call site: a screen that had to remember would forget.
+  if (token === 'money' && hasAct) token = 'ink';
+
   return [resolve(spec), { color: t[token] }] as const;
 }
 

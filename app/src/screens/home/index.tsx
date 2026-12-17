@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { useFigureInk } from '@/components/act';
 import { Field } from '@/components/field';
 import { Screen } from '@/components/screen';
 import { Figure, Label, Words } from '@/components/type';
@@ -17,10 +16,6 @@ export function Home() {
   const t = useTokens();
   const { driver, wallet, error: driverError } = useDriver();
   const { sites, loading, error: sitesError } = useSites();
-
-  // This screen carries the act, so the balance is ink. One call; the screen
-  // does not get to decide.
-  const balanceInk = useFigureInk();
 
   const nearest = sites.slice(0, 4);
   const freeNow = sites.reduce((n, s) => n + (s.free ?? 0), 0);
@@ -38,7 +33,7 @@ export function Home() {
 
       <View style={[styles.wallet, { borderColor: t.rule }]}>
         <Label variant="lab_sm">Wallet</Label>
-        <Figure size="lead" value={ghs(wallet?.balance)} unit="GHS" style={{ color: balanceInk }} />
+        <Figure size="lead" value={ghs(wallet?.balance)} unit="GHS" tone="money" />
         {wallet && wallet.reserved > 0 ? (
           <Words variant="note">{ghs(wallet.reserved)} GHS is held for a charge in progress.</Words>
         ) : null}
