@@ -340,10 +340,22 @@ rollback;
 -- ═════════════════════════ C · row-level security ══════════════════════════
 -- Each block becomes a person, counts what they can see, and raises if a role
 -- sees something ADMIN-SIMPLIFY §7 says it must not.
+--
+-- Whose uid each block signs in as is READ FROM THE DATABASE, not typed: the
+-- seed pins them locally, a real project fills them in when people sign up or
+-- are invited (scripts/create_staff_users.py), and this file does not care
+-- which. A role whose auth_uid is still null fails its own block with a clear
+-- message rather than silently passing on zero rows.
 
 begin;
+select auth_uid as sub from drivers
+ where id = '10000000-0000-4000-8000-000000000001' \gset
+\if :{?sub}
+\else
+  do $$ begin raise exception 'FAIL C-driver: driver d1 has no auth_uid — nobody has signed up yet'; end $$;
+\endif
 set local role authenticated;
-set local request.jwt.claim.sub = '91000000-0000-4000-8000-000000000001';  -- driver d1
+set local request.jwt.claim.sub = :'sub';   -- driver d1
 do $$
 declare n int;
 begin
@@ -373,8 +385,13 @@ end $$;
 rollback;
 
 begin;
+select auth_uid as sub from staff where role = 'host' \gset
+\if :{?sub}
+\else
+  do $$ begin raise exception 'FAIL C-host: the site host has no auth_uid yet'; end $$;
+\endif
 set local role authenticated;
-set local request.jwt.claim.sub = '90000000-0000-4000-8000-000000000005';  -- Accra Mall estate (host)
+set local request.jwt.claim.sub = :'sub';   -- Accra Mall estate (host)
 do $$
 declare n int;
 begin
@@ -399,8 +416,13 @@ end $$;
 rollback;
 
 begin;
+select auth_uid as sub from staff where role = 'finance' \gset
+\if :{?sub}
+\else
+  do $$ begin raise exception 'FAIL C-finance: finance has no auth_uid yet'; end $$;
+\endif
 set local role authenticated;
-set local request.jwt.claim.sub = '90000000-0000-4000-8000-000000000004';  -- Gifty Mensah (finance)
+set local request.jwt.claim.sub = :'sub';   -- Gifty Mensah (finance)
 do $$
 declare n int;
 begin
@@ -429,8 +451,13 @@ end $$;
 rollback;
 
 begin;
+select auth_uid as sub from staff where role = 'technician' \gset
+\if :{?sub}
+\else
+  do $$ begin raise exception 'FAIL C-tech: the technician has no auth_uid yet'; end $$;
+\endif
 set local role authenticated;
-set local request.jwt.claim.sub = '90000000-0000-4000-8000-000000000002';  -- Kofi Asante (technician)
+set local request.jwt.claim.sub = :'sub';   -- Kofi Asante (technician)
 do $$
 declare n int;
 begin
@@ -458,8 +485,13 @@ end $$;
 rollback;
 
 begin;
+select auth_uid as sub from staff where role = 'operator' \gset
+\if :{?sub}
+\else
+  do $$ begin raise exception 'FAIL C-operator: the operator has no auth_uid yet'; end $$;
+\endif
 set local role authenticated;
-set local request.jwt.claim.sub = '90000000-0000-4000-8000-000000000003';  -- Ama Serwaa (operator)
+set local request.jwt.claim.sub = :'sub';   -- Ama Serwaa (operator)
 do $$
 declare n int;
 begin

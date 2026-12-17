@@ -130,3 +130,26 @@ rolled back — nothing is kept.
 
 Project `odxbwdakxnivgwmdrlul` (eu-central-1), 17 Dec 2026: 0001, 0002 and
 `seed_cloud.sql` applied; section A and section B verified against it.
+
+## Console sign-ins
+
+`staff.auth_uid` references `auth.users(id)`, which is empty on a fresh project,
+so no role resolves until the six console accounts exist. Create them through
+the Auth admin API, which is what Supabase intends, rather than inserting rows
+into `auth.users` by hand — a hand-made row has no identity, cannot sign in, and
+is quietly orphaned the moment the real person signs up:
+
+    export SUPABASE_URL=https://<project-ref>.supabase.co
+    export SUPABASE_SERVICE_ROLE_KEY=<the service_role secret>
+
+    python3 scripts/create_staff_users.py          # prints the plan, writes nothing
+    python3 scripts/create_staff_users.py --yes    # creates and links
+
+The phone number is the match, so a staff member who later signs in with that
+number lands on the account the script made. It is safe to run twice and it
+creates no driver accounts: drivers sign themselves up in the app, and the eight
+in the seed are prototype personas.
+
+Section C of `verify.sql` now reads each role's uid from the database instead of
+hard-coding one, so it runs unchanged locally and against a real project. If a
+role has no `auth_uid` yet, its block fails with that reason and psql exits 3.
