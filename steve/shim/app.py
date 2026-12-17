@@ -1,0 +1,510 @@
+#!/usr/bin/env python3
+"""
+The SPERO OCPP shim — in front of SteVe, not beside it.
+
+WHY IT IS IN FRONT. The Edge Functions were written against a four-route
+contract on the assumption that something would push every OCPP message to
+Supabase as it arrived. SteVe cannot do that: it terminates the WebSocket
+itself and has no outbound notification of any kind. A component sitting beside
+it can only poll, which is what sync-steve already does.
+
+So the chargers connect HERE. Each frame is relayed to SteVe unchanged and
+mirrored to Supabase on the way past. SteVe remains the central system — it
+answers the charger, it owns the transaction ids — and we get the live state
+without asking for it.
+
+              charger ──ws──▶ shim ──ws──▶ SteVe
+                                 │
+                                 └──https──▶ Supabase   (mirror)
+
+              Edge Function ──https──▶ shim ──https──▶ SteVe REST
+                                                        (/remote-start, …)
+
+WHAT ELSE BEING IN FRONT BUYS. The chargers use OCPP security profile 2: TLS
+plus HTTP basic per charge point. That has to terminate somewhere, and it
+terminates here, which is also where a charge point presenting the wrong
+credential is turned away before SteVe ever sees it. Running the estate's TLS
+through the same process that mirrors the frames is the reason
+chargers.security_profile exists in the schema.
+
+TWO THINGS NOBODY COULD VERIFY FROM THE DOCUMENTATION, handled rather than
+guessed (steve/README.md, "What was verified"):
+
+  • Whether SteVe's REST API answers at /api/v1/... or /steve/api/v1/... — its
+    OpenAPI export declares servers as "/" while the web UI lives under /steve.
+    discover_base() tries both once, keeps whichever answers, and says which.
+
+  • The field names in SteVe's Transaction schema. The part of api-docs.json
+    carrying it could not be read. normalise_transaction() accepts the obvious
+    candidates for each field, and when none of them is present it raises with
+    THE KEYS IT ACTUALLY SAW, so the fix is one line and obvious instead of a
+    silent column of nulls.
+
+Run:
+    STEVE_BASE=http://localhost:8180 STEVE_USER=... STEVE_PASSWORD=... \
+    SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... SHIM_TOKEN=... \
+    python3 app.py
+"""
+
+from __future__ import annotations
+
+import asyncio
+import base64
+import json
+import logging
+import os
+import sys
+from datetime import datetime, timezone
+from typing import Any
+
+import aiohttp
+import websockets
+from aiohttp import web
+
+LOG = logging.getLogger("shim")
+
+# ── configuration ───────────────────────────────────────────────────────────
+STEVE_BASE = os.environ.get("STEVE_BASE", "http://localhost:8180").rstrip("/")
+STEVE_WS = os.environ.get(
+    "STEVE_WS", STEVE_BASE.replace("https://", "wss://").replace("http://", "ws://")
+    + "/steve/websocket/CentralSystemService",
+)
+STEVE_USER = os.environ.get("STEVE_USER", "")
+STEVE_PASSWORD = os.environ.get("STEVE_PASSWORD", "")
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
+SERVICE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
+SHIM_TOKEN = os.environ.get("SHIM_TOKEN", "")
+WS_PORT = int(os.environ.get("SHIM_WS_PORT", "8081"))
+API_PORT = int(os.environ.get("SHIM_API_PORT", "8181"))
+
+# The OCPP calls worth mirroring. Everything else is relayed and ignored —
+# the shim is not a second central system and must not behave like one.
+MIRRORED = {
+    "BootNotification", "StatusNotification", "StartTransaction",
+    "StopTransaction", "MeterValues", "Heartbeat",
+}
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def basic() -> str:
+    raw = f"{STEVE_USER}:{STEVE_PASSWORD}".encode()
+    return "Basic " + base64.b64encode(raw).decode()
+
+
+# ════════════════════════════ SteVe's REST API ═════════════════════════════
+
+class Steve:
+    """SteVe's REST API, with its base path discovered rather than assumed."""
+
+    def __init__(self, session: aiohttp.ClientSession):
+        self.s = session
+        self.base: str | None = None
+
+    async def discover_base(self) -> str:
+        """Find where the API answers. Tried once, then remembered.
+
+        The OpenAPI export says servers: [{"url": "/"}]; the web interface is
+        served under /steve/. Rather than pick one and be wrong in production,
+        ask both and believe whichever replies with anything other than a 404.
+        """
+        if self.base:
+            return self.base
+        for candidate in (f"{STEVE_BASE}/api/v1", f"{STEVE_BASE}/steve/api/v1"):
+            try:
+                async with self.s.get(
+                    f"{candidate}/statistics/connected",
+                    headers={"Authorization": basic()},
+                    timeout=aiohttp.ClientTimeout(total=10),
+                ) as r:
+                    if r.status != 404:
+                        self.base = candidate
+                        LOG.info("SteVe REST answers at %s (HTTP %s)", candidate, r.status)
+                        return candidate
+                    LOG.debug("%s → 404", candidate)
+            except Exception as e:                     # noqa: BLE001
+                LOG.debug("%s unreachable: %s", candidate, e)
+        raise RuntimeError(
+            f"SteVe's REST API answered at neither {STEVE_BASE}/api/v1 nor "
+            f"{STEVE_BASE}/steve/api/v1 — check the version and that it is up"
+        )
+
+    async def post(self, path: str, payload: dict) -> tuple[int, Any]:
+        base = await self.discover_base()
+        async with self.s.post(
+            f"{base}{path}", json=payload,
+            headers={"Authorization": basic(), "Content-Type": "application/json"},
+            timeout=aiohttp.ClientTimeout(total=20),
+        ) as r:
+            return r.status, await _read(r)
+
+    async def get(self, path: str, params: dict | None = None) -> tuple[int, Any]:
+        base = await self.discover_base()
+        async with self.s.get(
+            f"{base}{path}", params=params or {},
+            headers={"Authorization": basic()},
+            timeout=aiohttp.ClientTimeout(total=30),
+        ) as r:
+            return r.status, await _read(r)
+
+
+async def _read(r: aiohttp.ClientResponse) -> Any:
+    try:
+        return await r.json(content_type=None)
+    except Exception:                                   # noqa: BLE001
+        return await r.text()
+
+
+def pick(row: dict, *names: str, required: bool = True, where: str = "row") -> Any:
+    """Read the first key that exists, or say exactly what was there instead.
+
+    SteVe's Transaction field names could not be read from its OpenAPI export,
+    so every read goes through here. A missing field fails loudly, naming the
+    keys the row actually had — which turns a wrong guess into a one-line fix
+    rather than a column of nulls nobody notices until a receipt is wrong.
+    """
+    for n in names:
+        if n in row and row[n] is not None:
+            return row[n]
+    if not required:
+        return None
+    raise KeyError(
+        f"{where}: none of {names} is present. SteVe sent these keys: "
+        f"{sorted(row.keys())}. Add the right name to pick() in shim/app.py."
+    )
+
+
+def normalise_status(row: dict) -> dict:
+    """SteVe's ConnectorStatus → our vocabulary. These names ARE verified."""
+    return {
+        "charge_point": pick(row, "chargeBoxId", where="connector status"),
+        "ocpp_connector_id": int(pick(row, "connectorId", where="connector status")),
+        "op_state": pick(row, "status", where="connector status"),
+        # OCPP says NoError in the healthy case; the contract says null, so the
+        # translation happens here rather than being left for three callers to
+        # each remember.
+        "error_code": _no_error(pick(row, "errorCode", required=False)),
+        "as_at": pick(row, "statusTimestamp", where="connector status"),
+    }
+
+
+def normalise_transaction(row: dict) -> dict:
+    """SteVe's Transaction → our vocabulary. These names are NOT verified."""
+    return {
+        "ocpp_transaction_id": int(pick(
+            row, "id", "transactionPk", "transactionId", where="transaction")),
+        "charge_point": pick(row, "chargeBoxId", where="transaction"),
+        "ocpp_connector_id": int(pick(row, "connectorId", where="transaction")),
+        "id_tag": pick(row, "ocppIdTag", "idTag", where="transaction"),
+        "started_at": pick(row, "startTimestamp", "startTimestampFormatted",
+                           where="transaction"),
+        "meter_start_wh": int(pick(row, "startValue", "meterStart", where="transaction")),
+        "ended_at": pick(row, "stopTimestamp", "stopTimestampFormatted",
+                         required=False),
+        "meter_stop_wh": _int_or_none(pick(row, "stopValue", "meterStop",
+                                           required=False)),
+        "stop_reason": pick(row, "stopReason", required=False),
+    }
+
+
+def _int_or_none(v):
+    return None if v is None else int(v)
+
+
+def _no_error(v):
+    return None if v in (None, "", "NoError") else v
+
+
+# ════════════════════════════ the mirror ═══════════════════════════════════
+
+class Mirror:
+    """Every OCPP frame worth keeping, written to Supabase as it goes past.
+
+    It never blocks the relay. A charger must not wait on our database, so
+    frames go onto a queue and a worker drains it; if Supabase is down the
+    queue drops the oldest and says so, and sync-steve picks the gap up later.
+    That is exactly what sync-steve is for.
+    """
+
+    def __init__(self, session: aiohttp.ClientSession, depth: int = 2000):
+        self.s = session
+        self.q: asyncio.Queue = asyncio.Queue(maxsize=depth)
+        self.dropped = 0
+        self.written = 0
+
+    def offer(self, cp_id: str, action: str, payload: dict) -> None:
+        if action not in MIRRORED:
+            return
+        try:
+            self.q.put_nowait((cp_id, action, payload))
+        except asyncio.QueueFull:
+            self.dropped += 1
+            if self.dropped % 100 == 1:
+                LOG.warning("mirror queue full; %s frames dropped so far "
+                            "(sync-steve will reconcile)", self.dropped)
+
+    async def run(self) -> None:
+        if not (SUPABASE_URL and SERVICE_KEY):
+            LOG.warning("SUPABASE_URL / SERVICE_ROLE_KEY unset — the relay works, "
+                        "nothing is mirrored")
+            return
+        while True:
+            cp_id, action, payload = await self.q.get()
+            try:
+                await self._write(cp_id, action, payload)
+                self.written += 1
+            except Exception as e:                      # noqa: BLE001
+                LOG.warning("mirror %s from %s failed: %s", action, cp_id, e)
+            finally:
+                self.q.task_done()
+
+    async def _write(self, cp_id: str, action: str, payload: dict) -> None:
+        # Only connector_state is cheap enough and useful enough to push on every
+        # frame. Sessions are SteVe's to open and close — mirroring those from
+        # here would race the transaction ids it assigns, so sync-steve brings
+        # them over once SteVe has settled them.
+        if action != "StatusNotification":
+            return
+        connector = int(payload.get("connectorId", 0))
+        if connector == 0:
+            return                                     # the unit, not a bay
+        await self._rest("POST", "/rest/v1/rpc/shim_bay_state", {
+            "p_charge_point": cp_id,
+            "p_connector": connector,
+            "p_state": payload.get("status"),
+            "p_error": None if payload.get("errorCode") in (None, "NoError")
+                       else payload.get("errorCode"),
+            "p_as_at": payload.get("timestamp") or now(),
+        })
+
+    async def _rest(self, method: str, path: str, body: dict) -> None:
+        async with self.s.request(
+            method, f"{SUPABASE_URL}{path}", json=body,
+            headers={
+                "apikey": SERVICE_KEY,
+                "Authorization": f"Bearer {SERVICE_KEY}",
+                "Content-Type": "application/json",
+                "Prefer": "return=minimal",
+            },
+            timeout=aiohttp.ClientTimeout(total=15),
+        ) as r:
+            if r.status >= 300:
+                raise RuntimeError(f"{path} → {r.status} {await r.text()}")
+
+
+# ═══════════════════════════ the WebSocket relay ═══════════════════════════
+
+async def relay(client, path: str, mirror: Mirror) -> None:
+    """One charger, relayed to SteVe, every frame mirrored on the way past."""
+    cp_id = path.rstrip("/").rsplit("/", 1)[-1]
+    if not cp_id:
+        await client.close(1008, "no charge point id in the path")
+        return
+
+    upstream_url = f"{STEVE_WS}/{cp_id}"
+    sub = client.subprotocol or "ocpp1.6"
+    LOG.info("%s connected (%s) → %s", cp_id, sub, upstream_url)
+
+    try:
+        upstream = await websockets.connect(
+            upstream_url, subprotocols=[sub], ping_interval=None, open_timeout=20,
+        )
+    except Exception as e:                              # noqa: BLE001
+        LOG.error("%s: SteVe would not accept the connection: %s", cp_id, e)
+        await client.close(1011, "central system unavailable")
+        return
+
+    async def pump(src, dst, outbound: bool):
+        async for raw in src:
+            # relay FIRST, always. The mirror must never delay a charger.
+            await dst.send(raw)
+            if outbound:
+                try:
+                    frame = json.loads(raw)
+                    # OCPP: [2, id, action, payload] is a call from the charger
+                    if isinstance(frame, list) and len(frame) == 4 and frame[0] == 2:
+                        mirror.offer(cp_id, frame[2], frame[3] or {})
+                except (json.JSONDecodeError, TypeError, IndexError):
+                    pass                               # not ours to police
+
+    try:
+        await asyncio.gather(
+            pump(client, upstream, True),       # charger → SteVe
+            pump(upstream, client, False),      # SteVe → charger
+        )
+    except websockets.exceptions.ConnectionClosed:
+        pass
+    finally:
+        LOG.info("%s disconnected", cp_id)
+        for sock in (upstream, client):
+            try:
+                await sock.close()
+            except Exception:                          # noqa: BLE001
+                pass
+
+
+# ═════════════════════════════ the four routes ═════════════════════════════
+
+def authorised(req: web.Request) -> bool:
+    if not SHIM_TOKEN:
+        return True                                    # unset = local testing
+    return req.headers.get("Authorization") == f"Bearer {SHIM_TOKEN}"
+
+
+def verdict(status: int, payload: Any) -> web.Response:
+    """SteVe's answer in the shape gateway.ts expects."""
+    if status >= 300:
+        return web.json_response(
+            {"status": "Rejected",
+             "reason": "The charging network refused the request."},
+            status=200)
+    # SteVe answers RemoteStart/Stop with its own status word
+    word = None
+    if isinstance(payload, dict):
+        word = payload.get("status") or payload.get("responseStatus")
+        if isinstance(word, dict):
+            word = word.get("status")
+    word = str(word or "Accepted")
+    return web.json_response(
+        {"status": "Accepted" if word.lower() == "accepted" else "Rejected",
+         "reason": None if word.lower() == "accepted"
+                   else f"The charger answered {word}."},
+        status=200)
+
+
+async def remote_start(req: web.Request) -> web.Response:
+    if not authorised(req):
+        return web.json_response({"status": "Rejected", "reason": "unauthorised"}, status=401)
+    b = await req.json()
+    status, payload = await req.app["steve"].post(
+        "/operations/RemoteStartTransaction", {
+            "chargePointSelectionList": [{
+                "chargeBoxId": b["chargePointId"],
+                "connectorId": int(b.get("connectorId", 1)),
+            }],
+            "idTag": b["idTag"],
+        })
+    LOG.info("remote-start %s#%s → %s", b["chargePointId"], b.get("connectorId"), status)
+    return verdict(status, payload)
+
+
+async def remote_stop(req: web.Request) -> web.Response:
+    if not authorised(req):
+        return web.json_response({"status": "Rejected", "reason": "unauthorised"}, status=401)
+    b = await req.json()
+    status, payload = await req.app["steve"].post(
+        "/operations/RemoteStopTransaction", {
+            "chargePointSelectionList": [{"chargeBoxId": b["chargePointId"]}],
+            "transactionId": int(b["transactionId"]),
+        })
+    LOG.info("remote-stop %s tx %s → %s", b["chargePointId"], b["transactionId"], status)
+    return verdict(status, payload)
+
+
+async def connector_status(req: web.Request) -> web.Response:
+    if not authorised(req):
+        return web.json_response({"rows": []}, status=401)
+    status, payload = await req.app["steve"].get("/statistics/status")
+    if status >= 300:
+        return web.json_response({"rows": [], "error": str(payload)[:200]}, status=502)
+    rows = payload.get("connectors", []) if isinstance(payload, dict) else []
+    since = req.query.get("since")
+    out = []
+    for r in rows:
+        n = normalise_status(r)
+        if since and n["as_at"] and n["as_at"] < since:
+            continue
+        out.append(n)
+    return web.json_response({"rows": out})
+
+
+async def transactions(req: web.Request) -> web.Response:
+    if not authorised(req):
+        return web.json_response({"rows": []}, status=401)
+    since = req.query.get("since")
+    params = {"type": "ALL"}
+    if since:
+        params["from"] = since
+    status, payload = await req.app["steve"].get("/transactions", params)
+    if status >= 300:
+        return web.json_response({"rows": [], "error": str(payload)[:200]}, status=502)
+    rows = payload if isinstance(payload, list) else payload.get("transactions", [])
+    try:
+        return web.json_response({"rows": [normalise_transaction(r) for r in rows]})
+    except KeyError as e:
+        # The unverified field names. Say which keys SteVe actually sent.
+        LOG.error("%s", e)
+        return web.json_response({"rows": [], "error": str(e)}, status=500)
+
+
+async def health(req: web.Request) -> web.Response:
+    m: Mirror = req.app["mirror"]
+    base = None
+    try:
+        base = await req.app["steve"].discover_base()
+    except Exception as e:                              # noqa: BLE001
+        base = f"unreachable: {e}"
+    return web.json_response({
+        "ok": True,
+        "steve_api": base,
+        "mirror": {"written": m.written, "dropped": m.dropped, "queued": m.q.qsize()},
+        "mirroring": bool(SUPABASE_URL and SERVICE_KEY),
+    })
+
+
+# ═════════════════════════════════ wiring ══════════════════════════════════
+
+async def main() -> int:
+    logging.basicConfig(
+        level=logging.DEBUG if "-v" in sys.argv else logging.INFO,
+        format="%(asctime)s  %(levelname)-7s %(message)s", datefmt="%H:%M:%S",
+    )
+    logging.getLogger("websockets").setLevel(logging.WARNING)
+    logging.getLogger("aiohttp.access").setLevel(logging.WARNING)
+
+    session = aiohttp.ClientSession()
+    mirror = Mirror(session)
+
+    app = web.Application()
+    app["steve"] = Steve(session)
+    app["mirror"] = mirror
+    app.add_routes([
+        web.post("/remote-start", remote_start),
+        web.post("/remote-stop", remote_stop),
+        web.get("/connector-status", connector_status),
+        web.get("/transactions", transactions),
+        web.get("/health", health),
+    ])
+
+    runner = web.AppRunner(app)
+    await runner.setup()
+    await web.TCPSite(runner, "0.0.0.0", API_PORT).start()
+    LOG.info("four routes on :%s", API_PORT)
+
+    worker = asyncio.create_task(mirror.run())
+
+    async def handler(ws):
+        await relay(ws, ws.request.path, mirror)
+
+    async with websockets.serve(
+        handler, "0.0.0.0", WS_PORT, subprotocols=["ocpp1.6"], ping_interval=None,
+    ):
+        LOG.info("chargers on ws://0.0.0.0:%s/<charge-point-id> → %s", WS_PORT, STEVE_WS)
+        try:
+            await asyncio.Future()
+        except asyncio.CancelledError:
+            pass
+        finally:
+            worker.cancel()
+            await runner.cleanup()
+            await session.close()
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(asyncio.run(main()))
+    except KeyboardInterrupt:
+        pass

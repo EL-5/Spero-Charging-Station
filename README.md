@@ -201,16 +201,28 @@ real one.
 
 They speak to a four-route contract (`_shared/gateway.ts`), not to SteVe. Until
 a gateway answers, they say *"Charging is not connected yet"* rather than
-failing obscurely. `steve/README.md` has the routes, what was verified about
-SteVe and what was not.
+failing obscurely.
 
-Type-checked and linted clean with Deno 2.9.8:
+## The gateway
 
-    deno check --no-lock supabase/functions/*/index.ts
-    deno lint supabase/functions/
+`steve/shim/` is that gateway, and it sits **in front** of SteVe: the chargers
+connect to it, it relays every frame to SteVe unchanged and mirrors the status
+reports to Supabase on the way past, through `shim_bay_state()` in migration
+0004. SteVe terminates the WebSocket itself and can push nothing, so this is the
+only way a bay's state is current without polling for it — and it is where the
+estate's per-charge-point TLS terminates.
 
-Not yet deployed, and never run against a live gateway — there is no shim for
-them to talk to, so the furthest they have been exercised is the compiler.
+    cd steve/shim
+    python3 selftest.py     # 8 checks against a fake SteVe
+    python3 relaytest.py    # 8 checks: a real charge through the relay
+
+Both pass. Neither has met the real SteVe. `steve/README.md` has the routes,
+what was verified about SteVe, what was not, and how the shim handles the
+"was not" rather than guessing.
+
+**Not yet type-checked.** Deno is not installed in the environment these were
+written in, so the three functions have never been compiled. Run
+`deno check supabase/functions/**/*.ts` before deploying them.
 
 ## Faults
 

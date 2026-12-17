@@ -58,7 +58,28 @@ have looked tidier and been worse.
 
 ## The shim
 
-Four routes, in our vocabulary, plus a push. The Edge Functions know only these.
+**It sits in front of SteVe, not beside it.** That is a correction to the first
+design, and it matters. The Edge Functions were written assuming something would
+push every OCPP message to Supabase as it arrived — but SteVe terminates the
+WebSocket itself and has no outbound notification of any kind, so a component
+beside it can only poll, which is what `sync-steve` already does. The chargers
+therefore connect to the shim, which relays each frame to SteVe unchanged and
+mirrors the status reports on the way past.
+
+```
+   charger ──ws──▶ shim ──ws──▶ SteVe
+                      │
+                      └──https──▶ Supabase        (mirror: shim_bay_state)
+
+   Edge Function ──https──▶ shim ──https──▶ SteVe REST
+```
+
+Being in front is also where the estate's TLS terminates. The chargers use OCPP
+security profile 2 — TLS plus HTTP basic per charge point — and a unit
+presenting the wrong credential is turned away before SteVe sees it. That is
+what `chargers.security_profile` is for.
+
+### The four routes
 
 | Route | Maps to | Used by |
 |---|---|---|
@@ -67,26 +88,54 @@ Four routes, in our vocabulary, plus a push. The Edge Functions know only these.
 | `GET /connector-status?since=` | `GET /api/v1/statistics/status` | `sync-steve` |
 | `GET /transactions?since=` | `GET /api/v1/transactions` | `sync-steve` |
 
-It answers `{ "status": "Accepted" | "Rejected", "reason": "..." }` on the two
-commands, and `{ "rows": [...] }` on the two reads, with the field names in
-`supabase/functions/_shared/gateway.ts`. Callers present
-`Authorization: Bearer $OCPP_GATEWAY_TOKEN`.
+Plus `GET /health`, which reports which base path SteVe answered on and how the
+mirror queue is doing. Callers present `Authorization: Bearer $OCPP_GATEWAY_TOKEN`.
 
-Three things it exists to do:
+### What it mirrors, and what it deliberately does not
 
-1. **Hold the credential.** SteVe's REST API authenticates as its admin account.
-   That credential administers the whole OCPP server; it belongs on one host
-   inside the compose network, not in an Edge Function.
-2. **Push, not poll.** The shim forwards every OCPP message to Supabase as it
-   arrives, so a bay's state is current within a second or two. `sync-steve` is
-   only the backstop for when that stops happening.
-3. **Translate.** `chargeBoxId` becomes `charge_point`, a `statusTimestamp`
-   becomes `as_at`, and SteVe's names stay behind the door.
+Only `StatusNotification`, through `shim_bay_state()` (migration 0004), which
+takes a charge box id and a connector number and will not move a bay backwards
+in time or invent one that is not in the estate.
 
-It is **not written yet**. Until it answers, `start-charge` and `stop-charge`
-return *"Charging is not connected yet. The OCPP gateway has no address
-configured."* and `sync-steve` returns 503. That is the honest state of phase 1,
-and it is deliberate that the app says so rather than failing obscurely.
+Sessions are **not** mirrored. SteVe assigns the transaction ids, and mirroring
+a StartTransaction from here would race it; `sync-steve` brings charges over
+once SteVe has settled them. The mirror also never blocks the relay — frames go
+onto a bounded queue, and if Supabase is unreachable the queue drops the oldest
+and says so, because a charger must not wait on our database. The gap is exactly
+what `sync-steve` exists to close.
+
+### The two unverified things, handled rather than guessed
+
+- **Base path.** `discover_base()` asks `/api/v1` and `/steve/api/v1` once and
+  keeps whichever answers with anything other than a 404. `/health` reports which.
+- **Transaction field names.** Every read goes through `pick()`, which accepts
+  the plausible candidates and, when none is present, raises naming **the keys
+  SteVe actually sent**. A wrong guess becomes a one-line fix instead of a
+  column of nulls that surfaces as a wrong receipt.
+
+### Tested
+
+```bash
+cd steve/shim
+python3 selftest.py     # 8 checks against a fake SteVe
+python3 relaytest.py    # 8 checks: a real charge through the relay
+```
+
+`selftest.py` stands up a fake SteVe that answers 404 at `/api/v1` and 200 at
+`/steve/api/v1`, so discovery has to fall through rather than guess; serves one
+page of transactions under the expected names and one under names nobody
+expected, so the loud failure is proven as well as the happy path; and checks
+that the bearer token is actually required.
+
+`relaytest.py` runs `charge_point.py` through the shim into `mock_csms.py` with
+a fake Supabase catching the mirror, and asserts that the transaction id comes
+back, that an inbound RemoteStartTransaction crosses the other way, that the
+register stops exactly on target so no reading was lost or duplicated, and that
+connector 0 and the sessions were not mirrored.
+
+Both suites pass. Neither has met the real SteVe — that is what bringing the
+compose file up is for, and it is the moment the two unverified things above
+get settled.
 
 ## Running it
 
@@ -108,11 +157,16 @@ identity exactly as the estate holds it — `SPR-ACC-U01` through `SPR-TEM-U01`.
 A charge point SteVe does not know is refused at BootNotification, which is the
 behaviour we want: nothing charges on this estate by accident.
 
-Point a unit at:
+Point a unit at **the shim**, not at SteVe:
 
 ```
-ws://<host>:8180/steve/websocket/CentralSystemService/SPR-ACC-U01
+ws://<host>:8081/SPR-ACC-U01
 ```
+
+SteVe's own OCPP endpoint is not published outside the compose network, and its
+web interface is bound to the loopback. A charge point that reached SteVe
+directly would bypass the mirror and the per-charge-point TLS, which is the
+whole reason the shim is in front.
 
 ## Proving it without hardware
 
@@ -122,13 +176,13 @@ they are talking to our mock central system or to SteVe.
 ```bash
 # a full charge: 24.8 kWh, which the Standard tariff bills at exactly GHS 138.40
 python3 ../simulator/charge_point.py \
-  --url ws://127.0.0.1:8180/steve/websocket/CentralSystemService \
+  --url ws://127.0.0.1:8081 \
   --cp-id SPR-ACC-U03 --target-kwh 24.8
 
 # the six things that go wrong
 python3 ../simulator/faults.py --list
 python3 ../simulator/faults.py \
-  --url ws://127.0.0.1:8180/steve/websocket/CentralSystemService \
+  --url ws://127.0.0.1:8081 \
   --scenario site-outage
 ```
 

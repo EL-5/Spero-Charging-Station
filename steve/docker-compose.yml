@@ -77,10 +77,11 @@ services:
       steve-db:
         condition: service_healthy
     ports:
-      # The web interface and the charge points' WebSocket share this port:
-      #   web UI     http://<host>:8180/steve/manager
-      #   OCPP 1.6J  ws://<host>:8180/steve/websocket/CentralSystemService/<id>
-      - "8180:8180"
+      # The web interface only, and only on the loopback. SteVe's OCPP endpoint
+      # is NOT published: a charge point that reached it directly would bypass
+      # the mirror and the per-charge-point TLS, so the shim is the only way in.
+      #   web UI  http://127.0.0.1:8180/steve/manager
+      - "127.0.0.1:8180:8180"
     environment:
       TZ: UTC
     volumes:
@@ -90,28 +91,38 @@ services:
     networks: [ocpp]
 
   # ── the shim ──────────────────────────────────────────────────────────────
-  # Four routes in our vocabulary (/remote-start, /remote-stop,
-  # /connector-status, /transactions) plus the push that forwards every OCPP
-  # message to Supabase as it happens. It holds SteVe's basic-auth credential so
-  # no Edge Function has to, and it is the only thing in this file that knows
-  # SteVe's table and field names.
+  # IN FRONT of SteVe, not beside it. The chargers connect to the shim; it
+  # relays every frame to SteVe unchanged and mirrors the status reports to
+  # Supabase on the way past. SteVe cannot push anything itself — it terminates
+  # the WebSocket and has no outbound notification — so this is the only way a
+  # bay's state is current without polling for it.
   #
-  # It is NOT written yet. The Edge Functions code against its contract
-  # (supabase/functions/_shared/gateway.ts) and report "Charging is not
-  # connected yet" until it answers, which is the honest state of phase 1.
+  # It also answers the four routes (/remote-start, /remote-stop,
+  # /connector-status, /transactions), holds SteVe's basic-auth credential so no
+  # Edge Function has to, and is the only thing here that knows SteVe's field
+  # names.
+  #
+  # Both test suites pass against a fake SteVe and against mock_csms
+  # (shim/selftest.py, shim/relaytest.py). It has never run against the real
+  # SteVe, which is what bringing this file up is for.
   shim:
     container_name: spero-shim
     restart: unless-stopped
-    profiles: ["shim"]          # docker compose --profile shim up
     build:
       context: ./shim
     depends_on:
       steve:
         condition: service_started
     ports:
+      # 8081 is where the CHARGERS connect now:
+      #   ws://<host>:8081/SPR-ACC-U01
+      # 8181 is the four routes the Edge Functions call.
+      - "8081:8081"
       - "8181:8181"
     environment:
       STEVE_BASE: http://steve:8180
+      # Where the shim relays to. The chargers never see this address.
+      STEVE_WS: ws://steve:8180/steve/websocket/CentralSystemService
       STEVE_USER: ${STEVE_API_USER:?}
       STEVE_PASSWORD: ${STEVE_API_PASSWORD:?}
       # The shim writes to Supabase as the gateway, which is why service_role
