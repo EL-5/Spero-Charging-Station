@@ -114,6 +114,17 @@ def check_drift(verbose: bool) -> None:
     else:
         ok("both outputs are exactly what tokens.json generates")
 
+    # The app's copy. If this drifts, the phone and the console are running
+    # different design systems, which is exactly the failure the generator exists
+    # to prevent — so it is a failure here, not a note.
+    app = HERE.parent / "app" / "src" / "theme.ts"
+    if not app.exists():
+        bad("app/src/theme.ts is missing — run build.py")
+    elif app.read_text(encoding="utf-8") != (HERE / "dist" / "theme.ts").read_text(encoding="utf-8"):
+        bad("app/src/theme.ts differs from dist/theme.ts — the app was hand-edited")
+    else:
+        ok("app/src/theme.ts is byte-identical to dist/theme.ts")
+
 
 def check_contrast(t: dict, verbose: bool) -> None:
     worst = None

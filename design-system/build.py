@@ -24,6 +24,10 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 SRC = HERE / "tokens.json"
 DIST = HERE / "dist"
+# The Expo bundler will not reach outside the app root, so the app gets its own
+# copy of the SAME generated file. check.py asserts the two are byte-identical,
+# which is what keeps "one source of truth" true rather than aspirational.
+APP_THEME = HERE.parent / "app" / "src" / "theme.ts"
 
 BANNER = (
     "SPERO Charge — GENERATED FROM design-system/tokens.json. DO NOT EDIT.\n"
@@ -252,8 +256,10 @@ def main() -> int:
     DIST.mkdir(exist_ok=True)
     (DIST / "tokens.css").write_text(css, encoding="utf-8")
     (DIST / "theme.ts").write_text(ts, encoding="utf-8")
-    print(f"wrote dist/tokens.css ({len(css.splitlines())} lines) "
-          f"and dist/theme.ts ({len(ts.splitlines())} lines)")
+    APP_THEME.parent.mkdir(parents=True, exist_ok=True)
+    APP_THEME.write_text(ts, encoding="utf-8")
+    print(f"wrote dist/tokens.css ({len(css.splitlines())} lines), "
+          f"dist/theme.ts and app/src/theme.ts ({len(ts.splitlines())} lines)")
     return 0
 
 
