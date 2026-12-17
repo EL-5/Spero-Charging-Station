@@ -1,4 +1,22 @@
 // ════════════════════════════════════════════════════════════════════════════
+// SUPERSEDED — DO NOT DEPLOY. Kept only so the reasoning is on the record.
+//
+// This pulls: Supabase calls the gateway and asks what it knows. That can never
+// run. The gateway sits on a forecourt network behind NAT with no inbound route
+// from Supabase, in this setup and in production. A reconciliation pass that
+// cannot run is not a safeguard — it is a note saying somebody should write one.
+//
+// Reconciliation now PUSHES, from the only component that can see both
+// databases: steve/shim/app.py's Reconcile loop calls shim_session_upsert() and
+// shim_heartbeat() (migration 0006) over the outbound path the mirror already
+// uses. Drift is visible in v_gateway_health rather than in a log file.
+//
+// Delete this function from the project when convenient. It is left in the repo
+// because "we wrote a pull pass and it was architecturally impossible" is worth
+// remembering.
+// ════════════════════════════════════════════════════════════════════════════
+
+// ──────────────────────── the original note follows ─────────────────────────
 // sync-steve — the reconciliation pass, not the live path.
 //
 // HOW DATA IS MEANT TO ARRIVE. The shim in front of SteVe forwards every OCPP

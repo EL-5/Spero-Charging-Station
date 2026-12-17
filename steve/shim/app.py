@@ -95,6 +95,12 @@ SERVICE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
 SHIM_TOKEN = os.environ.get("SHIM_TOKEN", "")
 WS_PORT = int(os.environ.get("SHIM_WS_PORT", "8081"))
 API_PORT = int(os.environ.get("SHIM_API_PORT", "8181"))
+# How often the shim compares SteVe's transactions with what Supabase holds, and
+# how far back it looks each time. The overlap is deliberately generous: asking
+# for the last fifteen minutes every minute costs almost nothing and means a
+# fifteen-minute outage closes itself without anyone intervening.
+RECONCILE_S = int(os.environ.get("SHIM_RECONCILE_S", "60"))
+RECONCILE_OVERLAP_S = int(os.environ.get("SHIM_RECONCILE_OVERLAP_S", "900"))
 
 # The OCPP calls worth mirroring. Everything else is relayed and ignored —
 # the shim is not a second central system and must not behave like one.
@@ -308,6 +314,25 @@ class Mirror:
             "p_as_at": payload.get("timestamp") or now(),
         })
 
+    async def rpc(self, name: str, args: dict) -> Any:
+        """Call one of the gateway's SECURITY DEFINER functions."""
+        async with self.s.post(
+            f"{SUPABASE_URL}/rest/v1/rpc/{name}", json=args,
+            headers={
+                "apikey": SERVICE_KEY,
+                "Authorization": f"Bearer {SERVICE_KEY}",
+                "Content-Type": "application/json",
+            },
+            timeout=aiohttp.ClientTimeout(total=20),
+        ) as r:
+            txt = await r.text()
+            if r.status >= 300:
+                raise RuntimeError(f"{name} → {r.status} {txt[:200]}")
+            try:
+                return json.loads(txt) if txt else None
+            except json.JSONDecodeError:
+                return txt
+
     async def _rest(self, method: str, path: str, body: dict) -> None:
         async with self.s.request(
             method, f"{SUPABASE_URL}{path}", json=body,
@@ -321,6 +346,130 @@ class Mirror:
         ) as r:
             if r.status >= 300:
                 raise RuntimeError(f"{path} → {r.status} {await r.text()}")
+
+
+# ════════════════════════════ reconciliation ══════════════════════════════
+
+class Reconcile:
+    """Compare SteVe's charges with ours, and PUSH what is missing.
+
+    WHY THE SHIM DOES THIS AND NOT AN EDGE FUNCTION. sync-steve was written to
+    pull: Supabase calls the gateway and asks what it knows. That cannot work
+    here or in production — the gateway sits on a forecourt network behind NAT
+    with no inbound route — so the pull pass could never run, and the two
+    databases would drift with nothing watching. The shim is the only component
+    that can see both, and it already has a working outbound path to Supabase.
+
+    What it does NOT do is price anything. A charge it reports is written with
+    SteVe's own meter readings and 0001's close trigger computes the money from
+    the tariff in force at start. One code path for money, in the database.
+
+    A charge it cannot place — a bay that is not in the estate, a time that
+    already has a session on that bay — is counted as a disagreement and
+    reported, never forced. A non-zero disagreement count is an incident.
+    """
+
+    def __init__(self, steve: "Steve", mirror: "Mirror"):
+        self.steve = steve
+        self.mirror = mirror
+        self.last: dict = {"never_run": True}
+
+    async def once(self) -> dict:
+        from datetime import timedelta
+        since = datetime.now(timezone.utc) - timedelta(seconds=RECONCILE_OVERLAP_S)
+        report = {
+            "at": now(), "since": since.isoformat(timespec="seconds"),
+            "transactions": 0, "created": 0, "closed": 0,
+            "disagreements": 0, "notes": [],
+        }
+
+        status, payload = await self.steve.get("/transactions", {"type": "ALL"})
+        if status >= 300:
+            report["error"] = f"SteVe /transactions answered {status}"
+            self.last = report
+            return report
+
+        rows = payload if isinstance(payload, list) else payload.get("transactions", [])
+        for raw in rows:
+            try:
+                t = normalise_transaction(raw)
+            except KeyError as e:
+                report["disagreements"] += 1
+                report["notes"].append(str(e)[:200])
+                continue
+            if t["started_at"] and t["started_at"] < report["since"]:
+                continue
+            report["transactions"] += 1
+
+            try:
+                out = await self.mirror.rpc("shim_session_upsert", {
+                    "p_charge_point":   t["charge_point"],
+                    "p_connector":      t["ocpp_connector_id"],
+                    "p_transaction_id": t["ocpp_transaction_id"],
+                    "p_id_tag":         t["id_tag"],
+                    "p_started_at":     t["started_at"],
+                    "p_meter_start_wh": t["meter_start_wh"],
+                    "p_ended_at":       t["ended_at"],
+                    "p_meter_stop_wh":  t["meter_stop_wh"],
+                    "p_stop_reason":    t["stop_reason"],
+                })
+            except Exception as e:                      # noqa: BLE001
+                report["disagreements"] += 1
+                report["notes"].append(f"tx {t['ocpp_transaction_id']}: {e}"[:200])
+                continue
+
+            if not isinstance(out, dict):
+                continue
+            if out.get("applied"):
+                if "created" in str(out.get("action", "")):
+                    report["created"] += 1
+                    LOG.info("reconciled: %s %s on %s%s", out.get("action"),
+                             out.get("reference"), out.get("bay_id"),
+                             "" if out.get("driver_known", True)
+                             else " (tag belongs to no driver — nobody is billed)")
+                else:
+                    report["closed"] += 1
+                    LOG.info("reconciled: closed %s", out.get("reference"))
+            elif out.get("disagreement") or "not a bay" in str(out.get("reason", "")):
+                report["disagreements"] += 1
+                report["notes"].append(str(out.get("reason"))[:200])
+                LOG.warning("disagreement: %s", out.get("reason"))
+
+        # say so in the system of record, so drift is a query and not a log file
+        try:
+            await self.mirror.rpc("shim_heartbeat", {
+                "p_gateway":        os.environ.get("SHIM_NAME", "spero-shim"),
+                "p_transactions":   report["transactions"],
+                "p_created":        report["created"],
+                "p_closed":         report["closed"],
+                "p_disagreements":  report["disagreements"],
+                "p_notes":          report["notes"][:10],
+                "p_mirror_written": self.mirror.written,
+                "p_mirror_dropped": self.mirror.dropped,
+                "p_note":           report.get("error"),
+            })
+        except Exception as e:                          # noqa: BLE001
+            LOG.warning("heartbeat failed: %s", e)
+            report["heartbeat_error"] = str(e)[:200]
+
+        self.last = report
+        return report
+
+    async def run(self) -> None:
+        if not (SUPABASE_URL and SERVICE_KEY):
+            LOG.warning("no Supabase credentials — reconciliation is OFF, and the "
+                        "two databases will drift with nothing watching")
+            return
+        while True:
+            try:
+                r = await self.once()
+                if r.get("created") or r.get("closed") or r.get("disagreements"):
+                    LOG.info("reconciled %s transaction(s): %s created, %s closed, "
+                             "%s disagreement(s)", r["transactions"], r["created"],
+                             r["closed"], r["disagreements"])
+            except Exception as e:                      # noqa: BLE001
+                LOG.warning("reconcile pass failed: %s", e)
+            await asyncio.sleep(RECONCILE_S)
 
 
 # ═══════════════════════════ the WebSocket relay ═══════════════════════════
@@ -468,6 +617,12 @@ async def transactions(req: web.Request) -> web.Response:
         return web.json_response({"rows": [], "error": str(e)}, status=500)
 
 
+async def reconcile_now(req: web.Request) -> web.Response:
+    if not authorised(req):
+        return web.json_response({"ok": False}, status=401)
+    return web.json_response(await req.app["reconcile"].once())
+
+
 async def health(req: web.Request) -> web.Response:
     m: Mirror = req.app["mirror"]
     base = None
@@ -481,6 +636,8 @@ async def health(req: web.Request) -> web.Response:
         "steve_api_credential_set": bool(STEVE_API_USER and STEVE_API_SECRET),
         "mirror": {"written": m.written, "dropped": m.dropped, "queued": m.q.qsize()},
         "mirroring": bool(SUPABASE_URL and SERVICE_KEY),
+        "reconcile": {"every_s": RECONCILE_S, "overlap_s": RECONCILE_OVERLAP_S,
+                      "last": req.app["reconcile"].last},
     })
 
 
@@ -500,11 +657,14 @@ async def main() -> int:
     app = web.Application()
     app["steve"] = Steve(session)
     app["mirror"] = mirror
+    reconcile = Reconcile(app["steve"], mirror)
+    app["reconcile"] = reconcile
     app.add_routes([
         web.post("/remote-start", remote_start),
         web.post("/remote-stop", remote_stop),
         web.get("/connector-status", connector_status),
         web.get("/transactions", transactions),
+        web.post("/reconcile", reconcile_now),
         web.get("/health", health),
     ])
 
@@ -514,6 +674,8 @@ async def main() -> int:
     LOG.info("four routes on :%s", API_PORT)
 
     worker = asyncio.create_task(mirror.run())
+    reconciler = asyncio.create_task(reconcile.run())
+    LOG.info("reconciling every %ss, looking back %ss", RECONCILE_S, RECONCILE_OVERLAP_S)
 
     async def handler(ws):
         await relay(ws, ws.request.path, mirror)
@@ -528,6 +690,7 @@ async def main() -> int:
             pass
         finally:
             worker.cancel()
+            reconciler.cancel()
             await runner.cleanup()
             await session.close()
     return 0

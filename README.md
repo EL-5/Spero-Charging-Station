@@ -209,7 +209,7 @@ Three Edge Functions, in `supabase/functions/`:
 |---|---|
 | `start-charge` | authorises, checks the bay is free, sends RemoteStartTransaction |
 | `stop-charge` | sends RemoteStopTransaction for the caller's own open charge |
-| `sync-steve` | the reconciliation backstop, not the live path |
+| ~~`sync-steve`~~ | **superseded** — it pulled, and the gateway cannot be reached inbound |
 
 None of them creates or closes a session. The charger does that, with
 StartTransaction and StopTransaction, and the close trigger prices it. A session
@@ -220,6 +220,29 @@ real one.
 They speak to a four-route contract (`_shared/gateway.ts`), not to SteVe. Until
 a gateway answers, they say *"Charging is not connected yet"* rather than
 failing obscurely.
+
+## Two databases, and how they are kept honest
+
+SteVe keeps its own MariaDB; this Postgres is the system of record. They can
+disagree, and the first answer to that was `sync-steve`: an Edge Function that
+calls the gateway and asks what it knows. **That can never run.** The gateway
+sits on a forecourt network behind NAT with no inbound route from Supabase — in
+this setup and in production. A reconciliation pass that cannot run is not a
+safeguard, it is a note saying somebody should write one.
+
+So reconciliation pushes, from the only component that can see both databases:
+
+| | |
+|---|---|
+| `shim_session_upsert()` | the gateway reports one charge. It **never prices** — a closed session is written with the gateway's own meter readings and `0001`'s close trigger computes the money from the tariff in force at start. A charge it cannot place is reported as a disagreement, never forced. |
+| `shim_heartbeat()` | one row, `gateway_status`, kept current by the shim |
+| `v_gateway_health` | `current` / `late` / `silent`, with the disagreement count |
+
+A gateway that stopped talking looks exactly like a quiet forecourt — every bay
+reads as it did when the gateway died — which is why silence is a state the view
+names rather than something you notice eventually.
+
+**A non-zero disagreement count is an incident, not a statistic.**
 
 ## The gateway
 

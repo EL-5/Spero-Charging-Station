@@ -116,6 +116,27 @@ what `chargers.security_profile` is for.
 Plus `GET /health`, which reports which base path SteVe answered on and how the
 mirror queue is doing. Callers present `Authorization: Bearer $OCPP_GATEWAY_TOKEN`.
 
+### Reconciliation pushes, because the pull could never run
+
+The first answer to "two databases can disagree" was `sync-steve`, an Edge
+Function that calls the gateway and asks what it knows. **It can never run.**
+This gateway sits on a forecourt network behind NAT with no inbound route from
+Supabase, and it will be the same in production.
+
+So the shim reconciles, every 60 seconds, looking back 15 minutes — a generous
+overlap that costs almost nothing and closes a quarter-hour outage without
+anyone intervening. It reads SteVe's transactions, calls `shim_session_upsert()`
+for each, and then `shim_heartbeat()`, so `v_gateway_health` answers *is the
+gateway talking to us and did it find anything it could not place* as a query
+rather than a log file.
+
+`POST /reconcile` forces a pass. `/health` carries the last report.
+
+Proved on 17 Dec 2026: the charge SteVe had recorded existed only in MariaDB,
+and the first pass created `SPR-R1` on `SPR-ACC-05` — closed, 0.5 kWh,
+**GHS 4.75**, computed by the close trigger and not by the gateway. A second
+pass found nothing to do.
+
 ### What it mirrors, and what it deliberately does not
 
 Only `StatusNotification`, through `shim_bay_state()` (migration 0004), which
