@@ -204,9 +204,13 @@ a gateway answers, they say *"Charging is not connected yet"* rather than
 failing obscurely. `steve/README.md` has the routes, what was verified about
 SteVe and what was not.
 
-**Not yet type-checked.** Deno is not installed in the environment these were
-written in, so the three functions have never been compiled. Run
-`deno check supabase/functions/**/*.ts` before deploying them.
+Type-checked and linted clean with Deno 2.9.8:
+
+    deno check --no-lock supabase/functions/*/index.ts
+    deno lint supabase/functions/
+
+Not yet deployed, and never run against a live gateway — there is no shim for
+them to talk to, so the furthest they have been exercised is the compiler.
 
 ## Faults
 

@@ -23,6 +23,14 @@ import { body, broke, json, preflight, refuse } from "../_shared/http.ts";
 
 type Req = { bay_id?: string };
 
+/** connectors joined to its charge point. There are no generated Database
+ *  types in this repo yet, so the shape of the embedded relation is declared
+ *  rather than inferred — and declared, not cast to any. */
+type BayUnit = {
+  ocpp_connector_id: number;
+  chargers: { ocpp_identity: string; state: string } | null;
+};
+
 Deno.serve(async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
@@ -88,9 +96,9 @@ Deno.serve(async (req) => {
       .from("connectors")
       .select("ocpp_connector_id, chargers!inner(ocpp_identity, state)")
       .eq("bay_id", bay_id)
-      .maybeSingle();
+      .maybeSingle<BayUnit>();
     if (cErr) throw cErr;
-    const charger = (conn as any)?.chargers;
+    const charger = conn?.chargers;
     if (!conn || !charger) return refuse("That bay is not in service.", 404);
     if (charger.state !== "live") {
       return refuse("That charger is not in service yet.", 409);
