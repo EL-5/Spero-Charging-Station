@@ -525,4 +525,51 @@ begin
 end $$;
 rollback;
 
+-- ═══════════════════ E · the grant surface, on the platform ════════════════
+-- This section did not exist, and its absence cost a real defect. 0002_rls.sql
+-- says of v_connector_state: "granted to nobody: it is the engine, not a door."
+-- On a plain PostgreSQL cluster that was true and sections A–D all passed. On
+-- Supabase it was false: the platform ships ALTER DEFAULT PRIVILEGES granting
+-- every new object in `public` to anon and authenticated, so that view — a
+-- definer-rights view that reaches past RLS on purpose — was readable by any
+-- caller holding the publishable key, bay state and session id included.
+--
+-- A grant surface is a property of the PLATFORM, not of the schema. It has to
+-- be asserted where the schema actually runs. 0005_grants.sql is the fix; this
+-- is the check that would have found it on day one.
+
+do $$
+declare n int;
+begin
+  select count(*) into n
+  from information_schema.role_table_grants
+  where table_schema = 'public' and grantee = 'anon' and privilege_type = 'SELECT'
+    and table_name not in ('tariffs','connector_tariffs','vehicle_catalogue',
+                           'v_sites_public','v_bays_public','v_site_availability');
+  if n <> 0 then
+    raise exception 'FAIL E1: anon can read % object(s) beyond the price list and the map', n;
+  end if;
+  raise notice 'PASS E1 · anon is granted exactly the price list and the map, nothing else';
+
+  select count(*) into n
+  from information_schema.role_table_grants
+  where table_schema = 'public' and table_name = 'v_connector_state'
+    and grantee in ('anon','authenticated');
+  if n <> 0 then
+    raise exception 'FAIL E2: v_connector_state is granted to % role-privilege pair(s) — it is the engine, not a door', n;
+  end if;
+  raise notice 'PASS E2 · v_connector_state is granted to nobody';
+
+  select count(*) into n
+  from information_schema.role_table_grants g
+  join pg_class c on c.relname = g.table_name
+  join pg_inherits i on i.inhrelid = c.oid
+  join pg_class p on p.oid = i.inhparent and p.relname = 'meter_values'
+  where g.table_schema = 'public' and g.grantee in ('anon','authenticated');
+  if n <> 0 then
+    raise exception 'FAIL E3: a meter_values partition is granted to anon or authenticated (% pairs)', n;
+  end if;
+  raise notice 'PASS E3 · no meter_values partition is granted to anon or authenticated';
+end $$;
+
 do $$ begin raise notice '────────── seed verified: every assertion passed ──────────'; end $$;

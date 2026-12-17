@@ -126,6 +126,24 @@ until real accounts exist it is run inside one transaction that creates the
 fourteen `auth.users` rows, sets `auth_uid`, impersonates each role and is then
 rolled back — nothing is kept.
 
+## The grant surface
+
+Supabase ships `ALTER DEFAULT PRIVILEGES` granting every new object in `public`
+to `anon` and `authenticated`. A plain PostgreSQL cluster does not. So
+`0002_rls.sql` saying of `v_connector_state` "granted to nobody: it is the
+engine, not a door" was true locally and **false on the real project** — that
+view is a definer-rights view that reaches past RLS on purpose, and it was
+readable by anyone holding the publishable key, bay state and session id
+included.
+
+`0005_grants.sql` is the fix, and section E of `verify.sql` is the check that
+would have caught it on day one. **A grant surface is a property of the
+platform, not of the schema, and has to be asserted where the schema runs.**
+
+`add_meter_partition(date)` is now the only supported way to add a month of
+`meter_values`: it creates the partition, enables RLS and revokes the grant in
+one step, because one created by hand picks the default privileges up again.
+
 ### Applied to Spero Charge
 
 Project `dokfpgixjmjytqikpzhj` (eu-central-1, Postgres 17), 17 Dec 2026:
