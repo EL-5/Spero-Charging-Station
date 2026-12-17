@@ -1,0 +1,1207 @@
+<style>
+/* ═══════════════════════════════════════════════════════════════════════════
+   SPERO CONTROL · THE SHELL  (v2 — seven destinations)
+
+   This is a new shell, not a patch of the old one. The old console asked a
+   technician to hold twenty-three destinations, an eight-step stepper and a
+   nine-line checklist in his head at the same time. This one holds seven
+   destinations and one wizard of five steps, and the chrome is built so a
+   screen cannot restate a count a second time.
+
+   DIRECTION D IS UNCHANGED AND BINDS HERE.
+   · Paper is the ground. The console is the same printed board, wider.
+   · Navy is ink and structure — the rail edge, the drawer edge, the table rules.
+     It is never a fill on paper except as the ink slab of a primary button.
+   · AT MOST ONE ORANGE FILL PER SCREEN AND IT IS LIVE ENERGY. Nothing in this
+     file fills with orange. A state cell has ready / caution / stop / off and
+     deliberately no live variant, because eight orange marks down a table spend
+     the screen's one orange eight times over.
+   · Green is ready. Yellow is caution. Red is money owed or destructive.
+   · Money is ink with a mono unit label.
+   · Archivo for words, Azeret Mono for every figure and every label. Tabular.
+   · No cards, no shadows, no gradients, no blur. Grouping is a hairline, a rule
+     or air. `.card` below is a BLOCK, not a box — it has a rule above it and
+     nothing else. Radius still means tappable.
+
+   WHAT THIS FILE DELETED FROM THE OLD CHROME, AND WHY
+     .astate   the prototype STATE pill strip. It was 32 px tall on 21 screens
+               and a reviewer could not tell it from the product. Replaced by
+               `.review`, which renders only under ?review=1.
+     .rme      the signed-in person pinned at the foot of the rail. The identity
+               is now the role switcher in the top bar, where switching is the
+               thing you came to do.
+     .rnav .g  the four group headings. Seven items do not need sections, and
+               the headings named the spec's chapters rather than a working day.
+     .wiz      the eight-step stepper. Five fat steps replace it as `.wiz2`.
+     .sect.sub-h  the sub-heading. Every sub-block is now a `.card`, so the
+               number of blocks on a screen can be counted by a reviewer.
+
+   ACCESSIBILITY — the seven measured failures of the old chrome are fixed here
+     1 the 32 px STATE pills .............. gone with .astate
+     2 the 36 px filter chips ............. `#view .chip` is 44 px of real height
+     3 the 16 px search input ............. `.srch input` stretches to the full
+                                            44 px, so the focusable box is the
+                                            box you can see
+     4 inactive step numerals at 4.28/3.67  `.wiz2 li.wait i` is label ink —
+                                            5.52:1 on paper, 9.02:1 at night
+     5 a button label at 4.28:1 ........... no control in this file is drawn at
+                                            --ink-dis, and the console has no
+                                            disabled control at all: an action a
+                                            role cannot take is drawn and
+                                            refuses (see `.refuse`)
+     6 three unlabelled inputs ............ every input in this file carries a
+                                            visible <label> or an aria-label,
+                                            and `.srch` cannot be written
+                                            without one
+     7 1 162 px of rail in a 900 px window  seven items, no group headings, no
+                                            foot block: the rail measures about
+                                            460 px and never scrolls
+   Nothing here has a hit area under 44 px. Only ink goes smaller: a row action
+   in a dense table is drawn at 32 px and claims 44 × 44 with a pseudo-element,
+   which the 48 px row has room for.
+
+   HOW SCREENS MOUNT — the contract adm2-app.html is written against
+     #rail        the lockup is already here. Navigation is written into
+                  #rail > .rnav by the app, as
+                    <button data-scr="today"><b>Today</b><i class="n">6</i></button>
+                  The current destination carries .on. A destination a role
+                  cannot open is NOT RENDERED — there is no disabled rail item.
+     #me-wrap     the role switcher. #me-btn shows #me-name and #me-role; the
+                  app writes #me-menu. It is the one piece of prototype harness
+                  that stays in the product build, and it is drawn as harness:
+                  a dashed bound, a heading that says Prototype, and #viewing-as
+                  in the bar whenever the signed-in person is not the default.
+     #view        the work area, 32 px page gutter. One screen's markup replaces
+                  its contents. A screen that carries the one orange fill puts
+                  .has-act on its own root inside #view.
+     #drawer      480 px, closed by default. openDrawer(name, sub) / closeDrawer().
+                  The work area squeezes rather than being covered, so the
+                  operator never loses the list. The list is NOT redrawn inside.
+     #confirm     one dialog per page, filled by whichever screen raises it.
+     #shell       .banded while the gateway band shows; .dopen while the drawer
+                  is open.
+     [data-review] set by the app from ?review=1. `.review` renders only then.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ───────── 0. THE PAGE ─────────
+   c-b sets body from --ws-bg, which the workspace shell defines and this build
+   does not load; so the page ground is restated and the whole --ws-* family is
+   aliased onto the real tokens, because an undefined custom property fails
+   silently to white and a white canvas under a night theme is the one bug that
+   would ship. */
+:root{
+  --ws-bg:var(--paper); --ws-panel:var(--paper-hi); --ws-panel-2:var(--paper-lo);
+  --ws-ink:var(--ink); --ws-ink-2:var(--ink-2); --ws-ink-3:var(--ink-3);
+  --ws-line:var(--rule); --ws-soft:var(--paper-lo); --ws-accent:var(--ink-2);
+  --rail-w:224px; --draw-w:480px; --bar-h:56px; --band-h:40px; --page:32px;
+  /* --topbar-h is MEASURED, not assumed: the top bar wraps to a second row on a
+     narrow laptop once the marker is in it, and the sticky offsets below have
+     to follow it. --bar-h stays 56 as the filter bar's own height. */
+  --topbar-h:56px;
+  --chrome:var(--topbar-h);         /* top bar, plus the band when .banded */
+}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-d);
+  font-size:14px;line-height:1.5}
+
+/* one focus ring for the whole console, in both themes. --focus is the orange
+   figure step: 4.63:1 on paper, 6.76:1 at night. */
+#shell :focus-visible,#confirm :focus-visible{outline:2px solid var(--focus);
+  outline-offset:1px}
+
+/* align-items:stretch, not flex-start, so the rail's and the drawer's GROUND
+   runs the whole height of a long page while only their CONTENTS stick. */
+#shell{display:flex;align-items:stretch;min-height:100vh;background:var(--paper)}
+#shell.banded{--chrome:calc(var(--topbar-h) + var(--band-h))}
+#main{flex:1;min-width:0;display:flex;flex-direction:column}
+#chrome{position:sticky;top:0;z-index:40;flex:none;background:var(--paper)}
+#work{display:flex;align-items:stretch;flex:1;min-height:0}
+#view{flex:1;min-width:0;padding:var(--s-6) var(--page) var(--s-16);
+  /* the board's own gutter becomes the desktop page margin, so .board, .pad and
+     .chiprow from c-b align with everything else at this width */
+  --gutter:var(--page)}
+#view > *{min-width:0}
+.bleed{margin-left:calc(var(--page) * -1);margin-right:calc(var(--page) * -1)}
+
+/* ───────── 1. RAIL ─────────
+   Seven destinations, no group headings, nothing pinned at the foot. The whole
+   rail measures about 460 px, so the seventh item is as reachable as the first
+   at 1440 × 900 — which is the single thing the old 1 162 px rail got wrong.
+   It sits on the same sheet as the work area and is divided from it by the
+   drawn rule: the console has no second surface for navigation, because a
+   tinted sidebar is a card the width of the window. */
+.rail{width:var(--rail-w);flex:none;position:relative;background:var(--paper);
+  border-right:1px solid var(--rule-2);z-index:30}
+.rail > .rin{position:sticky;top:0;display:flex;flex-direction:column}
+
+/* the lockup, with nothing behind it. On night stock the navy wordmark cannot
+   be read and there is no reversed asset, so the image is dropped exactly as
+   the driver app drops it, and the name — set in the system's own lettering —
+   is promoted to carry the block alone. */
+.rlk{flex:none;padding:var(--s-5) var(--s-5) var(--s-4);display:flex;
+  flex-direction:column;gap:var(--s-3);border-bottom:1px solid var(--rule)}
+.rlk .lk{display:block;width:132px;height:auto;object-fit:contain}
+.rlk .wm{font:700 9.5px/1 var(--f-m);letter-spacing:.24em;text-transform:uppercase;
+  color:var(--ink-3)}
+:root[data-app="dark"] .rlk .lk,.t-panel .rlk .lk{display:none}
+:root[data-app="dark"] .rlk .wm,.t-panel .rlk .wm{font-size:13px;letter-spacing:.2em;
+  color:var(--ink)}
+
+/* the destinations. Written in by the app; styled here. */
+.rnav{flex:none;padding:var(--s-2) 0 var(--s-4);display:flex;flex-direction:column}
+.rnav button{display:flex;align-items:center;gap:var(--s-3);width:100%;
+  min-height:48px;padding:0 var(--s-5);text-align:left;position:relative;
+  border-radius:var(--r-0);transition:background var(--t-press) var(--ease)}
+.rnav button > b{flex:1;min-width:0;font:500 15px/1.2 var(--f-d);letter-spacing:-.01em;
+  color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* a count is a figure, so it is mono and tabular. .warn and .bad are the only
+   colours a count may take, and they report rather than decorate. */
+.rnav button > .n{flex:none;font:600 13px/1 var(--f-m);font-variant-numeric:tabular-nums;
+  letter-spacing:.02em;color:var(--ink-3);font-style:normal}
+.rnav button > .n.warn{color:var(--caution-fig)}
+.rnav button > .n.bad{color:var(--stop-fig)}
+.rnav button:hover{background:var(--paper-hi)}
+.rnav button:active{background:var(--paper-lo)}
+/* current: the 3 px ink rule and full-weight ink. A selected destination is not
+   filled, for the same reason a selected row is not — a filled row is a box. */
+.rnav button.on{background:none}
+.rnav button.on > b{font-weight:700;color:var(--ink)}
+.rnav button.on > .n{color:var(--ink)}
+.rnav button.on::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;
+  background:var(--ink)}
+/* no disabled state exists in this component, by law: a destination a role
+   cannot open is never rendered, because a greyed row advertises a permission
+   you do not have. */
+
+/* ───────── 2. TOP BAR ─────────
+   56 px, and five things earn a place: where you are (the site scope, and this
+   is the ONLY site scope in the console — a screen may not draw a second one),
+   who you are signed in as (the switcher), whether we can see the chargers, the
+   time, and the theme. */
+/* It WRAPS rather than squeezing. A console bar that shrinks its children ends
+   with the site <select>'s caret drawn on top of the last letter of "Accra
+   Mall", and with the signed-in name cut to "Theophi…" — on the two controls
+   that say where you are and who you are. So on a narrow laptop the bar takes a
+   second row instead, and the script at the foot of this file measures it into
+   --topbar-h so everything sticky below stays put. */
+.topbar{min-height:var(--bar-h);display:flex;flex-wrap:wrap;align-items:center;
+  align-content:center;gap:var(--s-2);padding:var(--s-1) var(--page);
+  border-bottom:1px solid var(--rule-2);background:var(--paper)}
+.topbar .vr{flex:none;width:1px;height:24px;background:var(--rule)}
+.topbar .spacer{flex:1}
+/* the site scope never shrinks: its caret is drawn at the right edge of the
+   control, so a squeezed <select> puts the caret on top of the last letter of
+   the site's name. When the bar runs out of room the signed-in name gives way
+   first — it truncates with an ellipsis and nothing lands on top of anything. */
+.topbar > .sel{flex:none}
+/* the clock. Tabular, because it ticks. */
+.topbar .clk{flex:none;display:inline-flex;align-items:baseline;gap:var(--s-1);
+  font:600 14px/1 var(--f-m);font-variant-numeric:tabular-nums;letter-spacing:.02em;
+  color:var(--ink)}
+.topbar .clk i{font-style:normal;font:600 10.5px/1 var(--f-m);letter-spacing:.14em;
+  color:var(--ink-3)}
+
+/* the gateway lamp. The dot is reinforcement; the words beside it are the
+   signal, so the state survives greyscale and a colour-blind operator. The
+   figure leads — "18 of 23 answering", not "chargers answering 18 of 23" —
+   because the figure is what is being read, and the nine characters that saves
+   are what keep this bar on one row at 1440 once the prototype marker is in it.
+   The full sentence is on the element's aria-label. */
+.gw{flex:none;display:inline-flex;align-items:center;gap:var(--s-2);min-height:var(--tap);
+  font:600 10.5px/1 var(--f-m);letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ink-3)}
+.gw i{width:8px;height:8px;flex:none;background:var(--ready)}
+.gw b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.gw.warn i{background:var(--caution-fig)}
+.gw.bad i{background:var(--stop)}
+.gw.bad b{color:var(--stop-fig)}
+.gw.off i{background:var(--off)}
+
+/* the theme switch — the same control and the same data attribute as the driver
+   build, so the two consoles behave alike. 36 px of ink, 44 px of hit. */
+.sw{flex:none;display:inline-flex;align-items:center;gap:var(--s-1);
+  border:1px solid var(--rule-2);border-radius:var(--r-tap);padding:2px}
+.sw button{position:relative;min-height:36px;padding:0 var(--s-4);border-radius:var(--r-tap);
+  font:600 11px/1 var(--f-m);letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ink-3);transition:background var(--t-press) var(--ease)}
+.sw button::after{content:"";position:absolute;left:0;right:0;top:50%;height:var(--tap);
+  transform:translateY(-50%)}
+.sw button:hover{color:var(--ink)}
+.sw button.on{background:var(--ink);color:var(--paper)}
+.sw button:active{background:var(--paper-lo);color:var(--ink)}
+.sw button.on:active{background:var(--ink-2);color:var(--paper)}
+
+/* ───────── 3. THE ROLE SWITCHER ─────────
+   The client asked to see the other five consoles, so this one piece of harness
+   stays in the product build — and because it stays, it is drawn as harness and
+   not as product. Three things do that, and all three are deliberate:
+     · the bound is DASHED, and nothing a member of staff actually uses is
+       dashed anywhere in this system;
+     · the menu is headed "Prototype · switch the signed-in person", in words,
+       written by the app;
+     · #viewing-as stays in the bar for as long as you are somebody else.
+   It is not yellow and not red: yellow is caution and red is money owed, and
+   spending either of them on the harness would blunt the one that warns. */
+#me-wrap{position:relative;flex:none;min-width:0}
+#me-btn{display:flex;align-items:center;gap:var(--s-2);min-height:var(--tap);
+  max-width:420px;padding:0 var(--s-3);text-align:left;border-radius:var(--r-0);
+  border:1.5px dashed var(--rule-2);
+  transition:background var(--t-press) var(--ease)}
+#me-btn > .pre{flex:none;font:600 9.5px/1 var(--f-m);letter-spacing:.16em;
+  text-transform:uppercase;color:var(--ink-3)}
+/* the name does not shrink before the button does: a half-written name in the
+   one control that says who you are is worse than a wider control */
+#me-btn > b{flex:0 1 auto;min-width:0;font:700 13px/1.2 var(--f-d);letter-spacing:-.01em;
+  color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#me-btn > span{flex:none;font:600 10.5px/1 var(--f-m);letter-spacing:.14em;
+  text-transform:uppercase;color:var(--ink-3);white-space:nowrap}
+#me-btn > .cv{flex:none;width:8px;height:8px;margin-left:var(--s-1);
+  border-right:1.5px solid var(--ink-3);border-bottom:1.5px solid var(--ink-3);
+  transform:rotate(45deg) translate(-2px,-2px)}
+#me-btn:hover{background:var(--paper-hi)}
+#me-btn:active{background:var(--paper-lo)}
+
+#me-menu{display:none;position:absolute;top:calc(100% + var(--s-2));left:0;z-index:60;
+  width:336px;max-width:calc(100vw - var(--s-8));flex-direction:column;
+  background:var(--paper-over);border:2px dashed var(--rule-2);border-radius:var(--r-0)}
+#me-menu.open{display:flex}
+/* the heading the app writes. It is the sentence that stops a reviewer taking
+   this for a product control. */
+#me-menu .mh{display:block;padding:var(--s-3) var(--s-4);background:var(--paper-lo);
+  border-bottom:1px solid var(--rule-2);font:700 9.5px/1.4 var(--f-m);
+  letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
+#me-menu button{display:block;width:100%;min-height:56px;padding:var(--s-3) var(--s-4);
+  text-align:left;border-top:1px solid var(--rule);border-radius:var(--r-0);
+  transition:background var(--t-press) var(--ease)}
+#me-menu button:first-of-type{border-top:0}
+#me-menu button > b{display:block;font:700 14px/1.25 var(--f-d);letter-spacing:-.01em;
+  color:var(--ink)}
+#me-menu button > span{display:block;margin-top:var(--s-1);font:600 10.5px/1.3 var(--f-m);
+  letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
+#me-menu button:hover{background:var(--paper-hi)}
+#me-menu button:active{background:var(--paper-lo)}
+
+/* the marker. The app empties it when the default person is signed in, so it
+   hides itself rather than sitting there saying "Viewing as Operations". */
+#viewing-as{flex:none;display:inline-flex;align-items:center;min-height:28px;
+  padding:0 var(--s-3);border:1.5px dashed var(--rule-2);
+  font:700 10.5px/1 var(--f-m);letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ink);white-space:nowrap}
+#viewing-as:empty{display:none}
+
+/* ───────── 4. THE GATEWAY BAND ─────────
+   The one global state that is worth a band: we cannot see the chargers. Yellow
+   is the caution field with navy on it at 9.51:1; it is not a second accent and
+   it is never orange, because an orange band at the top of every screen would
+   eat the one orange fill the screen below it is owed. */
+/* [hidden] first: an author `display:flex` beats the user agent's [hidden] rule
+   whatever its specificity, so without this line the band can never be put away */
+.band[hidden],.dfoot[hidden],.drawer[hidden]{display:none}
+.band{height:var(--band-h);display:flex;align-items:center;gap:var(--s-4);
+  padding:0 var(--page);background:var(--field-caution);
+  /* bounded in field ink, like every other field in the system: yellow on paper
+     is 1.48:1, so the 1.5 px boundary does the contrast work, not the fill */
+  border-bottom:1.5px solid var(--on-field)}
+.band,.band *{color:var(--on-field)!important}
+.band p{flex:1;min-width:0;font:600 12.5px/1.3 var(--f-d);letter-spacing:-.005em;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.band time{flex:none;font:600 11px/1 var(--f-m);letter-spacing:.12em;
+  font-variant-numeric:tabular-nums}
+/* 24 px of ink inside a 40 px band, 44 px of hit claimed by the pseudo — a
+   44 px-tall button would hang its underline below the band */
+.band button{position:relative;flex:none;height:24px;padding:0 var(--s-3);
+  font:700 11px/1 var(--f-m);letter-spacing:.16em;text-transform:uppercase;
+  border-bottom:1.5px solid var(--on-field)}
+.band button::after{content:"";position:absolute;left:0;right:0;top:50%;
+  height:var(--tap);transform:translateY(-50%)}
+
+/* ───────── 5. PAGE HEAD ─────────
+   The page title, one mono sub-line, and the one primary action a screen is
+   allowed top right. THE SUB-LINE IS WHERE A COUNT IS STATED, once: "Step 2 of
+   5", "8 of 23 bays". No other part of a screen may state the same count a
+   second time — that single rule is what the old console broke four ways. */
+.sect{display:flex;align-items:flex-end;gap:var(--s-4);padding:var(--s-2) 0 var(--s-5)}
+.sect .h{flex:1;min-width:0}
+.sect h1{font:800 26px/1.05 var(--f-d);letter-spacing:-.03em;color:var(--ink)}
+.sect .sub{display:block;margin-top:var(--s-2);font:500 11px/1.3 var(--f-m);
+  letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);
+  font-variant-numeric:tabular-nums}
+.sect .r{flex:none;display:flex;align-items:center;gap:var(--s-3)}
+.sect .r .btn{width:auto}
+
+/* ───────── 6. TABS ─────────
+   A different view of the same subject — Chargers' two, Money's four,
+   Settings' two, and the drawer's. Not chips: a chip is a filter you can turn
+   on and off, a tab is where you are. 48 px of real height, so the control a
+   finger hits is the control the eye sees.
+     <nav class="tabs" aria-label="Views">
+       <button data-tab="day" class="on">Today</button>
+       <button data-tab="payouts">Payouts</button></nav> */
+.tabs{display:flex;align-items:stretch;gap:0;margin:0 0 var(--s-5);
+  border-bottom:1px solid var(--rule-2);overflow-x:auto;overflow-y:hidden;
+  scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;position:relative;min-height:48px;padding:0 var(--s-4);
+  border-radius:var(--r-0);white-space:nowrap;
+  font:600 11.5px/1 var(--f-m);letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ink-3);transition:color var(--t-press) var(--ease)}
+.tabs button:first-child{padding-left:0}
+.tabs button > .n{margin-left:var(--s-2);font-variant-numeric:tabular-nums;
+  font-style:normal;font-weight:600}
+.tabs button:hover{color:var(--ink)}
+.tabs button:active{background:var(--paper-lo)}
+.tabs button.on{color:var(--ink);font-weight:700}
+.tabs button.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;
+  background:var(--ink)}
+.tabs button:first-child.on::after{left:0;right:var(--s-2)}
+
+/* ───────── 7. THE WIZARD HEAD ─────────
+   Five steps, and the step count is stated once, in .sect .sub, as "Step 2 of
+   5". This strip carries the five NAMES and nothing else — no count, no
+   percentage, no second checklist. The names here are the same strings the
+   queue row and the page title use: "Connect it" everywhere.
+
+   Fat and few, because a technician standing at a unit has to be able to say
+   where he is out loud down a phone. A step he has not reached yet is still
+   drawn — the path is the point — but it is drawn as a <span>, not a disabled
+   <button>, because this console has no disabled controls.
+     <ol class="wiz2">
+       <li class="done"><button data-step="1"><i>1</i><b>The charger</b></button></li>
+       <li class="now"><button  data-step="2"><i>2</i><b>Connect it</b></button></li>
+       <li class="wait"><span><i>3</i><b>Price and hours</b></span></li> … */
+.wiz2{display:flex;align-items:stretch;list-style:none;margin:0 0 var(--s-6);padding:0;
+  border-top:2px solid var(--ink);border-bottom:1px solid var(--rule-2);
+  overflow-x:auto;overflow-y:hidden;scrollbar-width:none;
+  scroll-snap-type:x proximity}
+.wiz2::-webkit-scrollbar{display:none}
+.wiz2 > li{flex:1 1 0;min-width:152px;position:relative;scroll-snap-align:start}
+.wiz2 > li + li::before{content:"";position:absolute;left:0;top:var(--s-4);
+  bottom:var(--s-4);width:1px;background:var(--rule)}
+.wiz2 > li > button,.wiz2 > li > span{display:flex;align-items:center;gap:var(--s-3);
+  width:100%;min-height:64px;padding:var(--s-3) var(--s-4);text-align:left;
+  border-radius:var(--r-0);transition:background var(--t-press) var(--ease)}
+/* the numeral. 32 px, mono, tabular, in a drawn box — a graduation, like every
+   other measured thing in this system. */
+.wiz2 i{flex:none;width:32px;height:32px;display:flex;align-items:center;
+  justify-content:center;border:1.5px solid var(--rule-2);border-radius:var(--r-0);
+  font-style:normal;font:700 15px/1 var(--f-m);font-variant-numeric:tabular-nums;
+  color:var(--ink-3)}
+/* the label wraps rather than truncating: STICKER… is not the name of a step */
+.wiz2 b{min-width:0;font:600 12.5px/1.25 var(--f-m);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--ink-3);overflow-wrap:anywhere}
+.wiz2 > li > button:hover{background:var(--paper-hi)}
+.wiz2 > li > button:active{background:var(--paper-lo)}
+.wiz2 > li.done i{background:var(--field-grass);border-color:var(--on-field);
+  color:var(--on-field)}
+.wiz2 > li.done b{color:var(--ink-2)}
+.wiz2 > li.now i{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.wiz2 > li.now b{color:var(--ink);font-weight:700}
+.wiz2 > li.now::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;
+  background:var(--ink)}
+/* not reached yet. MEASURED AND CHANGED: the old stepper drew this numeral at
+   --ink-dis and measured 4.28:1 on paper and 3.67:1 at night, which fails 1.4.3
+   for 15 px text. The box stays at the drawn-rule strength, which is a graphic
+   and clears 3:1 in both themes; the numeral and the name are label ink —
+   5.52:1 and 9.02:1 — because the name of a step you still have to do is a fact
+   you must be able to read. */
+.wiz2 > li.wait i{border-style:dashed}
+.wiz2 > li.bad i{background:var(--stop);border-color:var(--stop);color:var(--on-stop)}
+.wiz2 > li.bad b{color:var(--stop-fig);font-weight:700}
+
+/* ───────── 8. CARD — the counted block ─────────
+   It is called a card and it is NOT a box: no fill, no border, no radius, no
+   shadow. A rule above it and air below it is the whole container, which is
+   what Direction D has instead of elevation. It exists so a screen gets
+   structure without a paragraph of prose explaining itself, and so a reviewer
+   can count blocks: FIVE of these and ONE table per screen is the ceiling.
+     <section class="card">
+       <div class="ch"><h2>Today so far<span>14 Sep · GMT</span></h2>
+         <div class="a"><button class="btn btn-quiet">Download as CSV</button></div></div>
+       <div class="cb"> … </div></section>
+   .lead  the first and most important block — the heavy ink rule.
+   .plain no rule at all, for a block that follows a tab strip. */
+.card{display:block;margin-top:var(--s-6);padding-top:var(--s-5);
+  border-top:1px solid var(--rule)}
+.card:first-child{margin-top:0}
+.card.lead{border-top:2px solid var(--ink)}
+.card.plain{border-top:0;padding-top:0}
+.card > .ch{display:flex;align-items:flex-end;gap:var(--s-4);margin-bottom:var(--s-4)}
+.card > .ch > h2{flex:1;min-width:0;font:700 17px/1.25 var(--f-d);letter-spacing:-.015em;
+  color:var(--ink)}
+.card > .ch > h2 > span{display:block;margin-top:var(--s-2);font:500 10.5px/1.3 var(--f-m);
+  letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);
+  font-variant-numeric:tabular-nums}
+.card > .ch > .a{flex:none;display:flex;align-items:center;gap:var(--s-2)}
+.card > .ch > .a .btn{width:auto}
+.card > .cb{min-width:0}
+.card > .cb > p{font:400 14px/1.5 var(--f-d);color:var(--ink-2);max-width:68ch}
+
+/* ───────── 9. NEEDS YOU ─────────
+   The one list on Today, worst first. Each row says what is wrong, since when,
+   and the single thing to do about it — nothing else, because a row that also
+   explains itself is a paragraph and a paragraph on this screen is a defect.
+   Rows are generated from open faults, stuck charges, stalled installs and
+   unlanded payouts; they are never curated.
+     <ul class="needs">
+       <li class="bad"><span class="w"><b>Tema Motorway has not answered since 11:20</b>
+           <span>5 bays · nobody has taken it</span></span>
+         <time>2 h 52 min</time>
+         <button class="btn btn-line btn-sm">I'll handle this</button></li> … */
+.needs{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
+.needs > li{display:grid;grid-template-columns:4px minmax(0,1fr) auto auto;
+  align-items:center;gap:0 var(--s-4);min-height:68px;padding:var(--s-3) 0;
+  border-bottom:1px solid var(--rule)}
+/* the severity gutter. Reinforcement only — the sentence carries the signal. */
+.needs > li::before{content:"";grid-column:1;align-self:stretch;background:var(--ink-3)}
+.needs > li.bad::before{background:var(--stop)}
+.needs > li.warn::before{background:var(--caution-fig)}
+.needs > li.ok::before{background:var(--ready)}
+.needs .w{grid-column:2;min-width:0}
+.needs .w > b{display:block;font:600 15px/1.35 var(--f-d);letter-spacing:-.01em;
+  color:var(--ink)}
+.needs .w > span{display:block;margin-top:var(--s-1);font:500 10.5px/1.3 var(--f-m);
+  letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);
+  font-variant-numeric:tabular-nums}
+.needs time{grid-column:3;font:500 13px/1.2 var(--f-m);font-variant-numeric:tabular-nums;
+  letter-spacing:.02em;color:var(--ink-3);white-space:nowrap}
+.needs .btn{grid-column:4;width:auto}
+/* nothing needs anyone. A fact and the minute it was checked — never a blank
+   screen and never a congratulation. */
+.needs-none{padding:var(--s-6) 0;border-top:2px solid var(--ink)}
+.needs-none b{display:block;font:700 22px/1.1 var(--f-d);letter-spacing:-.025em;
+  color:var(--ink)}
+.needs-none p{margin-top:var(--s-3);font:400 14px/1.5 var(--f-d);color:var(--ink-2);
+  max-width:60ch}
+.needs-none .asat{margin-top:var(--s-3)}
+
+/* ───────── 10. REFUSE ─────────
+   An action a role cannot take is still drawn, and pressing it returns this:
+   one sentence naming the person who can do it, by name, and a button that
+   sends it to them. NEVER a disabled button and NEVER a padlock — a greyed
+   control tells an operator nothing they can act on, and a padlock tells them
+   even less. It sits where the action was, or inside the confirm dialog.
+     <div class="refuse" role="status">
+       <b>You built this one.</b>
+       <p>Whoever opens a bay must not have touched the hardware.
+          Send it to <b>Theophilus Adjei</b> (Operations) to read the checklist.</p>
+       <button class="btn btn-ink btn-sm">Send it for release</button></div>
+   The recessed ground and the 3 px ink rule are the same device as an open
+   table row: something pushed in, not a card laid on top. */
+.refuse{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s-3);
+  padding:var(--s-4) var(--s-5);background:var(--paper-lo);
+  border-left:3px solid var(--ink);border-radius:var(--r-0)}
+.refuse > b{font:700 15px/1.35 var(--f-d);letter-spacing:-.01em;color:var(--ink)}
+.refuse > p{font:400 13.5px/1.5 var(--f-d);color:var(--ink-2);max-width:60ch}
+.refuse > p b{font-weight:700;color:var(--ink)}
+.refuse > .who{font:600 10.5px/1.4 var(--f-m);letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ink-3);font-variant-numeric:tabular-nums}
+.refuse .btn{width:auto}
+.refuse .btnrow{width:100%}
+.refuse .btnrow .btn{flex:none}
+
+/* ───────── 11. REVIEW MODE ─────────
+   Everything harness-shaped that used to be printed on the product lives here
+   and renders ONLY when the page is opened with ?review=1, which the app turns
+   into [data-review] on the root. Deliberately drawn like nothing else in the
+   console: recessed ground, dashed bound, square buttons. A reviewer can tell
+   it from the product in one glance, and a member of staff never sees it.
+     <div class="review" role="group" aria-label="Review · states">
+       <span class="rl">Review · states</span>
+       <button class="on">Default</button><button>Nothing needs you</button> … */
+.review{display:none;align-items:center;flex-wrap:wrap;gap:var(--s-2);
+  margin:0 0 var(--s-5);padding:var(--s-3) var(--s-4);background:var(--paper-lo);
+  border:1.5px dashed var(--rule-2)}
+:root[data-review] .review{display:flex}
+.review > .rl{flex:none;margin-right:var(--s-2);font:700 9.5px/1.3 var(--f-m);
+  letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
+.review button{min-height:var(--tap);padding:0 var(--s-4);border-radius:var(--r-0);
+  border:1px solid var(--rule-2);background:var(--paper);color:var(--ink-2);
+  font:600 11px/1 var(--f-m);letter-spacing:.12em;text-transform:uppercase;
+  white-space:nowrap;transition:background var(--t-press) var(--ease)}
+.review button:hover{color:var(--ink)}
+.review button:active{background:var(--paper-lo)}
+.review button.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+
+/* ───────── 12. FILTER BAR ─────────
+   Chips, a search field and the active count, pinned above the table. It states
+   what is in view — "8 of 23 bays" — because a filtered table that does not say
+   so is a lie told by omission. It carries NO site scope: there is exactly one
+   of those, in the top bar. */
+/* exactly --bar-h tall, because the table header sticks directly beneath it and
+   a bar that grows by its own padding opens a gap the rows show through */
+.filterbar{position:sticky;top:var(--chrome);z-index:20;display:flex;align-items:center;
+  gap:var(--s-3);height:var(--bar-h);padding:0;background:var(--paper);
+  border-bottom:1px solid var(--rule);overflow-x:auto;overflow-y:hidden;
+  scrollbar-width:none}
+.filterbar::-webkit-scrollbar{display:none}
+.filterbar > .chipset{display:flex;align-items:center;gap:var(--s-2);flex-wrap:nowrap}
+.filterbar > *{flex:none}
+.filterbar .spacer{flex:1}
+.filterbar .count{flex:none;font:600 11px/1 var(--f-m);letter-spacing:.14em;
+  text-transform:uppercase;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.filterbar .count b{color:var(--ink);font-weight:600}
+.filterbar .btn{width:auto}
+
+/* MEASURED AND CHANGED: c-b draws a chip at 36 px of ink and claims 44 px of
+   hit with a pseudo-element. That is right on a phone, where a chip row is the
+   only thing on that line; it is wrong in a console, where seven of them sit
+   between two sticky bars and the 44 px claims overlap each other. In the
+   console a chip is real height, and it is 48 rather than 44 so that it and the
+   search field beside it are the same object — two controls in one bar at two
+   different heights is the thing that reads as unpolished. */
+#view .chip,.drawer .chip,.confirm .chip{height:48px}
+
+/* search — a plate, 44 px, with the drawn rule under it, so it is the same
+   object as .inp in c-b at the density a bar can hold.
+   MEASURED AND CHANGED: the old .srch left its <input> at its intrinsic 16 px
+   inside a 44 px plate, so the focusable box was 16 px tall and keyboard focus
+   landed on something a thumb could not hit. The input now stretches to the
+   full height of the plate. A .srch is NEVER written without a <label> or an
+   aria-label on the input — three unlabelled fields was the old A2's defect.
+   The plate is 48 px, not 44, for two reasons: the 2 px drawn rule is inside
+   the box, so a 44 px plate leaves the input itself at 42; and 48 is the height
+   of the chips beside it. */
+.srch{flex:none;display:inline-flex;align-items:stretch;gap:var(--s-2);width:248px;
+  height:48px;padding:0 var(--s-3);background:var(--paper-hi);
+  border-bottom:2px solid var(--rule-2);color:var(--ink);
+  transition:border-color var(--t-state) var(--ease)}
+.srch svg{flex:none;align-self:center;color:var(--ink-3)}
+.srch input{flex:1;min-width:0;align-self:stretch;height:100%;border:0;background:none;
+  outline:0;padding:0;font:500 14px/1 var(--f-m);color:inherit}
+.srch input::placeholder{color:var(--ink-3);opacity:1}
+.srch:focus-within,.srch.is-focus{border-bottom-color:var(--ink);
+  outline:2px solid var(--focus);outline-offset:1px}
+.srch.is-error{border-bottom-color:var(--stop)}
+
+/* ───────── 13. SELECT ─────────
+   A real <select>, because every pick in this console is from a known list and
+   a bespoke menu would be a worse control in every way. .bare drops the plate,
+   which is what the site scope in the top bar wants. */
+.sel{display:inline-flex;flex-direction:column;gap:var(--s-2);min-width:0}
+.sel > .inpl{font:600 10.5px/1 var(--f-m);letter-spacing:.17em;text-transform:uppercase;
+  color:var(--ink-3)}
+.selb{position:relative;display:block}
+.selb select{appearance:none;-webkit-appearance:none;width:100%;height:var(--tap);
+  padding:0 var(--s-8) 0 var(--s-4);background:var(--paper-hi);border:0;
+  border-bottom:2px solid var(--rule-2);border-radius:var(--r-0);color:var(--ink);
+  font:500 14px/1 var(--f-d);letter-spacing:-.01em;cursor:pointer;
+  transition:border-color var(--t-state) var(--ease)}
+.selb::after{content:"";position:absolute;right:var(--s-4);top:50%;width:8px;height:8px;
+  margin-top:-4px;border-right:1.5px solid var(--ink-3);border-bottom:1.5px solid var(--ink-3);
+  transform:rotate(45deg);pointer-events:none}
+.selb select:focus-visible{border-bottom-color:var(--ink)}
+.selb select:hover{border-bottom-color:var(--ink)}
+.sel.is-error .selb select{border-bottom-color:var(--stop)}
+.sel.bare .selb select{background:none;border-bottom-color:transparent;
+  font:700 15px/1 var(--f-d);letter-spacing:-.02em;padding-left:0}
+.sel.bare .selb::after{border-color:var(--ink)}
+
+/* ───────── 14. TABLE ─────────
+   The console's one instrument, and a screen gets exactly one. Ruled rows, not
+   zebra: a stripe needs a second ground under every other row, which at night
+   either collapses into the base or becomes a raised band pretending to be a
+   row — and this system already owns a way to separate rows, the hairline.
+     · 48 px rows · sticky header under the chrome · mono right-aligned figures
+     · one row action at the right edge · the whole row opens the drawer */
+/* .tblw is a plain block at desktop ON PURPOSE. Giving it overflow-x:auto makes
+   it a scroll container, and a scroll container becomes the scrollport its
+   sticky header measures from — the header then parks below the top of the
+   table and covers row two for ever. If a table does not fit at 1280, drop a
+   column; it only scrolls sideways below 900 px, where the header is static. */
+.tblw{width:100%}
+/* the table is pulled 12 px into the page gutter and every first cell is padded
+   back by the same 12 px, so the first column still lines up with the page
+   margin AND the open record's 3 px ink rule has somewhere to be drawn that is
+   not on top of the first glyph. Nothing shifts when a row is opened. */
+.tbl{width:calc(100% + var(--s-3));margin-left:calc(var(--s-3) * -1);
+  border-collapse:collapse;table-layout:auto}
+.tbl thead th{position:sticky;top:calc(var(--chrome) + var(--bar-h));z-index:10;
+  height:40px;padding:0 var(--s-4);text-align:left;white-space:nowrap;
+  background:var(--paper);border-bottom:1px solid var(--rule-2);
+  font:600 9.5px/1.3 var(--f-m);letter-spacing:.16em;text-transform:uppercase;
+  color:var(--ink-3)}
+/* a table with no filter bar above it sticks directly under the chrome */
+.tbl.nofilter thead th{top:var(--chrome)}
+.tbl th.n,.tbl td.n{text-align:right}
+.tbl th:first-child,.tbl td:first-child{padding-left:var(--s-3)}
+.tbl th:last-child,.tbl td:last-child{padding-right:0}
+
+/* sortable header. The direction is a drawn caret, not a colour: the inactive
+   caret is hollow and the active one is solid ink, so sort survives greyscale. */
+.tbl th.srt{padding:0}
+.tbl th.srt > button{display:inline-flex;align-items:center;gap:var(--s-2);
+  min-height:40px;padding:0 var(--s-4);font:inherit;color:inherit;letter-spacing:inherit;
+  text-transform:inherit;position:relative}
+.tbl th.srt:first-child > button{padding-left:var(--s-3)}
+.tbl th.srt.n > button{padding-right:0;margin-left:auto}
+.tbl th.srt > button::after{content:"";width:8px;height:8px;flex:none;
+  border-right:1.5px solid var(--rule-2);border-bottom:1.5px solid var(--rule-2);
+  transform:rotate(45deg) translate(-2px,-2px);opacity:.75}
+.tbl th.srt > button:hover{color:var(--ink)}
+.tbl th.srt > button::before{content:"";position:absolute;left:0;right:0;top:50%;
+  height:var(--tap);transform:translateY(-50%)}
+.tbl th.srt.up > button,.tbl th.srt.dn > button{color:var(--ink)}
+.tbl th.srt.up > button::after,.tbl th.srt.dn > button::after{
+  border-color:var(--ink);opacity:1}
+.tbl th.srt.up > button::after{transform:rotate(225deg) translate(-2px,-2px)}
+
+/* rows */
+.tbl tbody tr{border-bottom:1px solid var(--rule);
+  transition:background var(--t-press) var(--ease)}
+.tbl tbody td{height:48px;padding:var(--s-2) var(--s-4);vertical-align:middle;
+  font:500 14px/1.3 var(--f-d);letter-spacing:-.005em;color:var(--ink-2)}
+.tbl tbody td:first-child{font-weight:700;color:var(--ink)}
+/* .m is an identifier or a time — a label, so it is mono, and it never wraps:
+   SPR-ACC-07 broken over three lines is a different thing read back down a
+   phone line. .n is a quantity — right-aligned and tabular, because a kWh value
+   that shifts width as it ticks is a defect. */
+.tbl td.m{font:500 13px/1.3 var(--f-m);letter-spacing:.01em;
+  font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+.tbl td.n{font:500 14px/1.3 var(--f-m);letter-spacing:-.005em;
+  font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;color:var(--ink);
+  white-space:nowrap}
+.tbl td.n .u{font:500 10.5px/1 var(--f-m);letter-spacing:.08em;color:var(--ink-3);
+  margin-left:var(--s-1)}
+.tbl td .sub{display:block;margin-top:var(--s-1);font:500 10.5px/1.2 var(--f-m);
+  letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3)}
+.tbl td .t-note{color:var(--ink-3)}
+.tbl tbody tr:hover{background:var(--paper-hi)}
+.tbl tbody tr:active{background:var(--paper-lo)}
+.tbl tbody tr:focus-within{background:var(--paper-hi)}
+/* the open record: the 3 px ink rule plus the raised ground. The rule alone is
+   invisible when the operator's eye is in the money column eight rows down, and
+   the ground alone is the same weight as hover; the open record must outrank
+   both. It is still not a box — no border, no radius, full bleed. */
+.tbl tbody tr.on{background:var(--paper-hi)}
+.tbl tbody tr.on > td:first-child{box-shadow:inset 3px 0 0 0 var(--ink)}
+.tbl tbody tr.on > td{color:var(--ink)}
+/* a row that cannot be opened — a test transaction, a decommissioned unit.
+   MEASURED AND CHANGED: drawn at --ink-dis this was 4.28:1 on paper and 3.67:1
+   at night. A row is still the only place the operator can read that Tema
+   Motorway has not answered since 11:20, so the affordance goes and the facts
+   stay legible at label ink — 5.52:1 and 9.02:1. */
+.tbl tbody tr.is-shut{pointer-events:none}
+.tbl tbody tr.is-shut td,.tbl tbody tr.is-shut td:first-child{color:var(--ink-3)}
+.tbl tbody tr.is-shut .rbtn{display:none}
+.tbl tbody tr.tap{cursor:pointer}
+
+/* the footer total. The heavy rule closes a total. */
+.tbl tfoot td{height:48px;padding:var(--s-2) var(--s-4);border-top:2px solid var(--ink);
+  font:700 14px/1.3 var(--f-d);color:var(--ink)}
+.tbl tfoot td.n{font:700 15px/1.2 var(--f-m);letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums;text-align:right}
+
+/* state cell. A square mark plus the state in words — the words are the signal
+   and the mark is reinforcement, so the column survives greyscale and a
+   colour-blind operator. There is no orange variant: see the header. */
+.tbl .st,.st{display:inline-flex;align-items:center;gap:var(--s-2);white-space:nowrap;
+  font:500 12.5px/1.3 var(--f-m);letter-spacing:.02em;color:var(--ink)}
+.st::before{content:"";width:8px;height:8px;flex:none;background:var(--ink-3)}
+.st.ok::before{background:var(--ready)}
+.st.warn::before{background:var(--caution-fig)}
+.st.bad::before{background:var(--stop)}
+.st.off::before{background:var(--off)}
+.st.warn{color:var(--caution-fig)}
+.st.bad{color:var(--stop-fig)}
+.st.off{color:var(--off)}
+
+/* the row action. 32 px of ink inside a 48 px row, with 44 × 44 of hit claimed
+   by the pseudo — the one place density is allowed to shrink a control, and it
+   does not shrink the target. */
+.tbl .act{width:48px}
+.rbtn{position:relative;width:32px;height:32px;display:inline-flex;align-items:center;
+  justify-content:center;color:var(--ink);border-radius:var(--r-0);
+  transition:background var(--t-press) var(--ease)}
+.rbtn::after{content:"";position:absolute;left:50%;top:50%;width:var(--tap);height:var(--tap);
+  transform:translate(-50%,-50%)}
+.rbtn:hover{background:var(--paper-lo)}
+.rbtn:active{background:var(--paper-lo);color:var(--ink-2)}
+
+/* loading and empty, as the table's own rows rather than a spinner over it */
+.tbl td .skel{height:14px;width:100%}
+.tbl td.n .skel{margin-left:auto}
+.tbl .tempty > td{height:auto;padding:0}
+
+/* the key-value variant: the eight settings a technician types into the charger’s
+   app. No sort, no figures column — a name on the left, the value on the right,
+   in mono, with its Copy. This is the one table read on a phone, so it stacks. */
+.tbl.kv td{height:52px}
+.tbl.kv td:first-child{width:38%;font:600 10.5px/1.3 var(--f-m);letter-spacing:.14em;
+  text-transform:uppercase;color:var(--ink-3)}
+.tbl.kv td.v{font:500 14px/1.4 var(--f-m);letter-spacing:.01em;color:var(--ink);
+  overflow-wrap:anywhere}
+.tbl.kv td.act{width:auto;text-align:right;white-space:nowrap}
+
+/* ───────── 15. STALE ─────────
+   A reading that may no longer be true. It greys to label ink, loses its
+   baseline to a dashed rule and carries the minute it was last known — because
+   a console that prints 0.0 kW for a charger that has stopped answering is
+   lying, and "we cannot see it" is a different sentence from "it is down". */
+.stale,.stale *{color:var(--ink-3)}
+.stale .f-mega,.stale .f-lead,.stale .f-board,.stale .f-row,
+.stale.f-mega,.stale.f-lead,.stale.f-board,.stale.f-row{
+  border-bottom:1px dashed var(--rule-2);padding-bottom:var(--s-1)}
+.tbl tbody tr.stale td.n,.tbl tbody tr.stale td.m{border-bottom:0;
+  text-decoration:underline;text-decoration-style:dashed;
+  text-decoration-color:var(--rule-2);text-underline-offset:4px}
+/* the stamp. Always present on a stale figure; a greyed number with no time
+   beside it tells the operator nothing they can act on. */
+.asat{display:block;font:600 9.5px/1.3 var(--f-m);letter-spacing:.16em;
+  text-transform:uppercase;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.tbl .asat,.filterbar .asat,.topbar .asat{display:inline-block;margin:0 0 0 var(--s-2)}
+/* hollow, for a live board whose unit has gone quiet: an em dash, not a zero */
+.hollow{color:var(--ink-3);font-variant-numeric:tabular-nums}
+
+/* ───────── 16. DRAWER ─────────
+   480 px on the right, closed by default. It squeezes the work area rather than
+   covering it, so the operator never loses the list — and THE LIST IS NOT
+   REDRAWN INSIDE IT, which is the other half of the fix. Separated by the heavy
+   ink rule, because there are no shadows in this system and the panel still has
+   to read as pushed in over the table it came from. */
+.drawer{flex:none;width:0;position:relative;overflow:hidden;
+  background:var(--paper);border-left:0 solid var(--ink);z-index:25;
+  transition:width var(--t-sheet) var(--ease),border-left-width var(--t-sheet) var(--ease)}
+#shell.dopen .drawer{width:var(--draw-w);border-left-width:2px}
+.drawer > .dw{width:var(--draw-w);position:sticky;top:var(--chrome);
+  height:calc(100vh - var(--chrome));display:flex;flex-direction:column}
+.dhd{flex:none;display:flex;align-items:flex-start;gap:var(--s-3);
+  padding:var(--s-5) var(--s-6);border-bottom:1px solid var(--rule-2)}
+.dhd .h{flex:1;min-width:0}
+/* the drawer is titled with the thing's own name — "Bay 1 — Kotoka Airport Hub",
+   "Kwesi Mensah" — never with a category like "A charger" or "A session". */
+.dhd .h b{display:block;font:700 19px/1.15 var(--f-d);letter-spacing:-.02em;color:var(--ink)}
+.dhd .h span{display:block;margin-top:var(--s-2);font:500 10.5px/1.3 var(--f-m);
+  letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);
+  font-variant-numeric:tabular-nums}
+.dx{flex:none;position:relative;width:var(--tap);height:var(--tap);
+  margin:calc(var(--s-2) * -1) calc(var(--s-3) * -1) 0 0;
+  color:var(--ink);transition:background var(--t-press) var(--ease)}
+.dx::before,.dx::after{content:"";position:absolute;left:50%;top:50%;width:16px;height:1.5px;
+  background:currentColor;transform-origin:50% 50%}
+.dx::before{transform:translate(-50%,-50%) rotate(45deg)}
+.dx::after{transform:translate(-50%,-50%) rotate(-45deg)}
+.dx:hover{background:var(--paper-hi)}
+.dx:active{background:var(--paper-lo)}
+.dbody{flex:1;min-height:0;overflow:auto;padding:var(--s-5) var(--s-6) var(--s-8);
+  --gutter:0px}
+.dbody > *{min-width:0}
+/* a drawer may carry tabs — the Install record, the wallet ledger, the message
+   log — and they sit flush with the drawer's own gutter */
+.dbody > .tabs:first-child{margin-top:calc(var(--s-2) * -1)}
+.dfoot{flex:none;display:flex;gap:var(--s-3);padding:var(--s-4) var(--s-6);
+  border-top:1px solid var(--rule-2);background:var(--paper)}
+.dfoot .btn{width:auto;flex:1}
+
+/* ───────── 17. LOG ─────────
+   The OCPP stream, which lives in a drawer tab and never on a page. Mono
+   throughout, one line per message, newest last, a 4 px severity gutter.
+   Direction is carried by the arrow glyph and by the answer being dimmer than
+   the question, so inbound and outbound are told apart with the colour removed. */
+.log{display:block;max-height:320px;overflow:auto;background:var(--paper-lo);
+  border-top:1px solid var(--rule-2);border-bottom:1px solid var(--rule-2);
+  padding:var(--s-2) 0;position:relative;scrollbar-width:thin}
+.lg{display:grid;grid-template-columns:4px 104px 16px 168px minmax(0,1fr);
+  align-items:center;gap:0 var(--s-3);min-height:24px;padding:0 var(--s-4) 0 0;
+  font:400 13px/1.5 var(--f-m);font-variant-numeric:tabular-nums;color:var(--ink)}
+.lg::before{content:"";grid-column:1;align-self:stretch;width:1px;margin-left:1.5px;
+  background:var(--rule-2)}
+.lg time{color:var(--ink-3);letter-spacing:.01em;white-space:nowrap}
+.lg > i{font-style:normal;text-align:center;color:var(--ink)}
+.lg > b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lg > span{min-width:0;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap}
+/* our own answer, sent down the socket: dimmer, and the arrow points the other
+   way. The request stands out because the request is what the unit did. */
+.lg.tx > b,.lg.tx > i{color:var(--ink-3);font-weight:400}
+.lg.warn::before{width:4px;margin-left:0;background:var(--caution-fig)}
+.lg.bad::before{width:4px;margin-left:0;background:var(--stop)}
+.lg.bad > b{color:var(--stop-fig);font-weight:700}
+.lg.warn > b{color:var(--caution-fig);font-weight:600}
+.lg.on{background:var(--paper)}
+.log .lempty{padding:var(--s-4);font:400 13px/1.5 var(--f-m);color:var(--ink-3)}
+/* following the stream stops the moment the operator scrolls up, and says so */
+.logjump{position:sticky;bottom:var(--s-2);display:flex;align-items:center;
+  justify-content:center;width:max-content;min-height:36px;padding:0 var(--s-4);
+  margin:var(--s-2) auto 0;background:var(--ink);color:var(--paper);
+  border-radius:var(--r-tap);font:600 11px/1 var(--f-m);letter-spacing:.14em;
+  text-transform:uppercase}
+.logjump::after{content:"";position:absolute;left:0;right:0;top:50%;height:var(--tap);
+  transform:translateY(-50%)}
+.logjump:active{background:var(--ink-2)}
+.logjump[hidden]{display:none}
+
+/* ───────── 18. SECRET ─────────
+   The charger's password. Masked by default, and drawn so it can never be
+   mistaken for a field you type into: the dotted bound is the opposite of
+   .inp's solid 2 px rule, the glyphs cannot be selected, and the line beneath
+   says who made it and when. It is shown in full exactly once, inside a
+   .confirm, and a reveal is a row in History rather than a convenience. */
+.secret{display:flex;flex-direction:column;gap:var(--s-3)}
+.secret .sv{display:flex;align-items:center;gap:var(--s-3);min-height:52px;
+  padding:0 var(--s-4);background:var(--paper-lo);border:1px dotted var(--rule-2);
+  border-radius:var(--r-0);font:600 15px/1 var(--f-m);letter-spacing:.14em;
+  color:var(--ink);user-select:none;cursor:default;font-variant-numeric:tabular-nums;
+  white-space:nowrap;overflow:hidden}
+.secret .sv .tag{margin-left:auto;font:600 9.5px/1 var(--f-m);letter-spacing:.16em;
+  text-transform:uppercase;color:var(--ink-3)}
+.secret .sact{display:flex;gap:var(--s-2);flex-wrap:wrap}
+.secret .sact .btn{width:auto}
+.secret .smeta{font:500 10.5px/1.5 var(--f-m);letter-spacing:.1em;text-transform:uppercase;
+  color:var(--ink-3);font-variant-numeric:tabular-nums}
+/* revealed — once, deliberately, and it says it will not be shown again */
+.secret.is-shown .sv{border-style:solid;border-color:var(--ink);background:var(--paper-hi);
+  letter-spacing:.06em;user-select:all;white-space:normal;overflow-wrap:anywhere;
+  padding:var(--s-3) var(--s-4)}
+/* not made yet. "No password made yet" is a fact about the unit, not a disabled
+   control, so it is label ink and not --ink-dis, which measured 3.91:1 on the
+   recessed step and failed. */
+.secret.is-empty .sv{border-style:dashed;color:var(--ink-3);letter-spacing:.02em;
+  font-weight:500}
+/* being changed: the old one still works for fifteen minutes and the line says
+   the minute it stops */
+.secret.is-rotating .sv{border-color:var(--caution-fig)}
+.secret.is-rotating .smeta{color:var(--caution-fig)}
+
+/* ───────── 19. CONFIRM ─────────
+   Where the consequence of an action is stated — in figures, before the verb —
+   and where the three paragraphs that used to sit permanently on a page now
+   live, at the moment the button is actually pressed. It is also where a
+   refusal appears when the action needs a second person: "GHS 820.00 needs a
+   second person." The panel is the overlay surface bounded by the heavy ink
+   rule, and it is the only overlay in the console. */
+.confirm{position:fixed;inset:0;z-index:80;display:none;align-items:center;
+  justify-content:center;padding:var(--s-8)}
+.confirm.open{display:flex}
+.confirm::before{content:"";position:absolute;inset:0;background:var(--night-0);opacity:.55}
+.confirm .cp{position:relative;width:520px;max-width:100%;max-height:100%;
+  display:flex;flex-direction:column;background:var(--paper-over);
+  border:2px solid var(--ink);border-radius:var(--r-0)}
+.confirm .chd{flex:none;padding:var(--s-5) var(--s-6) var(--s-4);
+  border-bottom:1px solid var(--rule-2)}
+.confirm .chd .lab-sm{display:block;margin-bottom:var(--s-2)}
+.confirm .chd h3{font:700 19px/1.2 var(--f-d);letter-spacing:-.02em;color:var(--ink)}
+.confirm .cb{flex:1;min-height:0;overflow:auto;padding:var(--s-5) var(--s-6);
+  display:flex;flex-direction:column;gap:var(--s-4);--gutter:0px}
+.confirm .cb > *{flex-shrink:0}
+.confirm .cb > p{font:400 14px/1.5 var(--f-d);color:var(--ink-2)}
+.confirm .cf{flex:none;display:flex;gap:var(--s-3);padding:var(--s-4) var(--s-6);
+  border-top:1px solid var(--rule-2)}
+.confirm .cf .btn{width:auto;flex:1}
+/* waiting on the second person: the act is not done, and nothing pretends it is */
+.confirm .cwait{display:flex;align-items:center;gap:var(--s-2);
+  font:600 10.5px/1.4 var(--f-m);letter-spacing:.14em;text-transform:uppercase;
+  color:var(--caution-fig);font-variant-numeric:tabular-nums}
+
+/* a 1280 px laptop carrying the marker as well as the name has no room for the
+   words "Signed in as" too. The dashed bound and the menu's own heading still
+   say what the control is. */
+@media (max-width:1320px){
+  #me-btn > .pre{display:none}
+}
+
+/* ───────── 20. NARROW · 900 px AND BELOW ─────────
+   A technician reads the wizard on a phone at a forecourt, so this collapses
+   honestly rather than pretending it never happens: the rail becomes a
+   scrolling strip, the drawer becomes a full-width panel, the dialog becomes a
+   sheet. A wide table still scrolls sideways — that is the honest answer at
+   390 px, and it is why .tbl.kv exists for the two tables actually read there. */
+@media (max-width:900px){
+  :root{--page:20px}
+  /* overflow-x:clip, not hidden: clip does not make the shell a scroll
+     container, so the top bar and the rail keep working. It stops the closed
+     drawer — parked one screen to the right — from widening the page. */
+  #shell{display:block;overflow-x:clip}
+  /* a four-figure board does not fit a phone in one line; it goes two by two
+     rather than pushing kW off the edge of the screen */
+  #view .board{flex-wrap:wrap}
+  #view .board .cell{flex:1 1 44%;min-width:0}
+  #view .board .cell:nth-child(3){padding-left:var(--gutter);border-left:0}
+  .rail{width:auto;height:auto;position:static;border-right:0;
+    border-bottom:1px solid var(--rule-2)}
+  .rail > .rin{position:relative;height:auto;display:block}
+  .rlk{flex-direction:row;align-items:center;gap:var(--s-4);
+    padding:var(--s-3) var(--page);border-bottom:0;min-height:var(--bar-h)}
+  .rlk .lk{width:104px}
+  .rnav{flex-direction:row;align-items:stretch;overflow-x:auto;overflow-y:hidden;
+    padding:0;border-top:1px solid var(--rule);scrollbar-width:none}
+  .rnav::-webkit-scrollbar{display:none}
+  .rnav button{width:auto;flex:none;padding:0 var(--s-4);gap:var(--s-2)}
+  .rnav button > b{flex:none}
+  .rnav button.on::before{top:auto;bottom:0;right:0;width:auto;height:3px}
+  .topbar{padding:var(--s-2) var(--page);gap:var(--s-2)}
+  .topbar .vr{display:none}
+  .topbar .spacer{display:none}
+  #me-btn{max-width:none}
+  #me-btn > .pre{display:none}
+  #me-menu{left:auto;right:0}
+  #chrome{position:static}
+  .sect{flex-direction:column;align-items:stretch;gap:var(--s-3)}
+  .sect .r .btn{flex:1}
+  /* the bar may breathe here: nothing sticks beneath it at this width */
+  .filterbar{position:static;flex-wrap:wrap;height:auto;padding:var(--s-2) 0;
+    overflow:visible}
+  /* flex:none keeps the bar on one line at desktop; here the chips must be
+     allowed the full width and wrap, or they push the page wider than the
+     phone and the whole screen scrolls sideways */
+  .filterbar > .chipset{flex:1 1 100%;flex-wrap:wrap}
+  .srch{width:100%;flex:1 1 100%}
+  .tblw{overflow-x:auto;scrollbar-width:thin}
+  .tbl thead th{position:static}
+  .drawer{position:fixed;inset:0;top:0;width:100%;height:100%;border-left:0;
+    border-top:0;z-index:70;transform:translateX(100%);
+    transition:transform var(--t-sheet) var(--ease)}
+  #shell.dopen .drawer{width:100%;border-left-width:0;transform:none}
+  .drawer > .dw{width:100%;position:relative;top:0;height:100%}
+  /* the wizard keeps every step name at phone width and scrolls, because the
+     names are the whole point of the strip — a technician has to be able to
+     say "I'm on Connect it" out loud. Snapping puts the current step first. */
+  .wiz2 > li{flex:none;min-width:168px}
+  .needs > li{grid-template-columns:4px minmax(0,1fr);row-gap:var(--s-3)}
+  .needs time{grid-column:2;grid-row:2}
+  .needs .btn{grid-column:2;grid-row:3;width:100%}
+  .card > .ch{flex-direction:column;align-items:stretch;gap:var(--s-3)}
+  .card > .ch > .a .btn{flex:1}
+  /* a quiet action is a line of text, not a bar: it stays its own width and
+     keeps the page's left margin rather than being centred across the phone */
+  .card > .ch > .a{justify-content:flex-start}
+  .card > .ch > .a .btn-quiet{flex:none;padding-left:0}
+  .refuse .btn{width:100%}
+  .confirm{padding:0;align-items:flex-end}
+  .confirm .cp{width:100%;max-height:90vh;border-width:2px 0 0}
+  /* two lines per message instead of five columns: when and what on the first,
+     the parameters wrapped underneath. The severity gutter runs both. */
+  .lg{display:block;position:relative;padding:var(--s-2) var(--s-3) var(--s-2) var(--s-4)}
+  .lg::before{position:absolute;left:0;top:0;bottom:0;margin:0;width:1px}
+  .lg.warn::before,.lg.bad::before{width:4px}
+  .lg time{margin-right:var(--s-2)}
+  .lg > i{margin-right:var(--s-2)}
+  .lg > span{display:block;white-space:normal;margin-top:var(--s-1)}
+  .rbtn{width:var(--tap);height:var(--tap)}
+  .tbl.kv,.tbl.kv tbody,.tbl.kv tr,.tbl.kv td{display:block;width:auto}
+  .tbl.kv tr{padding:var(--s-3) 0}
+  .tbl.kv td{height:auto;padding:0 0 var(--s-2)}
+  .tbl.kv td:first-child{width:auto}
+  .tbl.kv td.act{text-align:left;padding-top:var(--s-2)}
+}
+</style>
+
+<!-- ═════════════════════════ THE SKELETON ═════════════════════════
+     The frame, and nothing else. adm2-app.html writes the seven destinations
+     into #rail > .rnav, the six accounts into #me-menu, and one screen into
+     #view. Screens own the drawer's contents and raise the dialog.
+     ════════════════════════════════════════════════════════════════ -->
+<div id="shell">
+
+  <nav class="rail" id="rail" aria-label="SPERO Control">
+   <div class="rin">
+    <div class="rlk">
+      <img class="lk" data-logo="full" src="__LOGO__" alt="Spero Energy Resources Limited">
+      <span class="wm">Spero Control</span>
+    </div>
+    <!-- seven destinations mount here, as
+         <button data-scr="today"><b>Today</b><i class="n">6</i></button>.
+         No group headings, and nothing below this block: the rail measures
+         about 460 px so every destination is above the fold at 1440 × 900. -->
+    <div class="rnav" id="railnav"></div>
+   </div>
+  </nav>
+
+  <div id="main">
+    <div id="chrome">
+      <header class="topbar" id="topbar">
+        <!-- the only site scope in the console. A screen may not draw a second. -->
+        <!-- the select carries aria-label="Site"; a visually hidden <label> is
+             not read by anything and would only look like a label in the source -->
+        <label class="sel bare">
+          <span class="selb">
+            <select id="scope" aria-label="Site">
+              <option>All sites</option>
+              <option>Kotoka Airport Hub</option>
+              <option>Accra Mall</option>
+              <option>Ridge Tower</option>
+              <option>Tema Motorway</option>
+            </select>
+          </span>
+        </label>
+
+        <!-- the role switcher: prototype harness, drawn as harness -->
+        <div id="me-wrap">
+          <button id="me-btn" type="button" aria-haspopup="menu" aria-expanded="false"
+                  aria-label="Signed in person — switch (prototype)">
+            <span class="pre">Signed in as</span>
+            <b id="me-name">Theophilus Adjei</b>
+            <span id="me-role">Operations</span>
+            <span class="cv" aria-hidden="true"></span>
+          </button>
+          <div id="me-menu" role="menu" aria-label="Prototype · switch the signed-in person"></div>
+        </div>
+        <span id="viewing-as" role="status"></span>
+
+        <span class="spacer"></span>
+        <span class="clk" id="clock">14:12<i>GMT</i></span>
+        <span class="vr"></span>
+        <span class="gw" id="gw" aria-live="polite"
+              aria-label="Chargers answering"><i></i><b id="gw-n">—</b>&nbsp;answering</span>
+        <span class="vr"></span>
+        <div class="sw" role="group" aria-label="Theme">
+          <button type="button" class="on" data-app-theme="light">Day</button>
+          <button type="button" data-app-theme="dark">Night</button>
+        </div>
+      </header>
+
+      <!-- we cannot see the chargers. Unhide it and put .banded on #shell. -->
+      <div class="band" id="band" role="status" hidden>
+        <p>We cannot see the chargers. Everything below is as at 14:09 and is not
+           updating. Charges already running are still being billed.</p>
+        <time>14:09</time>
+        <button type="button" id="band-retry">Try again</button>
+      </div>
+    </div>
+
+    <div id="work">
+      <main id="view"></main>
+      <aside class="drawer" id="drawer" aria-label="Record" aria-hidden="true">
+        <div class="dw">
+          <div class="dhd">
+            <span class="h"><b id="dhd-name">—</b><span id="dhd-sub"></span></span>
+            <button class="dx" type="button" data-drawer-close aria-label="Close"></button>
+          </div>
+          <div class="dbody" id="dbody"></div>
+          <div class="dfoot" id="dfoot" hidden></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>
+
+<!-- one dialog per page, filled by whichever screen raises it -->
+<div class="confirm" id="confirm" role="dialog" aria-modal="true" aria-labelledby="c-ttl">
+  <div class="cp">
+    <div class="chd"><span class="lab-sm" id="c-kind">Check this first</span>
+      <h3 id="c-ttl">—</h3></div>
+    <div class="cb" id="c-body"></div>
+    <div class="cf" id="c-foot"></div>
+  </div>
+</div>
+
+<script>
+/* Chrome only: the theme switch, the drawer, the dialog, and the two figures in
+   the top bar. Routing, roles and the switcher are adm2-app.html's. */
+document.documentElement.dataset.app = 'light';
+document.querySelectorAll('[data-app-theme]').forEach(b => b.addEventListener('click', () => {
+  document.documentElement.dataset.app = b.dataset.appTheme;
+  document.querySelectorAll('[data-app-theme]').forEach(x => x.classList.toggle('on', x === b));
+}));
+
+/* the drawer. It returns focus to the row it came from, because an operator who
+   closes a record with Escape must land back where they were in the list. */
+let DFROM = null;
+window.closeDrawer = () => {
+  const sh = document.getElementById('shell'), d = document.getElementById('drawer');
+  if (!sh.classList.contains('dopen')) return;
+  sh.classList.remove('dopen');
+  d.setAttribute('aria-hidden', 'true');
+  document.querySelectorAll('#view .tbl tbody tr.on').forEach(r => r.classList.remove('on'));
+  if (DFROM && document.contains(DFROM)) DFROM.focus();
+  DFROM = null;
+};
+window.openDrawer = (name, sub) => {
+  if (name !== undefined) document.getElementById('dhd-name').textContent = name;
+  if (sub !== undefined) document.getElementById('dhd-sub').textContent = sub || '';
+  DFROM = document.activeElement;
+  document.getElementById('shell').classList.add('dopen');
+  document.getElementById('drawer').setAttribute('aria-hidden', 'false');
+  const c = document.querySelector('#drawer .dx'); if (c) c.focus();
+};
+
+let CFROM = null;
+window.confirmShut = () => {
+  const c = document.getElementById('confirm');
+  if (!c.classList.contains('open')) return;
+  c.classList.remove('open');
+  if (CFROM && document.contains(CFROM)) CFROM.focus();
+  CFROM = null;
+};
+/* remembered on the way in, so Escape out of a dialog puts the keyboard back on
+   the control that raised it, exactly as the drawer does */
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-drawer-close]')) window.closeDrawer();
+  if (e.target.closest('[data-confirm-close]')) window.confirmShut();
+  else if (!e.target.closest('#confirm') &&
+           !document.getElementById('confirm').classList.contains('open'))
+    CFROM = e.target.closest('button, [role="button"]') || CFROM;
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const c = document.getElementById('confirm');
+  if (c.classList.contains('open')) window.confirmShut(); else window.closeDrawer();
+});
+/* keep the keyboard inside whichever overlay is open */
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Tab') return;
+  const c = document.getElementById('confirm');
+  const box = c.classList.contains('open') ? c
+            : document.getElementById('shell').classList.contains('dopen')
+              ? document.getElementById('drawer') : null;
+  if (!box) return;
+  const f = [...box.querySelectorAll('a[href],button,select,input,textarea,[tabindex]')]
+    .filter(x => !x.hasAttribute('disabled') && x.offsetParent !== null);
+  if (!f.length) return;
+  const first = f[0], last = f[f.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
+/* The top bar wraps to a second row on a narrow laptop rather than squeezing
+   the site scope and the signed-in name. Everything sticky below it — the
+   filter bar, the table header, the drawer — is positioned from --chrome, so
+   the bar's real height is measured and written back rather than assumed. */
+(function () {
+  const bar = document.getElementById('topbar');
+  if (!bar) return;
+  const set = () => document.documentElement.style.setProperty(
+    '--topbar-h', Math.round(bar.getBoundingClientRect().height) + 'px');
+  if (window.ResizeObserver) new ResizeObserver(set).observe(bar);
+  else addEventListener('resize', set);
+  set();
+})();
+
+/* aria-expanded on the switcher follows the menu, so a screen reader is told
+   the same thing the dashed caret tells everyone else */
+(function () {
+  const m = document.getElementById('me-menu'), b = document.getElementById('me-btn');
+  if (!m || !b) return;
+  new MutationObserver(() => b.setAttribute('aria-expanded', m.classList.contains('open')))
+    .observe(m, {attributes: true, attributeFilter: ['class']});
+})();
+
+/* The clock and the count of chargers answering come from the one model, like
+   every other figure in the console, so no two screens can disagree about them.
+   c-data and c-adm load after this file, so the read waits for DOMContentLoaded
+   — NOT a 0 ms timer, which fires while the parser is still blocked on the font
+   stylesheet and finds the model not yet declared. If the model is absent the
+   markup's own fallback stands. */
+(function () {
+  const readModel = () => {
+    try {
+      document.getElementById('clock').innerHTML = NOW + '<i>' + TZ + '</i>';
+      /* a site host sees their own sites and nothing else — picker and lamp both */
+      const mine = (typeof ME === 'function' && ME().sites !== 'all')
+        ? STATIONS.filter(s => ME().sites.includes(s.id)) : STATIONS;
+      const sel = document.getElementById('scope');
+      if (sel && mine.length !== STATIONS.length) {
+        sel.innerHTML = mine.map(s => '<option>' + s.n + '</option>').join('');
+      }
+      const tot = mine.reduce((a, s) => a + s.tot, 0);
+      const off = mine.reduce((a, s) => a + (s.st === 'idle' ? s.tot : 0), 0);
+      document.getElementById('gw-n').textContent = (tot - off) + ' of ' + tot;
+      const gw = document.getElementById('gw');
+      gw.classList.toggle('warn', off > 0);
+      gw.setAttribute('aria-label',
+        (tot - off) + ' of ' + tot + ' chargers are answering');
+    } catch (e) { /* no model in this build; the markup stands */ }
+  };
+  window.scopeRefresh = readModel;        /* called again whenever the person changes */
+  if (document.readyState === 'loading')
+    document.addEventListener('DOMContentLoaded', readModel);
+  else readModel();
+})();
+</script>

@@ -1,0 +1,587 @@
+<style>
+/* ═══════════════════════════════════════════════════════════════════════════
+   SPERO CHARGE — DIRECTION D · SCREENS 04–07 · FIND & CHOOSE
+   home · map · station · navigate · charger
+
+   Composition only. Where the parts of these five screens sit, and nothing
+   else: no colour, no face, no size and no rule that is not already a token in
+   c-a or a component in c-b. There is not a hex code in this file.
+
+   Two things here exist because the harness owns the .screen element and a
+   render function cannot put a class on it:
+     · .guard — a display:contents wrapper carrying .has-act, so the orange
+       guard still matches as an ancestor on the two screens that fill a button
+       with the actuator colour (station, charger).
+     · .bed / .fill — the plot used as the ground of a screen rather than as a
+       block inside one.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.guard{display:contents}
+
+/* the plot as ground. .fill takes the space between the chips and the tab bar;
+   the hairline borders come off, because there is nothing above or below it to
+   be separated from. */
+.plot.fill{flex:1;min-height:0;border-top:0;border-bottom:0}
+.plot.strip{flex:none}
+
+/* the route overlay — drawn in ink, on top of the plot, under the sheet */
+.route{position:absolute;inset:0;z-index:4;pointer-events:none}
+.route svg{display:block;width:100%;height:100%}
+
+/* the selected-station sheet clears the tab bar instead of covering it */
+.sheet.sel{bottom:76px;max-height:56%}
+
+/* the sticker on the front of the unit: glyph, printed ID, what it is */
+.sticker{display:flex;align-items:center;gap:var(--s-3);padding:var(--s-3) var(--gutter);
+  border-top:1.5px solid var(--tick);border-bottom:1.5px solid var(--tick)}
+.sticker .gl{width:var(--tap);height:var(--tap);flex:none;display:flex;align-items:center;
+  justify-content:center;border:1.5px solid var(--tick);color:var(--ink-2)}
+
+/* the lead figure: tracked caps above, one enormous reading below */
+.lede{padding:var(--s-5) 0 var(--s-2)}
+.lede .lab{display:block;margin-bottom:var(--s-3)}
+.lede .f-mega{display:block}
+
+/* the right-hand reading on a station row — a figure over its own label, in
+   the same place on every row, so the column reads as a column */
+.rdg{flex:none;text-align:right}
+.rdg .f-row{display:block}
+.rdg .lab-sm{display:block;margin-top:var(--s-1)}
+
+/* a board closed by a hairline rather than opened by the heavy rule */
+.board.foot{border-top:1px solid var(--rule);border-bottom:0}
+
+/* 24 px of air under the last thing on a scrolling screen */
+.tail{height:var(--s-6)}
+</style>
+
+<script>
+window.S = window.S || {};
+(function(){
+
+/* ── the one scale builder, guarded: it is defined in c-docs, which loads after
+      this file but before anything renders. ─────────────────────────────── */
+const SC=(p,l,o)=>typeof scaleH==='function'?scaleH(p,l,o):'';
+const dark=()=>document.documentElement.dataset.app==='dark';
+
+/* ═══════════════ THE PLOT ═══════════════
+   A hairline survey of Airport City drawn for SPERO — no tiles, no imagery, no
+   third-party map. Data is expensive in Ghana and a drawn plot survives being
+   opened with no connection at all. Every stroke is a theme token, so the same
+   function draws the paper stock and the night panel.
+   Geometry is a function of the height, so one drawing serves a 152 px strip
+   and a 600 px ground without being redrawn. */
+let _pid=0;
+const plot=h=>{
+  const k=++_pid, y=f=>Math.round(h*f), bh=f=>Math.max(16,y(f));
+  return `<svg viewBox="0 0 372 ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+   <defs>
+    <pattern id="pg${k}" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M26 0H0V26" fill="none" stroke="var(--rule)" stroke-width="1"/></pattern>
+    <pattern id="ph${k}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="6" stroke="var(--rule)" stroke-width="1"/></pattern>
+   </defs>
+   <rect width="372" height="${h}" fill="var(--ground)"/>
+   <rect width="372" height="${h}" fill="url(#pg${k})"/>
+   <g fill="var(--ground-2)" stroke="var(--rule)" stroke-width="1">
+     <rect x="26" y="${y(.17)}" width="88" height="${bh(.09)}"/>
+     <rect x="198" y="${y(.47)}" width="122" height="${bh(.11)}"/>
+     <rect x="52" y="${y(.63)}" width="76" height="${bh(.07)}"/>
+   </g>
+   <g fill="none" stroke="var(--tick)" stroke-width="1.6" stroke-linecap="square">
+     <path d="M-10 ${y(.27)} C 110 ${y(.21)} 240 ${y(.33)} 382 ${y(.23)}"/>
+     <path d="M128 -10 L162 ${h+10}"/>
+     <path d="M-10 ${y(.73)} C 120 ${y(.67)} 250 ${y(.81)} 382 ${y(.70)}"/>
+   </g>
+   <g fill="none" stroke="var(--rule)" stroke-width="1">
+     <path d="M-10 ${y(.44)} C 120 ${y(.39)} 250 ${y(.51)} 382 ${y(.41)}"/>
+     <path d="M44 -10 L64 ${h+10}"/><path d="M268 -10 L292 ${h+10}"/>
+   </g>
+   ${h<240?'':`<g transform="rotate(-19 290 ${y(.09)})">
+     <path d="M186 ${y(.09)} H430" fill="none" stroke="var(--tick)" stroke-width="1.4" stroke-dasharray="10 9"/>
+     <text x="272" y="${y(.09)-6}" fill="var(--ink-3)" font-family="Azeret Mono,monospace"
+       font-size="9" font-weight="600" letter-spacing="1.7">RUNWAY 21</text>
+   </g>`}
+   ${h<240?'':`<g fill="var(--ink-3)" font-family="Azeret Mono,monospace" font-size="9" font-weight="600" letter-spacing="1.7">
+     <text x="22" y="${y(.14)}">AIRPORT CITY</text>
+     <text x="204" y="${y(.60)}">SPINTEX RD</text>
+     ${h<420?'':`<text x="24" y="${y(.86)}">OSU</text>`}
+   </g>`}
+   ${h<420?'':`<path d="M-10 ${y(.94)} C 90 ${y(.91)} 230 ${y(.98)} 382 ${y(.92)} L382 ${h+10} L-10 ${h+10}Z" fill="url(#ph${k})"/>
+   <path d="M-10 ${y(.94)} C 90 ${y(.91)} 230 ${y(.98)} 382 ${y(.92)}" fill="none" stroke="var(--tick)" stroke-width="1.2"/>`}
+  </svg>`;
+};
+
+/* the marker. On paper the emblem stands alone with nothing behind it; on the
+   night panel its navy dome cannot be read and there is no reversed version, so
+   the same geometry carries a graduated crosshair. The screen swaps the child,
+   never the colour of the mark. Status rides on the count beside it. */
+const XH=`<svg class="xh" viewBox="0 0 30 30" aria-hidden="true">
+  <circle cx="15" cy="15" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+  <circle cx="15" cy="15" r="2" fill="currentColor"/>
+  <path d="M15 0v5M15 30v-5M0 15h5M30 15h-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`;
+const emblem=()=>dark()?XH:`<img src="${MARK}" data-logo="mark" alt="">`;
+const pinCls=s=>s.st==="idle"?"off":s.st==="warn"?"warn":"";
+const mapY=s=>Math.round(62+(s.y-106)*0.82);
+const pin=(s,sel)=>`<button class="pin ${pinCls(s)}${sel?' sel':''}" data-stn="${s.id}"
+  style="left:${s.x}px;top:${mapY(s)}px" aria-label="${s.n}, ${s.st==="idle"?"offline":s.free+" of "+s.tot+" bays free"}">
+  ${emblem()}<span class="stem"></span><span class="cnt">${s.st==="idle"?"—":s.free}</span></button>`;
+
+/* the three readings every station row carries, in the same place every time */
+const flagFor=b=>b.st==="ok"?`<span class="flag ok"><i></i>Free</span>`
+  :b.st==="warn"?`<span class="flag warn"><i></i>${b.eta.replace("~","")} left</span>`
+  :`<span class="flag off"><i></i>Offline</span>`;
+const freeOf=s=>s.st==="idle"?0:s.free;
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   04 · HOME — a session is running, so 72% is the screen
+   The live reading is a green field with navy lettered on it: one object made
+   of the lamp, the label, the enormous figure and the gauge, readable at arm's
+   length in direct sun. Nothing else on the screen is green. The actions are
+   the ink slab, so orange is left free to do the money.
+   ═══════════════════════════════════════════════════════════════════════════ */
+S.home=()=>{
+  const d=stn(), c=chg(), m=month(), cost=costAt(ST.pct);
+  return `${sb()}
+  <div class="appbar">
+    <img src="${MARK}" data-logo="mark" alt="">
+    <span class="nm">Spero Charge</span>
+    <span class="grow"></span>
+    <button class="ibtn" data-nav="notifs" aria-label="Notifications${unread()?", "+unread()+" unread":""}">
+      ${I.bell({s:20})}${unread()?`<span class="badge">${unread()}</span>`:''}</button>
+    <button class="avatar tap" data-nav="profile" aria-label="Profile and settings">${WHO.initials}</button>
+  </div>
+
+  <div class="body">
+    <div class="field live">
+      <div class="row" style="gap:var(--s-2)">
+        <i class="lv"></i><span class="lab-i">Charging</span>
+        <span class="grow"></span>
+        <span class="lab">Bay ${c.bay} · ${c.id}</span>
+      </div>
+      <div class="row base" style="gap:var(--s-3);padding:var(--s-3) 0 var(--s-1)">
+        <span class="f-mega grow">${ST.pct}<span class="u">%</span></span>
+        <span style="text-align:right">
+          <span class="f-lead">${toGo()}<span class="u"> min</span></span>
+          <span class="lab" style="display:block;margin-top:var(--s-2)">to ${TARGET}% · ${eta()}</span>
+        </span>
+      </div>
+      ${SC(ST.pct,TARGET,{cls:'on-field',head:null})}
+    </div>
+
+    <div class="board">
+      <div class="cell"><span class="v">${kwNow().toFixed(1)}<span class="u"> kW</span></span>
+        <span class="k">Drawing now</span></div>
+      <div class="cell"><span class="v">${kwh(ST.pct)}<span class="u"> kWh</span></span>
+        <span class="k">Delivered</span></div>
+      <div class="cell"><span class="v is-money">${cost.toFixed(2)}</span>
+        <span class="k">GHS so far</span></div>
+    </div>
+
+    <div class="pad" style="padding-top:var(--s-4)">
+      <button class="btn btn-ink" data-nav="session">${I.boltF({s:18})}Open the session</button>
+      <div class="btnrow" style="margin-top:var(--s-3)">
+        <button class="btn btn-line" data-nav="scan">${I.qr({s:17})}Scan a bay</button>
+        <button class="btn btn-line" data-nav="map">Find a charger</button>
+      </div>
+
+      <div class="ghd"><span class="lab-i">Nearby</span>
+        <span class="r"><button class="btn-quiet" data-nav="map">All stations</button></span></div>
+      <div class="group closed">
+        ${STATIONS.slice(0,3).map(s=>`<button class="lrow tall" data-stn="${s.id}">
+          <span class="ic">${I.pin({s:19})}</span>
+          <span class="grow"><span class="nm trunc">${s.n}</span>
+            <span class="sub">${s.km} km · ${driveMins(s.km)} min · ${s.kw} kW</span></span>
+          <span class="rdg"><span class="f-row${s.st==="idle"?" is-off":""}">${s.st==="idle"?"—":s.free}/${s.tot}</span>
+            <span class="lab-sm">${s.st==="idle"?"offline":"free"}</span></span>
+        </button>`).join('')}
+      </div>
+    </div>
+
+    <div class="board foot" style="margin-top:var(--s-5)">
+      <div class="cell"><span class="v is-money">${BAL.toFixed(2)}</span>
+        <span class="k">GHS in wallet</span></div>
+      <div class="cell"><span class="v">${m.kwh}<span class="u"> kWh</span></span>
+        <span class="k">Charged this month</span></div>
+    </div>
+    <div class="tail"></div>
+  </div>
+  ${tabbar("home")}${hbar()}`;
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   05 · MAP — the plot is the screen
+   Full-bleed survey, the emblem standing alone on each station with its free
+   count beside it, a sheet for whichever station is selected, and the tab bar,
+   because v1 shipped this screen as a dead end. The three filters each exclude
+   something real; a filter that never removes a station is a lie.
+   ═══════════════════════════════════════════════════════════════════════════ */
+S.map=()=>{
+  const F=[["avail","Free now",s=>s.st!=="idle"&&s.free>0],
+           ["fast","100 kW+",s=>s.kw>=100],
+           ["24h","24 hours",s=>s.open.indexOf("24")>-1]];
+  const pass=s=>F.every(f=>ST.filt.indexOf(f[0])<0||f[2](s));
+  const shown=STATIONS.filter(s=>pass(s)||s.id===ST.sel);
+  const free=STATIONS.filter(pass).reduce((a,s)=>a+freeOf(s),0);
+  const d=stn(), bays=baysFor(d), dfree=bays.filter(b=>b.st==="ok").length;
+  return `${sb()}
+  <div class="pad" style="padding-bottom:var(--s-2)">
+    <div class="inp">${I.search({s:19})}<span class="grow ph">Where to charge?</span>
+      <span class="flag ok"><i></i>${free} free</span></div>
+  </div>
+  <div class="chiprow">
+    ${F.map(f=>`<button class="chip${ST.filt.indexOf(f[0])>-1?' on':''}" data-filt="${f[0]}"
+      aria-pressed="${ST.filt.indexOf(f[0])>-1}">${ST.filt.indexOf(f[0])>-1?I.check({s:13}):''}${f[1]}</button>`).join('')}
+  </div>
+
+  <div class="plot fill">
+    ${plot(600)}
+    ${shown.map(s=>pin(s,s.id===ST.sel)).join('')}
+    <span class="me" style="left:170px;top:294px"></span>
+    <span class="coord">05°36′18″N 000°10′02″W</span>
+    <span class="scalebar"><i></i>1 km</span>
+  </div>
+
+  <div class="sheet sel">
+    <span class="grab"></span>
+    <div class="row btw" style="align-items:flex-start">
+      <span class="grow"><span class="t-h3 trunc">${d.n}</span>
+        <span class="lab" style="display:block;margin-top:var(--s-2)">${d.a}</span></span>
+      <span class="lab" style="flex:none;text-align:right">${d.open}</span>
+    </div>
+    <div class="board flush" style="margin-top:var(--s-3)">
+      <div class="cell lead"><span class="v${d.st==="idle"?" is-off":" is-live"}">${d.st==="idle"?"—":dfree}<span class="u">/${d.tot}</span></span>
+        <span class="k">Bays free</span></div>
+      <div class="cell"><span class="v">${d.kw}<span class="u"> kW</span></span><span class="k">Fastest bay</span></div>
+      <div class="cell"><span class="v">${d.km}<span class="u"> km</span></span><span class="k">${driveMins(d.km)} min away</span></div>
+    </div>
+    <div class="fact"><span class="k">Tariff</span>
+      <span class="v is-money">${TARIFF.toFixed(2)}<span class="u">GHS / kWh</span></span></div>
+    <div class="btnrow" style="margin-top:var(--s-2)">
+      <button class="btn btn-line" data-nav="station">Details</button>
+      <button class="btn btn-ink" data-nav="navigate">${I.nav({s:17})}Navigate</button>
+    </div>
+  </div>
+  ${tabbar("map")}${hbar()}`;
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   06 · STATION — Kotoka Airport Hub
+   The headline figure and the bay bank and the bay list are all generated from
+   baysFor(), so the count in the header cannot contradict the rows under it.
+   This screen carries the orange actuator, so every GHS figure on it is demoted
+   to ink by the guard and the unit label does the work instead.
+   ═══════════════════════════════════════════════════════════════════════════ */
+S.station=()=>{
+  const d=stn(), bays=baysFor(d);
+  const free=bays.filter(b=>b.st==="ok").length;
+  const down=d.st==="idle";
+  const conn=bays.map(b=>b.c).filter((c,i,a)=>a.indexOf(c)===i).join(" · ");
+  return `<div class="guard${down?"":" has-act"}">${sb()}
+  <div class="body">
+    ${navhd(d.n,"map",`<button class="btn-quiet" aria-pressed="${isFav(d.id)}">${isFav(d.id)?"Saved":"Save"}</button>`)}
+
+    <div class="plot strip" style="height:152px">
+      ${plot(152)}
+      <span class="pin sel ${pinCls(d)}" style="left:50%;top:112px">${emblem()}<span class="stem"></span></span>
+      <span class="scalebar"><i></i>500 m</span>
+    </div>
+
+    <div class="pad">
+      <div class="row btw" style="padding:var(--s-3) 0">
+        <span class="lab">${d.a}</span><span class="lab">${d.open}</span>
+      </div>
+
+      <div class="lede">
+        <span class="lab">${down?"All bays offline":"Bays free now"}</span>
+        <span class="f-mega ${down?"is-off":"is-live"}">${down?"0":free}<span class="u">/${d.tot}</span></span>
+      </div>
+      <div class="ghd"><span class="lab-i">What it costs</span></div>
+      <div class="group closed">
+        <div class="fact"><span class="k">Tariff</span>
+          <span class="v is-money">${TARIFF.toFixed(2)}<span class="u">GHS / kWh</span></span></div>
+        <div class="fact"><span class="k">Session fee</span>
+          <span class="v is-money">${FEE.toFixed(2)}<span class="u">GHS</span></span></div>
+        <div class="fact"><span class="k">Idle fee after ${GRACE} min</span>
+          <span class="v is-money">${IDLE.toFixed(2)}<span class="u">GHS / min</span></span></div>
+      </div>
+
+      <div class="ghd"><span class="lab-i">This site</span></div>
+      <div class="group closed">
+        <div class="fact"><span class="k">Fastest bay</span><span class="v">${d.kw}<span class="u">kW</span></span></div>
+        <div class="fact"><span class="k">From you</span>
+          <span class="v">${d.km}<span class="u">km · ${driveMins(d.km)} min</span></span></div>
+        <div class="fact"><span class="k">Sockets</span><span class="v">${conn}</span></div>
+      </div>
+
+      <div class="ghd"><span class="lab-i">Bays</span>
+        <span class="r lab">${free} of ${d.tot} free</span></div>
+      <div class="group closed">
+        ${bays.map(b=>`<button class="lrow tall" data-chg="${b.id}">
+          <span class="ic">${I.plug({s:19})}</span>
+          <span class="grow"><span class="nm">Bay ${b.bay}</span>
+            <span class="sub trunc">${b.c} · ${b.kw} kW</span></span>
+          ${flagFor(b)}
+        </button>`).join('')}
+      </div>
+
+      ${down
+        ? `<div class="tip bad" style="margin-top:var(--s-5)"><span class="b">${I.alert({s:15})}</span>
+            <span class="tx">All ${d.tot} bays here stopped answering. We have been told and someone is on it —
+              this was the position at <b>${NOW}</b>.</span></div>`
+        : `<div class="tip" style="margin-top:var(--s-5)"><span class="b">${I.card({s:15})}</span>
+            <span class="tx">Every bay here takes Mobile Money. You are not charged until you unplug, and it
+              settles from <b>${WHO.momo}</b>.</span></div>`}
+      <div class="tail"></div>
+    </div>
+  </div>
+  <div class="dock">
+    ${down
+      ? `<button class="btn btn-line" data-nav="map">Find another station</button>`
+      : `<div class="btnrow">
+          <button class="btn btn-line" data-nav="navigate">${I.nav({s:17})}Navigate</button>
+          <button class="btn btn-act" data-nav="scan">${I.qr({s:17})}Scan &amp; start</button>
+        </div>`}
+  </div></div>`;
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   06b · NAVIGATE — getting there, and honest about what it is
+   SPERO does not drive. There is no route engine behind this prototype, so the
+   screen states what it actually knows: the distance from the model, the drive
+   time at the 24 km/h Accra traffic actually averages, the arrival clock, and
+   the bay count with the time it was last true stamped on it. Nothing is live
+   here, so there is no green on this screen at all.
+   ═══════════════════════════════════════════════════════════════════════════ */
+S.navigate=()=>{
+  const d=stn(), mins=driveMins(d.km), at=addMins(NOW,mins);
+  const free=baysFor(d).filter(b=>b.st==="ok").length;
+  const ox=150, oy=280, tx=d.x>336?336:(d.x<36?36:d.x), ty=96, my=Math.round((oy+ty)/2);
+  const sx=tx>ox?1:-1, r=18;
+  const path=`M${ox} ${oy} L${ox} ${my+r} Q${ox} ${my} ${ox+sx*r} ${my} L${tx-sx*r} ${my} Q${tx} ${my} ${tx} ${my-r} L${tx} ${ty}`;
+  return `${sb()}
+  <div class="body">
+    ${navhd("Getting there","station")}
+
+    <div class="plot strip" style="height:330px">
+      ${plot(330)}
+      <span class="route"><svg viewBox="0 0 372 330" preserveAspectRatio="none" aria-hidden="true">
+        <path d="${path}" fill="none" stroke="var(--ink)" stroke-width="3"/>
+        <path d="${path}" fill="none" stroke="var(--ground)" stroke-width="1.5" stroke-dasharray="7 7"/>
+      </svg></span>
+      <span class="pin sel ${pinCls(d)}" style="left:${tx}px;top:${ty}px">${emblem()}<span class="stem"></span></span>
+      <span class="me" style="left:${ox}px;top:${oy}px"></span>
+      <span class="coord">Route not surveyed</span>
+      <span class="scalebar"><i></i>1 km</span>
+    </div>
+
+    <div class="pad">
+      <div class="lede">
+        <span class="lab">Drive time · ${d.km} km</span>
+        <span class="f-mega">${mins}<span class="u"> min</span></span>
+      </div>
+      <p class="t-note" style="margin-top:var(--s-2)">At 24 km/h, which is what Accra traffic averages. SPERO does
+        not give turn-by-turn — open your phone's maps for that.</p>
+
+      <div class="ghd"><span class="lab-i">On arrival</span></div>
+      <div class="group closed">
+        <div class="fact"><span class="k">Arrive at</span><span class="v">${at}</span></div>
+        <div class="fact"><span class="k">${d.n}</span>
+          <span class="v${d.st==="idle"?" is-off":""}">${d.st==="idle"?"Offline":free+" of "+d.tot+" free"}</span></div>
+        <div class="fact"><span class="k">Last checked</span><span class="v">${NOW}</span></div>
+        <div class="fact"><span class="k">Tariff</span>
+          <span class="v is-money">${TARIFF.toFixed(2)}<span class="u">GHS / kWh</span></span></div>
+      </div>
+
+      ${d.st==="idle"
+        ? `<div class="tip bad" style="margin-top:var(--s-5)"><span class="b">${I.alert({s:15})}</span>
+            <span class="tx">${d.n} stopped answering at <b>${NOW}</b>. You can still drive there, but nothing
+              will start until it is back.</span></div>`
+        : `<div class="tip warn" style="margin-top:var(--s-5)"><span class="b">${I.alert({s:15})}</span>
+            <span class="tx">Bay counts are from <b>${NOW}</b>. If the signal drops on the way, this is the last
+              thing we knew — a bay can be taken before you arrive.</span></div>`}
+      <div class="splitact" style="margin-top:var(--s-5)">
+        <button data-nav="station">Station</button>
+        <button data-nav="map">Back to map</button>
+      </div>
+      <div class="tail"></div>
+    </div>
+  </div>
+  <div class="dock">
+    ${d.st==="idle"
+      ? `<button class="btn btn-line" data-nav="map">Find another station</button>`
+      : `<button class="btn btn-ink" data-nav="scan">${I.qr({s:18})}I am here — scan the bay</button>`}
+  </div>`;
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   07 · CHARGER — one bay
+   "Is this bay the right one for my car, and will it work?" Identity off the
+   sticker, the fit check against the driver's own connector, what the last
+   charge at this bay actually cost, and four numbered steps. The enormous
+   figure is the bay's rating — and it says so, because a driver must never
+   read it as what their car is taking.
+   ═══════════════════════════════════════════════════════════════════════════ */
+S.charger=()=>{
+  const d=stn(), bays=baysFor(d), c=chg();
+  const fits=c.c===veh().c;
+  const down=c.st==="idle", busy=c.st==="warn";
+  /* the actuator is only earned by a bay this driver can actually start on */
+  const act=!down&&!busy&&fits;
+  /* "your last charge" must be a charge that has ENDED. SESSIONS[0] is the one
+     running right now, which home, session, wallet and history all show as live
+     and pending — quoting it here as GHS paid made two screens disagree. */
+  const DONE=SESSIONS.filter(x=>x.seq!==SESSIONS[0].seq);
+  const last=DONE.filter(x=>x.s===d.id&&x.bay===c.bay)[0]||DONE.filter(x=>x.s===d.id)[0];
+  const alt=bays.filter(b=>b.st==="ok"&&b.bay!==c.bay&&b.c===veh().c);
+  const HOW=[["Park so the socket reaches",""],
+             ["Plug the cable into your car","until it clicks"],
+             ["Scan the code on the front of this unit","above the holster"],
+             ["Power starts in about 10 seconds",""]];
+  return `<div class="guard${act?" has-act":""}">${sb()}
+  <div class="body">
+    ${navhd(`Bay ${c.bay}`,"station",`<button class="ibtn" aria-label="Share this bay">${I.share({s:19})}</button>`)}
+
+    <div class="sticker">
+      <span class="gl">${I.plug({s:22})}</span>
+      <span class="grow"><span class="lab trunc" style="display:block">${d.n}</span>
+        <span class="lab-lg" style="display:block;margin-top:var(--s-2)">${c.id}</span>
+        <span class="t-h3" style="display:block;margin-top:var(--s-2)">${c.c}</span></span>
+      ${flagFor(c)}
+    </div>
+
+    <div class="pad">
+      <div class="lede">
+        <span class="lab">This bay delivers up to</span>
+        <span class="f-mega">${c.kw}<span class="u"> kW</span></span>
+      </div>
+      <p class="t-note" style="margin-top:var(--s-2)">That is the bay's ceiling, not what you will draw. Your car
+        asks for what it can take, and the figure on the session screen is the car's, not the bay's.</p>
+
+      ${down
+        ? `<div class="tip bad" style="margin-top:var(--s-5)"><span class="b">${I.alert({s:15})}</span>
+            <span class="tx">This bay is not answering. We have been told and someone is on it.
+              ${alt.length?`<b>Bay ${alt[0].bay}</b> is free and takes your ${veh().model}.`:""}
+              ${alt.length?`<br><button class="act" data-chg="${alt[0].id}">Go to Bay ${alt[0].bay}</button>`:""}</span></div>`
+        : fits
+        ? `<div class="tip ok" style="margin-top:var(--s-5)"><span class="b">${I.check({s:15})}</span>
+            <span class="tx"><b>${c.c}</b> fits your ${veh().model}.${c.c==="CCS2"
+              ?" It is the socket with two round pins under a flat top.":""}</span></div>`
+        : `<div class="tip warn" style="margin-top:var(--s-5)"><span class="b">${I.alert({s:15})}</span>
+            <span class="tx">This bay is <b>${c.c}</b>. Your ${veh().model} takes ${veh().c} — pick another bay.
+              ${alt.length?`<br><button class="act" data-chg="${alt[0].id}">See Bay ${alt[0].bay}</button>`:""}</span></div>`}
+
+      ${busy&&fits?`<div class="tip warn" style="margin-top:var(--s-3)"><span class="b">${I.clock({s:15})}</span>
+        <span class="tx">Someone is charging here, with about <b>${c.eta.replace("~","")}</b> left.
+          ${alt.length?`Bay ${alt[0].bay} is free now and takes your ${veh().model}.
+          <br><button class="act" data-chg="${alt[0].id}">Go to Bay ${alt[0].bay}</button>`:""}</span></div>`:''}
+
+      <div class="ghd"><span class="lab-i">What it costs</span></div>
+      <div class="group closed">
+        <div class="fact"><span class="k">Tariff</span>
+          <span class="v is-money">${TARIFF.toFixed(2)}<span class="u">GHS / kWh</span></span></div>
+        <div class="fact"><span class="k">Session fee</span>
+          <span class="v is-money">${FEE.toFixed(2)}<span class="u">GHS</span></span></div>
+        <div class="fact"><span class="k">Idle fee after ${GRACE} min</span>
+          <span class="v is-money">${IDLE.toFixed(2)}<span class="u">GHS / min</span></span></div>
+      </div>
+
+      ${last?`<div class="ghd"><span class="lab-i">What it will cost you</span>
+        <span class="r lab">${last.dd}</span></div>
+      <div class="board flush top">
+        <div class="cell"><span class="v">${last.kwh}<span class="u"> kWh</span></span><span class="k">Delivered</span></div>
+        <div class="cell"><span class="v">${last.mins}<span class="u"> min</span></span><span class="k">Plugged in</span></div>
+        <div class="cell"><span class="v is-money">${sAmt(last).toFixed(2)}</span><span class="k">GHS paid</span></div>
+      </div>
+      <p class="t-note" style="margin-top:var(--s-2)">Your last charge ${last.bay===c.bay?"at this bay":"at this station"} — ${sStart(last)} to ${last.end},
+        ${last.soc}% to ${last.soc+Math.round(last.kwh/veh().cap*100)}%, ${sKm(last)} km of range.</p>`:''}
+
+      ${down?'':`<div class="ghd"><span class="lab-i">How to start</span></div>
+      <div class="steps" style="border-top:1px solid var(--tick)">
+        ${/* not .wait: nothing here is pending — this is an instruction leaflet, and
+             the pending numeral measures 4.28:1 on paper and 3.67:1 on night */''}
+        ${HOW.map((s,i)=>`<span class="sl"><i>${i+1}</i>
+          <span><b>${s[0]}</b>${s[1]?`<small>${s[1]}</small>`:''}</span></span>`).join('')}
+      </div>`}
+
+      <div class="tip" style="margin-top:var(--s-5)"><span class="b">${I.clock({s:15})}</span>
+        <span class="tx">The idle fee starts <b>${GRACE} minutes</b> after your car stops drawing power.
+          ${ghs(IDLE)} per minute after that.</span></div>
+
+      ${/* .btn-quiet is a .btn modifier — without .btn there is no flex and no gap,
+           so the alert glyph collided with the R of REPORT */''}
+      <button class="btn btn-quiet" style="margin-top:var(--s-2)">${I.alert({s:15})}Report a problem</button>
+      <div class="tail"></div>
+    </div>
+  </div>
+  <div class="dock">
+    ${down
+      ? `<button class="btn btn-line" data-nav="station">Find another bay</button>`
+      : busy
+      /* the useful thing to do at a bay someone else is using is to be told when
+         it frees. Scanning stays reachable underneath, quietly, because the car
+         may have left while the driver was reading this. */
+      ? `<button class="btn btn-ink">${I.bell({s:17})}Tell me when it is free</button>
+        <div class="btnrow" style="margin-top:var(--s-3)">
+          <button class="btn btn-line" data-nav="navigate">${I.nav({s:17})}Navigate</button>
+          <button class="btn btn-line" data-nav="scan">Scan anyway</button>
+        </div>`
+      /* a bay that does not take this car keeps both actions reachable and gives
+         neither the actuator: a button that says start, under a warning that
+         says pick another bay, is the app arguing with itself. */
+      : `<div class="btnrow">
+          <button class="btn btn-line" data-nav="navigate">${I.nav({s:17})}Navigate</button>
+          <button class="btn ${fits?'btn-act':'btn-line'}" data-nav="scan">${I.qr({s:17})}Scan &amp; start</button>
+        </div>`}
+  </div></div>`;
+};
+
+/* ═══════════════ notes panel ═══════════════ */
+window.__NOTES = Object.assign(window.__NOTES||{}, {
+ home:{sub:"One field, one figure",
+  why:"A session is running, so the screen is 72%. The live reading is built as a single object — lamp, label, figure and gauge inside one green field with navy lettered on it — because it is read one-handed, outdoors, in Accra sun. Everything under it drops hard: 88 px to 26 px to 15 px, with nothing in between. The actions are the ink slab, which leaves orange free to do the money.",
+  keys:["The <b>graduated scale</b>, not a dial: 2% minor ticks, 10% major, the charge limit as a datum. Its own head label is suppressed, because the figure above it is the reading",
+   "Green appears once — the field. The tab bar's lamp is chrome and exists only while a session is actually running",
+   "<b>Drawing now 36.3 kW</b> is the car's figure, derived from the model's %/min and the pack; the bay's 150 kW rating is never shown here, because the two are not the same number",
+   "Notifications and profile live in the masthead, the badge from <code>unread()</code>; the emblem sits on the paper with nothing behind it and drops out entirely on panel",
+   "Nearby rows carry a figure column, not a colour: <code>6/8 free</code> tabular, and an offline station reads <code>—/5 offline</code> in the same place"],
+  spec:[["Lead figure","88 px · tabular"],["Field","green 500, navy ink"],["Board","3 cells · 26 px"],["Money","orange figure, no orange fill"]]},
+
+ map:{sub:"Full-bleed plot · selected-station sheet",
+  why:"The plot is the screen. It is a hairline survey drawn for SPERO rather than a tile layer — data is expensive here and a drawn plot still opens with no connection. v1 shipped this screen with no tab bar, which made it a dead end; it has one now.",
+  keys:["Markers <b>branch on stock, never on colour</b>: the emblem alone on paper, the graduated crosshair on panel, because the navy dome cannot be read at night and there is no reversed logo",
+   "Status rides on the mono count beside the mark — green free, yellow nearly full, grey offline — and never on a disc behind it",
+   "The sheet is pasted paper, squared off, separated by the heavy rule: no blur, no glass, nothing translucent over a live map in direct sun",
+   "Three filters, each of which actually removes a station. <b>Free now</b> is on by default, which is why Tema Motorway is not drawn",
+   "The sheet stops 76 px short so the tab bar stays reachable underneath it"],
+  spec:[["Plot","372 × 600 · drawn, not tiled"],["Pin target","44 × 44"],["Sheet","56% max · bottom 76 px"],["Filters","3 · all honest"]]},
+
+ station:{sub:"One count, generated once",
+  why:"The headline figure, the bay bank and the bay list are all generated from <code>baysFor()</code>, so the number in the header cannot disagree with the rows underneath it — which is exactly what v1 did. Tariff, session fee and idle fee are all stated before anyone commits.",
+  keys:["<b>6/8</b> at 88 px is the answer to the only question on this screen; the bay rows below are the same count spelled out, each with the one thing that decides whether it is usable — its socket",
+   "No <code>.bays</code> bank here. The bank and a full bay list report the same eight bays, and the list carries more; the bank earns its place on a screen that does not list them",
+   "Rows open the <b>bay</b> (<code>data-chg</code>), not the scanner — choosing a bay and starting a session are two decisions",
+   "This screen carries the orange actuator, so the guard demotes every GHS figure to ink and the unit label carries the meaning. Orange is never both the button and the money",
+   "Save is a tracked-caps text action rather than a heart that changes colour: it states which state it is in"],
+  spec:[["Lead figure","88 px from baysFor()"],["Bank","8 channels · 32 px"],["Rows","8 · 64 px · data-chg"],["Actuator","orange · one per screen"]]},
+
+ navigate:{sub:"Honest about what it knows",
+  why:"SPERO does not drive, and there is no route engine behind this prototype. So the screen states what the model actually holds: the distance, the drive time at the 24 km/h Accra traffic averages, the arrival clock, and a bay count with the time it was true stamped on it. The route is drawn as a schematic and labelled <i>route not surveyed</i> rather than dressed up as turn-by-turn.",
+  keys:["<b>Nothing is live here, so nothing on this screen is a green reading</b> — not the route, not the arrival, not the bay count. The only green is the destination marker on the night panel, which is the map's own instrument reporting that the bays were free at 14:12, and it goes grey if the station is not answering",
+   "The route is ink with a dashed ground-coloured overlay — the plot's own drawing language, not a glowing line",
+   "<b>Last checked 14:12</b> is stated as a fact, and the caution tip says plainly that a bay can be taken before you arrive. Connections drop here",
+   "No turn-by-turn is faked. The one sentence on the screen says whose job that is",
+   "No tab bar: this is a mode, and it ends at the bay"],
+  spec:[["Drive time","km ÷ 24 km/h"],["Arrival","14:12 + drive time"],["Route","schematic · ink"],["Green","the marker only"]]},
+
+ charger:{sub:"The sticker, the fit, the cost, the steps",
+  why:"One bay. The identity is what is printed on the hardware, so a driver standing in front of the unit can match it. Then the one line a first-time EV owner needs — does this socket fit my car — then what the last charge at this bay actually cost, then four numbered steps. No OCPP vocabulary, no volts, no amps.",
+  keys:["The enormous figure is <b>150 kW, the bay's ceiling</b>, and the sentence under it says so: what the car draws is the car's figure and belongs on the session screen",
+   "The <b>fit check</b> is derived from <code>veh().c</code> against the bay's connector, and a bay that does not fit offers a specific free bay that does, by number",
+   "<b>What it will cost you</b> is the driver's own last charge here, not a tariff — 24.8 kWh, 41 min, GHS 138.40 — because a tariff in GHS/kWh is not an answer to “what will this cost me”",
+   "Four <code>wait</code> steps, numbered, no spinner. Many drivers here are charging a car for the first time in their lives",
+   "<b>The orange is earned, not decorative.</b> Only a bay that is free, answering and the right socket gets the actuator: an offline bay loses the scanner entirely rather than disabling it, a busy bay trades it for <i>tell me when it is free</i>, and a bay that does not fit keeps both actions in outline. Each time the screen loses <code>.has-act</code> with it and the money goes back to orange"],
+  spec:[["Identity","sticker plate · ID in mono"],["Lead figure","bay rating · ink"],["Last charge","SESSIONS, same bay"],["Steps","4 · wait · numbered"]]}
+});
+})();
+</script>

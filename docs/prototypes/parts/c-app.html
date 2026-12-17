@@ -1,0 +1,91 @@
+<script>
+const SCREENS=[
+ {n:"01",k:"splash",t:"Splash",g:"Launch",sub:"—",why:"—",keys:["—"],spec:[["—","—"]]},
+ {n:"02",k:"onboard",t:"Onboarding",g:"Launch",sub:"—",why:"—",keys:["—"],spec:[["—","—"]]},
+ {n:"03",k:"auth",t:"Sign in",g:"Account",sub:"—",why:"—",keys:["—"],spec:[["—","—"]]},
+ {n:"03b",k:"verify",t:"Verify phone",g:"Account",sub:"—",why:"—",keys:["—"],spec:[["—","—"]]},
+ {n:"03c",k:"profilesetup",t:"Profile setup",g:"Account",sub:"—",why:"—",keys:["—"],spec:[["—","—"]]},
+ {n:"04",k:"home",t:"Home dashboard",g:"Find & choose",sub:"—",why:"—",keys:["—"],spec:[["—","—"]]},
+ {n:"05",k:"map",t:"Find a charger",g:"Find & choose",sub:"—",why:"—",keys:["—"],spec:[["—","—"]]},
+ {n:"06",k:"station",t:"Station details",g:"Find & choose",sub:"—",why:"—",keys:["—"],spec:[["—","—"]]},
+ {n:"06b",k:"navigate",t:"Live navigation",g:"Find & choose",sub:"—",why:"—",keys:["—"],spec:[["—","—"]]},
+ {n:"07",k:"charger",t:"Charger details",g:"Find & choose",sub:"—",why:"—",keys:["—"],spec:[["—","—"]]},
+ {n:"08",k:"scan",t:"Scan & start",g:"Charge",sub:"—",why:"—",keys:["—"],spec:[["—","—"]]},
+ {n:"08b",k:"starting",t:"Starting",g:"Charge",sub:"—",why:"—",keys:["—"],spec:[["—","—"]]},
+ {n:"09",k:"session",t:"Active session",g:"Charge",sub:"—",why:"—",keys:["—"],spec:[["—","—"]]},
+ {n:"10",k:"complete",t:"Charging complete",g:"Charge",sub:"—",why:"—",keys:["—"],spec:[["—","—"]]},
+ {n:"11",k:"wallet",t:"Wallet",g:"Money",sub:"—",why:"—",keys:["—"],spec:[["—","—"]]},
+ {n:"12",k:"history",t:"Charging history",g:"Money",sub:"—",why:"—",keys:["—"],spec:[["—","—"]]},
+ {n:"12b",k:"receipt",t:"Receipt",g:"Money",sub:"—",why:"—",keys:["—"],spec:[["—","—"]]},
+ {n:"13",k:"garage",t:"Vehicle garage",g:"Manage",sub:"—",why:"—",keys:["—"],spec:[["—","—"]]},
+ {n:"14",k:"favorites",t:"Saved stations",g:"Manage",sub:"—",why:"—",keys:["—"],spec:[["—","—"]]},
+ {n:"15",k:"notifs",t:"Notifications",g:"Manage",sub:"—",why:"—",keys:["—"],spec:[["—","—"]]},
+ {n:"16",k:"profile",t:"Profile & settings",g:"Manage",sub:"—",why:"—",keys:["—"],spec:[["—","—"]]},
+];
+
+/* ═══════════════ logic ═══════════════ */
+const screenEl=document.getElementById('screen'), railEl=document.getElementById('rail'), notesEl=document.getElementById('notes');
+const byKey=k=>SCREENS.find(s=>s.k===k);
+function paint(){
+  const s=byKey(ST.scr)||SCREENS[0];
+  screenEl.innerHTML=(S[s.k]||S.home)();
+  railEl.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.key===s.k));
+  notesEl.innerHTML=`<h3>${s.t}</h3><div class="sub">${s.n} · ${s.sub}</div>
+    <p style="font-size:12.5px;color:var(--ws-ink-2);line-height:1.55">${s.why}</p>
+    <h4>Design decisions</h4><ul>${s.keys.map(k=>`<li>${k}</li>`).join('')}</ul>
+    <h4>Spec</h4>${s.spec.map(([a,b])=>`<div class="kv"><span>${a}</span><b>${b}</b></div>`).join('')}`;
+  const body=screenEl.querySelector('.body'); if(body) body.scrollTop=0;
+}
+function go(k){ if(byKey(k)){ ST.scr=k; paint(); } }
+(function(){ let h='',last='';
+  SCREENS.forEach(s=>{ if(s.g!==last){h+=`<div class="g">${s.g}</div>`;last=s.g;}
+    h+=`<button data-key="${s.k}"><span class="num">${s.n}</span>${s.t}</button>`; });
+  railEl.innerHTML=h;
+  railEl.addEventListener('click',e=>{const b=e.target.closest('button[data-key]'); if(b){ST.scr=b.dataset.key;paint();}});
+})();
+screenEl.addEventListener('input',e=>{
+  const r=e.target.closest('input[data-target]'); if(!r) return;
+  TARGET=+r.value; paint();
+});
+screenEl.addEventListener('click',e=>{
+  const t=e.target.closest('[data-nav],[data-stn],[data-chg],[data-filt],[data-sess]'); if(!t) return;
+  if(t.dataset.filt!==undefined){const f=t.dataset.filt;
+    ST.filt=ST.filt.includes(f)?ST.filt.filter(x=>x!==f):ST.filt.concat(f); paint(); return;}
+  if(t.dataset.stn){ ST.sel=t.dataset.stn; go(ST.scr==="map"?"map":"station"); return; }
+  if(t.dataset.chg){ ST.chg=t.dataset.chg; go("charger"); return; }
+  if(t.dataset.sess!==undefined){ ST.sess=+t.dataset.sess; go("receipt"); return; }
+  go(t.dataset.nav);
+});
+document.getElementById('b-next').onclick=()=>{const i=SCREENS.findIndex(s=>s.k===ST.scr);ST.scr=SCREENS[(i+1)%SCREENS.length].k;paint();};
+document.getElementById('b-prev').onclick=()=>{const i=SCREENS.findIndex(s=>s.k===ST.scr);ST.scr=SCREENS[(i-1+SCREENS.length)%SCREENS.length].k;paint();};
+document.getElementById('b-reset').onclick=()=>{ST.scr="home";ST.sel="air";ST.pct=72;paint();};
+
+/* gallery */
+function gallery(){
+  document.getElementById('v-gal').innerHTML=`
+   <div class="sechead"><span class="eyebrow">04</span><h2>Every core screen</h2></div>
+   <p class="lede">Rendered from the same components as the prototype, so the gallery can never drift from the working flow.</p>
+   <div class="gal">${SCREENS.map(s=>`<div class="galc">
+     <div class="galv"><div class="device"><div class="screen" data-gal="${s.k}"></div></div></div>
+     <div class="gall"><span class="n">${s.n}</span><b>${s.t}</b><i>${s.g}</i></div></div>`).join('')}</div>`;
+  const keep=ST.scr;
+  document.querySelectorAll('[data-gal]').forEach(el=>{ ST.scr=el.dataset.gal; el.innerHTML=(S[el.dataset.gal]||S.home)(); });
+  ST.scr=keep;
+}
+/* tabs + theme */
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===b));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.view));
+  if(b.dataset.view==='gal') gallery();
+});
+document.querySelectorAll('.sw button').forEach(b=>b.onclick=()=>{
+  document.documentElement.dataset.app=b.dataset.appTheme;
+  document.querySelectorAll('.sw button').forEach(x=>x.classList.toggle('on',x===b));
+  paint(); if(document.getElementById('v-gal').classList.contains('on')) gallery();
+});
+if(window.__NOTES) Object.entries(window.__NOTES).forEach(([k,v])=>{
+  const s=SCREENS.find(x=>x.k===k); if(s) Object.assign(s,v);
+});
+document.documentElement.dataset.app='light';
+paint();
+</script>

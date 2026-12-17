@@ -1,0 +1,436 @@
+<style>
+/* ═══════════════════════════════════════════════════════════════════════════
+   SPERO CHARGE — DIRECTION D · SCREENS 08–10 · THE CHARGE
+   scan · starting · session · complete
+
+   Composition only. Where the parts of these four screens sit, and nothing
+   else — no colour, no face, no size and no rule that is not already a token
+   in c-a or a component in c-b. There is not a hex code in this file.
+
+   Three classes here duplicate c-s2's, byte for byte, so that a build made
+   from c-s3 alone still draws: .guard (display:contents, because the harness
+   owns .screen and a render function cannot put .has-act on it), .lede and
+   .tail. Redeclaring them identically cannot change c-s2's screens.
+
+   The only thing invented here is the VIEWFINDER, because the system has no
+   component for a camera: a trough ruled into the sheet, four registration
+   marks in ink, the printed code drawn inside it, and one graduation sweeping
+   it. It is the instrument looking at the hardware.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.guard{display:contents}
+
+/* the lead figure: tracked caps above, one enormous reading below */
+.lede{padding:var(--s-5) 0 var(--s-2)}
+.lede .lab{display:block;margin-bottom:var(--s-3)}
+.lede .f-mega{display:block}
+
+/* 24 px of air under the last thing on a scrolling screen */
+.tail{height:var(--s-6)}
+
+/* ───────── the viewfinder ─────────
+   Not a photograph and not a glass panel: the one surface step with the drawn
+   rule around it, which is what every other trough in the system looks like.
+   The code inside it is drawn in ink, as it is printed on the unit. */
+.vf{position:relative;height:252px;background:var(--ground-2);
+  border:1.5px solid var(--tick);display:flex;align-items:center;justify-content:center;
+  color:var(--ink-2);overflow:hidden}
+.vf svg{display:block}
+
+/* registration marks — a surveyor's corner, not a rounded camera bracket */
+.vf .cnr{position:absolute;width:28px;height:28px;border:0 solid var(--ink);pointer-events:none}
+.vf .cnr.tl{top:var(--s-3);left:var(--s-3);border-top-width:2px;border-left-width:2px}
+.vf .cnr.tr{top:var(--s-3);right:var(--s-3);border-top-width:2px;border-right-width:2px}
+.vf .cnr.bl{bottom:var(--s-3);left:var(--s-3);border-bottom-width:2px;border-left-width:2px}
+.vf .cnr.br{bottom:var(--s-3);right:var(--s-3);border-bottom-width:2px;border-right-width:2px}
+
+/* the sweep: one graduation travelling the frame, capped at both ends the way
+   a graduation is capped on the scale. It means the camera is reading. */
+.vf .sweep{position:absolute;left:0;right:0;height:2px;background:var(--ink);
+  animation:vfsweep 2.6s var(--ease) infinite;pointer-events:none}
+.vf .sweep::before,.vf .sweep::after{content:"";position:absolute;top:-4px;width:2px;height:10px;
+  background:var(--ink)}
+.vf .sweep::before{left:0}
+.vf .sweep::after{right:0}
+@keyframes vfsweep{0%,100%{top:8%}50%{top:92%}}
+@media (prefers-reduced-motion:reduce){.vf .sweep{top:50%;animation:none}}
+
+/* the live reading block inside the field — the mega figure sits directly over
+   its own gauge, so the two read as one object rather than two rows */
+.vread{display:block;padding:var(--s-3) 0 0}
+
+/* a note set directly under a control, closer to it than to the next group */
+.undernote{margin-top:var(--s-2)}
+</style>
+
+<script>
+window.S = window.S || {};
+(function(){
+
+/* ── the scale builder, guarded: it is defined in c-docs, which loads after
+      this file but before anything renders. ─────────────────────────────── */
+const SC=(p,l,o)=>typeof scaleH==='function'?scaleH(p,l,o):'';
+
+/* ── the state of charge the car was plugged in at. It is not a constant in
+      the model, it is implied by it: kwh() and elapsed() both measure from the
+      same baseline, so the baseline is recovered rather than retyped. ───── */
+const START=()=>Math.round(ST.pct-elapsed()*RATE);
+
+/* ── the code printed on the front of the unit ──────────────────────────────
+   Drawn, not photographed: 21 modules, three finder patterns, and a module
+   field from a fixed seed so it is the same code on every repaint instead of a
+   new one each time the screen is painted. */
+const QR=px=>{
+  const N=21, m=px/N;
+  let seed=24091412, out='';
+  const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
+  const mod=(x,y)=>`<rect x="${(x*m).toFixed(2)}" y="${(y*m).toFixed(2)}" width="${m.toFixed(2)}" height="${m.toFixed(2)}" fill="currentColor"/>`;
+  const fin=(x,y)=>`<rect x="${x*m}" y="${y*m}" width="${7*m}" height="${7*m}" fill="currentColor"/>
+    <rect x="${(x+1)*m}" y="${(y+1)*m}" width="${5*m}" height="${5*m}" fill="var(--ground-2)"/>
+    <rect x="${(x+2)*m}" y="${(y+2)*m}" width="${3*m}" height="${3*m}" fill="currentColor"/>`;
+  const taken=(x,y)=>(x<8&&y<8)||(x>N-9&&y<8)||(x<8&&y>N-9);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){ const r=rnd(); if(!taken(x,y)&&r>.52) out+=mod(x,y); }
+  return `<svg viewBox="0 0 ${px} ${px}" width="${px}" height="${px}" aria-hidden="true">
+    ${out}${fin(0,0)}${fin(N-7,0)}${fin(0,N-7)}</svg>`;
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   08 · SCAN — one job
+   The viewfinder is the screen. Above it, the one thing that has to happen
+   before it: the cable goes into the car. Below it, the bay this driver already
+   chose, so the code being read can be checked against it. It leads to
+   STARTING, never to a live session — nothing here knows whether the charger
+   will answer.
+   ═══════════════════════════════════════════════════════════════════════════ */
+S.scan=()=>{
+  const d=stn(), c=chg();
+  const ready=c.st==="ok";
+  /* the actuator is only earned by a bay that is actually answering */
+  return `<div class="guard${ready?" has-act":""}">${sb()}
+  <div class="body">
+    ${navhd("Scan the bay","charger")}
+
+    <div class="pad">
+      <div class="tip"><span class="b">${I.plug({s:15})}</span>
+        <span class="tx"><b>Plug the cable into your car first.</b> Push it in until it clicks and the car
+          holds it. Scanning before the cable is in will not start anything.</span></div>
+    </div>
+
+    <div class="pad" style="padding-top:var(--s-4)">
+      <div class="vf" role="img" aria-label="Camera viewfinder. Point it at the code on the front of the unit.">
+        ${QR(147)}
+        <span class="cnr tl"></span><span class="cnr tr"></span>
+        <span class="cnr bl"></span><span class="cnr br"></span>
+        <span class="sweep"></span>
+      </div>
+      <p class="t-note undernote">The code is printed on the front of the unit, above the cable holster.
+        Hold the phone about a hand's width away. It reads in sunlight.</p>
+
+      <div class="ghd"><span class="lab-i">The bay you picked</span>
+        <span class="r lab">${d.a}</span></div>
+      <div class="group closed">
+        <div class="lrow tall">
+          <span class="ic">${I.plug({s:19})}</span>
+          <span class="grow"><span class="nm trunc">Bay ${c.bay} · ${d.n}</span>
+            <span class="sub trunc">${c.id} · ${c.c} · ${c.kw} kW</span></span>
+          ${ready?`<span class="flag ok"><i></i>Free</span>`
+                 :`<span class="flag off"><i></i>Not answering</span>`}
+        </div>
+      </div>
+      ${ready?'':`<div class="tip bad" style="margin-top:var(--s-4)"><span class="b">${I.alert({s:15})}</span>
+        <span class="tx">Bay ${c.bay} stopped answering at <b>${NOW}</b>. Scanning its code will not start
+          a session — pick another bay.</span></div>`}
+      <div class="tail"></div>
+    </div>
+  </div>
+  <div class="dock">
+    ${ready
+      ? `<button class="btn btn-act wide" data-nav="starting">
+          <span>Start charging</span><span class="sub">${TARIFF.toFixed(2)} GHS / kWh</span></button>
+        <div class="row" style="justify-content:center">
+          <button class="btn-quiet" data-nav="charger">Type the bay ID instead</button></div>`
+      : `<button class="btn btn-line" data-nav="station">Find another bay</button>`}
+  </div></div>`;
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   08b · STARTING — the handshake, made visible
+   v1 had nothing between pressing start and a live session, which is the worst
+   place in the product to leave a driver guessing. Four named things have to
+   happen, each with a real state, and the instrument is BLANK until the car
+   reports: a shimmering track with its graduations and no fill, and an em dash
+   where the reading will be. Nothing on this screen says a session is live.
+   ═══════════════════════════════════════════════════════════════════════════ */
+S.starting=()=>{
+  const d=stn(), c=chg();
+  const SL=[
+   ["done","Charger answered",       `${c.id} replied at ${NOW}.`],
+   ["done","Cable locked in the car","Your car has latched the connector. It will not let go until charging stops."],
+   ["now", "Payment held",           `${ghs(FEE)} held against ${WHO.momo}. The energy is billed when you unplug, not now.`],
+   ["wait","Power flowing",          `The bay closes its contactor, then your ${veh().model} starts drawing.`]];
+  return `${sb()}
+  <div class="body">
+    ${navhd("Starting","scan")}
+
+    <div class="pad">
+      <div class="lede">
+        <span class="lab">State of charge · not reported yet</span>
+      </div>
+      ${SC(0,null,{cls:'is-pending',head:null})}
+      <p class="t-note undernote">The gauge stays blank until your car tells the bay how full it is.
+        That is the third thing on the list below.</p>
+
+      <div class="ghd"><span class="lab-i">Handshake</span>
+        <span class="r lab">4 steps</span></div>
+      <div class="steps" style="border-top:1px solid var(--tick)">
+        ${SL.map(([st,t,sub],i)=>`<span class="sl ${st}">
+          <i>${st==="done"?I.check({s:12}):i+1}</i>
+          <span><b>${t}</b><small>${sub}</small></span></span>`).join('')}
+      </div>
+
+      <div class="ghd"><span class="lab-i">Where it is starting</span></div>
+      <div class="group closed">
+        <div class="fact"><span class="k">Station</span><span class="v">${d.n}</span></div>
+        <div class="fact"><span class="k">Bay</span><span class="v">${c.bay} · ${c.c}</span></div>
+        <div class="fact"><span class="k">Held on ${WHO.momo}</span>
+          <span class="v is-money">${FEE.toFixed(2)}<span class="u">GHS</span></span></div>
+      </div>
+
+      <div class="tip warn" style="margin-top:var(--s-5)"><span class="b">${I.clock({s:15})}</span>
+        <span class="tx">If none of these has moved after <b>30 seconds</b>, unplug the cable, plug it back in
+          and scan the code again. The ${ghs(FEE)} hold releases on its own — you are not charged for a
+          start that never happened.</span></div>
+
+      <div class="splitact" style="margin-top:var(--s-5)">
+        <button data-nav="scan">Scan again</button>
+        <button data-nav="charger">Cancel</button>
+      </div>
+      <div class="tail"></div>
+    </div>
+  </div>
+  <div class="dock">
+    <button class="btn btn-ink" data-nav="session">Open the session</button>
+    <p class="t-note" style="margin-top:var(--s-2);text-align:center">This opens by itself the moment power
+      flows. Keep the cable in until it does.</p>
+  </div>`;
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   09 · SESSION — the peak
+   One figure dominates and the graduated scale is the device: 72% over its own
+   gauge, inside the green field, with the charge limit drawn on it as a datum.
+   The control that moves that datum sits immediately beneath, so the cause and
+   its effect are in the same glance.
+
+   This screen carries the slider, which is the actuator, so it takes .has-act
+   and every GHS figure on it demotes to ink with the unit label carrying the
+   meaning. That is BRIEF-D decision 2: orange is never both on one screen.
+   ═══════════════════════════════════════════════════════════════════════════ */
+S.session=()=>{
+  const d=stn(), c=chg();
+  const e=kwh(ST.pct), cost=costAt(ST.pct);
+  const past=ST.pct>=TARGET;
+  const more=+(kwh(TARGET)-e).toFixed(1), moreC=+(costAt(TARGET)-cost).toFixed(2);
+  const started=addMins(NOW,-elapsed());
+  return `<div class="guard has-act">${sb()}
+  <div class="body">
+    ${navhd(d.n,"home",`<span class="lab" style="padding-right:var(--s-2)">Bay ${c.bay}</span>`)}
+
+    <div class="field live">
+      <div class="row" style="gap:var(--s-2)">
+        <i class="lv"></i><span class="lab-i">Charging</span>
+        <span class="grow"></span>
+        <span class="lab">${c.id}</span>
+      </div>
+      <span class="f-mega vread">${ST.pct}<span class="u">%</span></span>
+      ${SC(ST.pct,TARGET,{cls:'on-field',head:null})}
+      <div class="frule"></div>
+      <div class="row" style="gap:var(--s-5);align-items:flex-start">
+        <div class="cell grow"><span class="v">${past?'&mdash;':toGo()}<span class="u"> min</span></span>
+          <span class="k">${past?`Past the ${TARGET}% limit`:`To ${TARGET}% · ${eta()}`}</span></div>
+        <div class="cell grow"><span class="v">${kwNow().toFixed(1)}<span class="u"> kW</span></span>
+          <span class="k">Your car is drawing</span></div>
+      </div>
+    </div>
+
+    <div class="pad" style="padding-top:var(--s-5)">
+      <div class="sliderhd"><span class="lab">Charge to</span><b>${TARGET}%</b></div>
+      <label class="slider">
+        <span class="trk"><i style="width:${((TARGET-50)/50*100).toFixed(0)}%"></i></span>
+        <input type="range" min="50" max="100" step="5" value="${TARGET}" data-target
+          aria-label="Charge limit, per cent">
+      </label>
+      <p class="t-note undernote">${past
+        ? `Your car is already above ${TARGET}%. Charging stops as soon as this is set.`
+        : `${more} kWh more, ${ghs(moreC)} more, about ${toGo()} minutes from now.`}</p>
+    </div>
+
+    <div class="board" style="margin-top:var(--s-5)">
+      <div class="cell"><span class="v">${e}<span class="u"> kWh</span></span>
+        <span class="k">Delivered</span></div>
+      <div class="cell"><span class="v">${elapsed()}<span class="u"> min</span></span>
+        <span class="k">Plugged in</span></div>
+      <div class="cell"><span class="v is-money">${cost.toFixed(2)}</span>
+        <span class="k">GHS so far</span></div>
+    </div>
+
+    <div class="pad">
+      <div class="ghd"><span class="lab-i">What you will pay</span>
+        <span class="r lab">GHS</span></div>
+      <div class="money"><span>Energy · ${e} kWh × ${TARIFF.toFixed(2)}</span>
+        <b>${(e*TARIFF).toFixed(2)}</b></div>
+      <div class="money"><span>Session fee</span><b>${FEE.toFixed(2)}</b></div>
+      <div class="money nil"><span>Idle fee
+        <small>Starts ${GRACE} minutes after your car stops drawing</small></span>
+        <b>${(0).toFixed(2)}</b></div>
+      <div class="money total"><span>Total so far</span><b>${ghs(cost)}</b></div>
+
+      <div class="ghd"><span class="lab-i">This session</span></div>
+      <div class="group closed">
+        <div class="fact"><span class="k">Started</span><span class="v">${started}</span></div>
+        <div class="fact"><span class="k">Range added</span>
+          <span class="v">${kmAt(ST.pct)}<span class="u">km</span></span></div>
+        <div class="fact"><span class="k">Bay delivers up to</span>
+          <span class="v">${c.kw}<span class="u">kW</span></span></div>
+        <div class="fact"><span class="k">Settles against</span><span class="v">${WHO.momo}</span></div>
+      </div>
+
+      <div class="tip" style="margin-top:var(--s-5)"><span class="b">${I.info({s:15})}</span>
+        <span class="tx">Every figure here was read at <b>${NOW}</b>. The bay keeps the meter, not your
+          phone — if your signal drops, charging carries on and the bill is still right. Open the app again
+          when you have signal and this screen catches up.</span></div>
+      <div class="tail"></div>
+    </div>
+  </div>
+  <div class="dock">
+    <button class="btn btn-line" data-nav="complete">Stop charging</button>
+  </div>
+  ${tabbar("session")}${hbar()}</div>`;
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   10 · COMPLETE — the receipt
+   Every figure is derived from ST.pct through the same helpers the session
+   screen used, so this is arithmetically the session it closes rather than a
+   set of numbers that happen to look like it: 24.8 × 5.50 plus the session fee
+   is the total at the top of the screen and the total at the foot of the
+   column. Nothing is live any more, so the gauge is drawn in ink and there is
+   no green anywhere on the screen.
+   ═══════════════════════════════════════════════════════════════════════════ */
+S.complete=()=>{
+  const d=stn(), c=chg();
+  const e=kwh(ST.pct), cost=costAt(ST.pct), mins=elapsed(), km=kmAt(ST.pct);
+  const started=addMins(NOW,-mins), until=addMins(NOW,GRACE);
+  /* the one figure the clock cannot derive: the session's own reference, taken
+     from the completed session this is — SESSIONS[0] ends at NOW, ran for
+     elapsed() minutes and spans the same state of charge. */
+  const x=SESSIONS[0], ref=sRef(x);
+  /* six glyphs do not fit .f-mega at 118px — the cedis lead and the pesewas
+     ride as the unit, exactly as the wallet sets its balance */
+  const [cedi,pes]=cost.toFixed(2).split(".");
+  return `${sb()}
+  <div class="body">
+    ${navhd("Charging complete",null,`<span class="lab" style="padding-right:var(--s-2)">${ref}</span>`)}
+
+    <div class="pad">
+      <div class="lede">
+        <span class="lab">Paid · GHS</span>
+        <span class="f-mega is-money">${cedi}<span class="u">.${pes}</span></span>
+      </div>
+      <p class="t-body">${km} km of range added at ${d.n}, bay ${c.bay}. The cable is unlocked —
+        take it out and the bay is free for the next car.</p>
+
+      <div class="ghd"><span class="lab-i">State of charge</span>
+        <span class="r lab">${started} – ${NOW}</span></div>
+      ${SC(ST.pct,null,{cls:'is-idle',head:ST.pct+'%'})}
+      <p class="t-note undernote">${START()}% when you plugged in, ${ST.pct}% when it stopped. You set the
+        limit at ${TARGET}%${ST.pct<TARGET?`, so there was ${(kwh(TARGET)-e).toFixed(1)} kWh still to go`:''}.</p>
+
+      <div class="board flush top" style="margin-top:var(--s-5)">
+        <div class="cell"><span class="v">${e}<span class="u"> kWh</span></span>
+          <span class="k">Delivered</span></div>
+        <div class="cell"><span class="v">${mins}<span class="u"> min</span></span>
+          <span class="k">Plugged in</span></div>
+        <div class="cell"><span class="v">${km}<span class="u"> km</span></span>
+          <span class="k">Range added</span></div>
+      </div>
+
+      <div class="ghd"><span class="lab-i">What you paid</span>
+        <span class="r lab">GHS</span></div>
+      <div class="money"><span>Energy · ${e} kWh × ${TARIFF.toFixed(2)}</span>
+        <b>${(e*TARIFF).toFixed(2)}</b></div>
+      <div class="money"><span>Session fee</span><b>${FEE.toFixed(2)}</b></div>
+      <div class="money nil"><span>Idle fee
+        <small>Nothing yet — the ${GRACE}-minute grace runs to ${until}</small></span>
+        <b>${(0).toFixed(2)}</b></div>
+      <div class="money total"><span>Total</span><b>${ghs(cost)}</b></div>
+
+      <div class="splitact" style="margin-top:var(--s-4)">
+        <button data-nav="receipt">${I.dl({s:16})}Receipt</button>
+        <button>${I.share({s:16})}Share</button>
+      </div>
+
+      <div class="ghd"><span class="lab-i">Session ${x.seq}</span>
+        <span class="r lab">${x.dd}</span></div>
+      <div class="group closed">
+        <div class="fact"><span class="k">Bay</span><span class="v">${c.id} · ${c.c}</span></div>
+        <div class="fact"><span class="k">Plugged in</span><span class="v">${started} – ${NOW}</span></div>
+        <div class="fact"><span class="k">State of charge</span>
+          <span class="v">${START()} → ${ST.pct}<span class="u">%</span></span></div>
+        <div class="fact"><span class="k">Settled against</span><span class="v">${WHO.momo}</span></div>
+        <div class="fact"><span class="k">Reference</span><span class="v">${ref}</span></div>
+      </div>
+
+      <div class="tip warn" style="margin-top:var(--s-5)"><span class="b">${I.clock({s:15})}</span>
+        <span class="tx">Unplug by <b>${until}</b>. After that the bay charges ${ghs(IDLE)} a minute for
+          holding it, and that is added to this receipt — not billed separately.</span></div>
+      <div class="tail"></div>
+    </div>
+  </div>
+  <div class="dock">
+    <button class="btn btn-ink" data-nav="home">Done</button>
+  </div>`;
+};
+
+/* ═══════════════ notes panel ═══════════════ */
+window.__NOTES = Object.assign(window.__NOTES||{}, {
+ scan:{sub:"One job · the viewfinder",
+  why:"The screen does one thing, so it is drawn as one thing. A camera has no component in this system, so the viewfinder is built from the ones it does have: the single surface step, the drawn rule, four registration marks in ink and one graduation sweeping the frame. The code inside it is drawn, not photographed — 21 modules from a fixed seed, so it is the same code on every repaint.",
+  keys:["<b>The cable goes in before the code is read</b>, so that instruction is above the viewfinder and not under it. v1 put it underneath, where a driver scanning first would never see it",
+   "This screen leads to <code>starting</code> and never to a live session — nothing here knows yet whether the charger will answer",
+   "The bay below the frame is the one the driver already chose, printed with its ID, its socket and its rating, so the code being read can be checked against the unit it is standing at",
+   "<b>The orange is earned.</b> A bay that is not answering loses the actuator entirely and the screen loses <code>.has-act</code> with it — there is no disabled Start button to tap at",
+   "The sweep means the camera is reading. It is the only thing moving, and it stops under <code>prefers-reduced-motion</code>"],
+  spec:[["Viewfinder","332 × 252 · one surface step"],["Code","21 modules · fixed seed"],["Marks","4 · 28 px · 2 px ink"],["Actuator","orange · bay answering only"]]},
+
+ starting:{sub:"The handshake, made visible",
+  why:"v1 shipped nothing between pressing start and a live session, which is the worst place in the product to leave a driver guessing — power and money are both about to move. Four named things have to happen and each one carries a real state. The instrument is deliberately blank: a shimmering track with its graduations, no fill, no datum, and an em dash where the reading goes, because the car has not reported yet.",
+  keys:["<b>Nothing on this screen says a session is live.</b> The gauge is <code>.is-pending</code>, the lead figure is an em dash in muted ink, and the sentence under it says which step will fill it",
+   "Four steps, four states: the charger answered and the cable locked are <code>done</code>, the payment hold is <code>now</code>, power flowing is <code>wait</code>. No spinner anywhere",
+   "<b>The hold is stated as money, in orange</b>, because this screen has no orange fill: GHS 2.00 against MTN MoMo, with the plain sentence that energy is billed on unplugging and not now",
+   "<b>What to do if nothing happens in 30 seconds</b> is on the screen, with the two recovery actions as a split: scan again, or cancel. The tip also says the hold releases itself, which is the thing a driver is actually afraid of",
+   "The dock does not claim power is flowing. It opens the session screen, and says the app will do that by itself when the contactor closes"],
+  spec:[["Lead figure","— · not reported"],["Gauge","is-pending · no fill"],["Steps","4 · done/now/wait"],["Green","the two done marks only"]]},
+
+ session:{sub:"One figure, and the datum it sets",
+  why:"The peak. 72% is set at 88 px over its own gauge inside the green field, with the charge limit drawn across the track as a datum — and the control that moves that datum is the next thing down the screen, so a driver sees the cause and the effect in one glance. Everything below drops hard to 26 px and then to 15 px.",
+  keys:["<b>The slider writes the same <code>TARGET</code> every other screen reads</b> — home's gauge, the time to go and the arrival clock all move with it, and <code>14:12 + 8 min = 14:20</code> stays true at every setting",
+   "<b>36.3 kW is what the car is drawing; 150 kW is what the bay can give.</b> They are different numbers, they are labelled as different numbers, and the bay's rating is a ruled fact rather than a headline",
+   "The arithmetic is shown, not asserted: 24.8 kWh × 5.50, plus the session fee, is the total at the foot of the column and the figure in the board above it",
+   "<b>This screen carries the slider, which is the actuator, so it takes <code>.has-act</code></b> and every GHS figure demotes to ink with the unit label doing the work. Orange is never both the control and the money",
+   "<b>The answer to a dropped connection is a sentence, not a spinner:</b> the bay keeps the meter, charging carries on, the bill is still right, and every figure is stamped with the time it was read",
+   "Stop charging is an outline, not red. Stopping a charge is normal; red is for faults"],
+  spec:[["Lead figure","88 px · tabular"],["Datum","the limit · ink under the guard"],["Limit","50–100% · step 5"],["Money","ink · unit carries GHS"]]},
+
+ complete:{sub:"The receipt, and the clock on the grace",
+  why:"The ending. Every figure comes through the same helpers the session screen used, from the same <code>ST.pct</code>, so this is arithmetically the session it closes rather than a set of numbers that look like it. The headline is what it cost, because in Ghana that is the first thing asked when a charge ends, and the column underneath proves it.",
+  keys:["<b>Nothing is live, so there is no green anywhere.</b> The final gauge is drawn with an ink fill (<code>.is-idle</code>) and its reading sits at the needle in muted ink — the instrument at rest",
+   "<b>GHS 138.40 at 88 px, then 136.40 + 2.00 = 138.40 underneath.</b> The total appears twice and is derived once",
+   "No datum on the closed gauge — the limit is no longer a setpoint. It is stated instead, with the energy that was still to go, so the receipt explains why the charge ended where it did",
+   "<b>The idle grace is stated with the real time it expires</b> — unplug by 14:22, then GHS 0.50 a minute, added to this receipt rather than billed separately",
+   "No wallet balance is quoted here. The wallet screen owns that figure and two screens must not be able to disagree about it",
+   "No tick in a circle and no celebration. The ending of this product is a printed receipt that adds up"],
+  spec:[["Lead figure","the total · orange"],["Gauge","is-idle · no datum"],["Arithmetic","closes to the headline"],["Grace","14:12 + 10 min = 14:22"]]}
+});
+})();
+</script>

@@ -1,0 +1,294 @@
+<title>SPERO Charge — Design System</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Azeret+Mono:wght@400;500;600;700&display=swap">
+
+<style>
+/* ═══════════════════════════════════════════════════════════════════════════
+   SPERO CHARGE · TOKENS
+   Daylight leads. Instrument supplies the mechanisms.
+
+   The app is a printed board that happens to be reporting a machine. So the
+   ground is paper, the hierarchy is type size, and the only colour on a screen
+   is a filled field with navy lettered on it. Wherever a real quantity appears
+   it is drawn the way an instrument reads it, which needs graduations that can
+   be seen — so there is one drawn rule in this file that is darker than a
+   hairline, and it is the only grey that carries a measurement.
+
+   THE THREE BRAND VALUES, MEASURED OFF THE LOGO AND UNALTERED
+     navy   #183870   dome and wordmark, 29%   the ink and the structure
+     green  #70B818   rays, 13%                ready
+     orange #E88000   sun core, 9%             energy, and the act that starts it
+
+   FIVE LAWS, ENCODED HERE SO A SCREEN CANNOT BREAK THEM BY ACCIDENT
+
+   1. A FIELD CARRIES NAVY INK AND NEVER WHITE. --on-field is #0F2348 in both
+      themes and there is no white-on-brand token anywhere in this file to reach
+      for. Measured: white on orange is 2.79:1 and on green 2.45:1 — that is why
+      the rule exists, not a matter of taste.
+   2. ORANGE AND GREEN NEVER LETTER A WORD BELOW THEIR 700 STEP. Both ramps are
+      cut so the 700 step clears 4.5:1 on the paper ground, so `color:var(--money)`
+      and `color:var(--ready)` are safe wherever they are typed.
+   3. THE FIELD COLOURS AND THEIR INK ARE IDENTICAL DAY AND NIGHT. A painted sign
+      does not change colour when the sun goes down. Only the ground and the ink
+      ramp flip between themes.
+   4. FOUR SURFACES, TWO STROKES, THREE INKS. base · raised · recessed · overlay,
+      hairline + drawn rule, ink / ink-2 / ink-3. There is no fifth surface. A
+      screen that wants one has a nesting problem.
+   5. RADIUS MEANS TAPPABLE. --r-0 and --r-tap, and nothing in between exists, so
+      a finger run down a screen finds every control by shape alone.
+
+   Night is not an inversion. It is the same plate printed on dark stock: paper
+   is a warm near-neutral with navy printed on it, night is the navy itself
+   driven to near-black with the ink lifted off it.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ───────── 1. RAMPS — fixed values, never theme-swapped ─────────
+   Every colour in the system is a ramp. A state pulls from the ramp: pressed is
+   one step darker, a soft fill is the 50/100 step, disabled is the step that
+   measures the same as a rule. Nothing anywhere types a hex. */
+:root{
+  /* STOCK · the paper. Ink diluted into a sheet — not white, not cream.
+     0 is the raised plate, 50 is the sheet, 100 is the step printed into it. */
+  --stock-0:#FFFFFF;   --stock-50:#F6F4F0;  --stock-100:#EDEAE3;
+  --stock-200:#D6D7D8; --stock-300:#B1B5BE;
+
+  /* NIGHT · the other stock. Navy driven down, ~5% apart, because adjacent dark
+     tones closer than that collapse into each other on a phone in a car park. */
+  --night-0:#05090F;   --night-50:#0A111E;  --night-100:#141D2D;
+  --night-200:#253044; --night-300:#3E4A61; --night-400:#5A6E92;
+
+  /* INK · the navy. 700 is the measured brand value and it letters the words;
+     800 sets the figures and the headings; 500 sets the labels; 400 is the one
+     drawn grey in the system — graduations, ticks, the medium rule, and the
+     strength a disabled control is drawn at. */
+  --ink-50:#EEF1F7;  --ink-100:#DAE1ED; --ink-200:#B6C2D9; --ink-300:#9AA6BC;
+  --ink-400:#67748F; --ink-500:#51628A; --ink-600:#2B4A7E; --ink-700:#183870;
+  --ink-800:#0F2348; --ink-900:#0A1628;
+
+  /* NIGHT INK · built for the dark stock, not inverted from the day ink. Body
+     copy is a warm light grey rather than pure white; white is kept for the one
+     or two things that must read as maximal. */
+  --nink-0:#F7F5F1; --nink-100:#DCD8D0; --nink-200:#A7B4CB; --nink-300:#5A6E92;
+
+  /* SUN · the orange. 500 is the sun core and the only step that may be a field.
+     600 is the pressed field — one step darker, and still carrying navy ink at
+     4.72:1. 700 is the floor for orange lettering (4.63:1 on the ground). */
+  --sun-50:#FDF1E2;  --sun-100:#FCE8CE; --sun-200:#F9CF9B; --sun-300:#F6A33C;
+  --sun-400:#F09000; --sun-500:#E88000; --sun-600:#D47600; --sun-700:#A85A00;
+  --sun-800:#6B3A00; --sun-900:#452600;
+
+  /* GRASS · the green. Same construction: 500 fills, 600 is the pressed fill
+     (navy at 5.07:1), 700 letters. DIRECTION names #4C7E10 as the floor; it
+     measures 4.45:1 on the ground, so the 700 step is cut to #46740E — 5.08:1 —
+     and the brand green is untouched where it actually appears, as a field. */
+  --grass-50:#F1F8E3;  --grass-100:#E4F3CE; --grass-200:#C9E79D; --grass-300:#96D341;
+  --grass-400:#82C62B; --grass-500:#70B818; --grass-600:#64A414; --grass-700:#46740E;
+  --grass-800:#2F4F08; --grass-900:#1C3105;
+
+  /* ───────── SIGNALS · outside the brand, and never decorative ─────────
+     Red stops and reports a fault. Yellow cautions. Grey is offline. No two of
+     them carry the same meaning on one screen, and none of them decorates. */
+  --red-50:#FDEEEB;  --red-100:#F8DED9; --red-300:#FF7A66; --red-500:#F05437;
+  --red-700:#C02718; --red-900:#7F1709;
+  --yellow-100:#FDF2CC; --yellow-300:#FBE08A; --yellow-500:#F5C518; --yellow-800:#6F5300;
+  --grey-200:#D5D7DA; --grey-400:#9AA0A8; --grey-600:#5F6670; --grey-800:#3A3F47;
+
+  /* ───────── 2. SPACE · RADIUS · TAP · ELEVATION · MOTION ─────────
+     The 4px rule binds every padding, margin, gap and every box a finger hits.
+     Three things are exempt and nothing else is: stroke widths (1, 1.5, 2, 3px
+     and the half-pixel that centres a 1px graduation on its own position); the
+     type scale, which is its own scale; and the harness's fixed hardware
+     geometry, 390 × 844 and 372 × 826. */
+  --s-1:4px;  --s-2:8px;  --s-3:12px;  --s-4:16px;  --s-5:20px;
+  --s-6:24px; --s-8:32px; --s-10:40px; --s-12:48px; --s-16:64px;
+  --gutter:20px;                    /* the page margin of the board */
+
+  --r-0:0px; --r-tap:999px;         /* the whole radius system */
+  --tap:44px;                       /* the floor, whatever the visual size */
+
+  /* ELEVATION: there is none. No shadow token is defined, in either theme.
+     Depth is size, space and the ruling system. */
+
+  --t-press:120ms; --t-state:180ms; --t-sheet:240ms; --t-screen:320ms; --t-sweep:900ms;
+  --ease:cubic-bezier(.2,.8,.2,1);
+
+  /* ───────── 3. FACES ─────────
+     Archivo 400–800 for words. Azeret Mono 400–700 for every figure that
+     changes and every label. The published artifact fetches both from Google
+     Fonts; this sandbox cannot reach them, so the second name in each stack is
+     the locally installed cut of the same face and the platform grotesque and
+     monospace close it. The layout depends only on the digits being monospaced
+     and on the labels being tracked caps — both survive the substitution, which
+     is what the screenshots in this document prove. */
+  --f-d:"Archivo","Archivo SemiBold",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-m:"Azeret Mono","Azeret Mono Thin",ui-monospace,SFMono-Regular,"SF Mono","DejaVu Sans Mono",Menlo,Consolas,monospace;
+}
+
+/* ───────── 4. THEME · PAPER ─────────
+   The default, because the app is read outdoors in Accra and the default state
+   is daylight. The raised surface steps UP to white and the recessed surface
+   steps DOWN into the sheet; the hairline separates and the drawn rule measures.
+   .t-paper forces this theme on any subtree, which is how the documentation
+   shows both themes at once. */
+:root,
+:root[data-app="light"],
+.t-paper{
+  --paper:var(--stock-50);        /* base — the sheet                          */
+  --paper-hi:var(--stock-0);      /* raised — a plate: input trough, sheet      */
+  --paper-lo:var(--stock-100);    /* recessed — tracks, presses, skeletons      */
+  --paper-over:var(--stock-0);    /* overlay — a sheet pasted over the screen   */
+  --rule:var(--stock-200);        /* hairline. separation only. 1.31:1, exempt  */
+  --rule-2:var(--ink-400);        /* the drawn rule and every graduation 4.28:1 */
+  --ink:var(--ink-800);           /* figures and headings            14.12:1    */
+  --ink-2:var(--ink-700);         /* words — the measured brand navy 10.40:1    */
+  --ink-3:var(--ink-500);         /* labels                           5.52:1    */
+  --ink-dis:var(--ink-400);       /* disabled: drawn at the strength of a rule  */
+
+  /* the brand as a mark on the ground — stepped for the stock it is drawn on */
+  --money:var(--sun-700);         /* orange as a figure, and as the datum 4.63:1*/
+  --ready:var(--grass-700);       /* green as a figure or a lamp          5.08:1*/
+
+  /* the signal set as figures */
+  --stop-fig:var(--red-700);      /* 5.39:1 */
+  --caution-fig:var(--yellow-800);/* 6.56:1 */
+  --off:var(--grey-600);          /* 5.28:1 */
+
+  /* red is outside the brand, so it is the one fill that may be lettered white */
+  --stop:var(--red-700); --on-stop:var(--stock-0);   /* 5.92:1 */
+
+  --focus:var(--money);           /* the focus ring. 4.63:1 on the ground */
+  color-scheme:light;
+}
+
+/* ───────── 5. THEME · NIGHT ─────────
+   The same plate on dark stock. Surfaces rise by getting lighter, in ~5% steps,
+   and the hairline draws the edge; there are no shadows here and none on paper
+   either. Built from its own values — every figure in the comments was measured
+   against #0A111E, not carried over from the day theme.
+   .t-panel forces this theme on any subtree. */
+:root[data-app="dark"],
+.t-panel{
+  --paper:var(--night-50);        /* #0A111E — base                            */
+  --paper-hi:var(--night-100);    /* #141D2D — raised, one step up             */
+  --paper-lo:var(--night-0);      /* #05090F — recessed, one step down         */
+  --paper-over:var(--night-100);  /* overlay                                   */
+  --rule:var(--night-200);        /* hairline. 1.43:1, exempt                  */
+  --rule-2:var(--night-400);      /* the drawn rule and every graduation 3.67:1*/
+  --ink:var(--nink-0);            /* 17.35:1 */
+  --ink-2:var(--nink-100);        /* 13.29:1 */
+  --ink-3:var(--nink-200);        /*  9.02:1 */
+  --ink-dis:var(--nink-300);      /*  3.67:1 — disabled text, exempt by 1.4.3  */
+
+  /* on #0A111E the brand values need no adjustment at all, which is the
+     strongest argument for this ground there is */
+  --money:var(--sun-500);         /* 6.76:1 */
+  --ready:var(--grass-500);       /* 7.70:1 */
+
+  --stop-fig:var(--red-300);      /*  7.40:1 */
+  --caution-fig:var(--yellow-500);/* 11.59:1 */
+  --off:var(--grey-400);          /*  7.17:1 */
+
+  --stop:var(--red-300); --on-stop:var(--night-0);   /* 7.82:1 */
+
+  --focus:var(--money);           /* 6.76:1 */
+  color-scheme:dark;
+}
+
+/* ───────── 6. FIELDS — theme-locked, deliberately, in both themes ─────────
+   A field is a filled area of brand colour with navy lettered on it. It is the
+   one place a brand hex appears at full strength and it does not move between
+   day and night. Every field is bounded by a 1.5px ink rule, so the boundary —
+   not the fill — does the contrast work against whichever ground it sits on:
+   orange on paper is only 2.54:1 and green 2.23:1, which is exactly why neither
+   is ever asked to letter a word or draw a thin line.
+   Measured: navy on orange 5.55:1 · on green 6.32:1 · on yellow 9.51:1 ·
+   on pressed orange 4.72:1 · on pressed green 5.07:1. */
+:root,:root[data-app="light"],:root[data-app="dark"],.t-paper,.t-panel{
+  --on-field:#0F2348;                 /* the only ink permitted on a field     */
+  --field-sun:var(--sun-500);         /* energy: the live band, the actuator   */
+  --field-sun-press:var(--sun-600);
+  --field-grass:var(--grass-500);     /* ready: a free bay, a settled payment  */
+  --field-grass-press:var(--grass-600);
+  --field-caution:var(--yellow-500);
+  --field-plate:#FFFFFF;              /* a track or plate drawn inside a field */
+  --field-rule:rgba(15,35,72,.30);    /* a hairline drawn inside a field       */
+}
+
+/* ───────── 7. TYPE ─────────
+   Words in Archivo, every figure and every label in Azeret Mono. The hierarchy
+   is Daylight's and it drops hard — 118 → 38 → 15 — with 26 for a board of
+   figures and nothing else in between, because a middle step is what blurs a
+   ranking. One mega figure per screen answers the one question that screen
+   exists to answer; everything under it is tracked mono caps doing the
+   labelling. Colour does no hierarchy work at all. */
+
+/* words */
+.t-h1{font:800 32px/1 var(--f-d);letter-spacing:-.035em;color:var(--ink)}
+.t-h2{font:700 22px/1.1 var(--f-d);letter-spacing:-.025em;color:var(--ink)}
+.t-h3{font:700 17px/1.25 var(--f-d);letter-spacing:-.015em;color:var(--ink)}
+.t-name{font:700 19px/1.15 var(--f-d);letter-spacing:-.02em;color:var(--ink)}
+.t-body{font:400 15px/1.5 var(--f-d);color:var(--ink-2)}
+.t-note{font:400 13px/1.5 var(--f-d);color:var(--ink-3)}
+
+/* figures — tabular by construction, and enforced anyway, because a kWh value
+   that shifts width as it ticks is a defect */
+.f-mega,.f-lead,.f-board,.f-row,.f-sm{
+  font-family:var(--f-m);font-variant-numeric:tabular-nums;
+  font-feature-settings:"tnum" 1;color:var(--ink);white-space:nowrap}
+.f-mega{font-weight:700;font-size:118px;line-height:.8;letter-spacing:-.05em}
+.f-lead{font-weight:700;font-size:38px;line-height:1;letter-spacing:-.03em}
+.f-board{font-weight:700;font-size:26px;line-height:1;letter-spacing:-.03em}
+.f-row{font-weight:500;font-size:15px;line-height:1.1;letter-spacing:-.005em}
+.f-sm{font-weight:400;font-size:12.5px;line-height:1.3;letter-spacing:.02em;color:var(--ink-3)}
+/* the unit rides with the figure, at the rank below it, never as a separate
+   element a layout can orphan */
+.f-mega .u{font:700 28px/1 var(--f-m);letter-spacing:-.01em}
+.f-lead .u{font:600 16px/1 var(--f-m);letter-spacing:0}
+.f-board .u{font:600 13px/1 var(--f-m);letter-spacing:0}
+.f-row .u{font:500 11px/1 var(--f-m);letter-spacing:.08em;color:var(--ink-3);margin-left:3px}
+
+/* labels — tracked mono caps, 9.5 to 13px. This is the whole labelling system,
+   and it is what makes the screens line up like a board. */
+.lab{font:600 10.5px/1 var(--f-m);letter-spacing:.17em;text-transform:uppercase;color:var(--ink-3)}
+.lab-i{font:600 10.5px/1 var(--f-m);letter-spacing:.17em;text-transform:uppercase;color:var(--ink)}
+.lab-sm{font:600 9.5px/1.3 var(--f-m);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
+.lab-lg{font:600 13px/1 var(--f-m);letter-spacing:.2em;text-transform:uppercase;color:var(--ink)}
+
+/* role tints. These are the ONLY ways a figure is coloured, and §10 of the
+   component sheet guards them. */
+.is-money{color:var(--money)}
+.is-ready{color:var(--ready)}
+.is-stop{color:var(--stop-fig)}
+.is-caution{color:var(--caution-fig)}
+.is-off{color:var(--off)}
+.is-mute{color:var(--ink-3)}
+
+.num{font-variant-numeric:tabular-nums!important;font-feature-settings:"tnum" 1}
+
+/* ───────── 8. ALIASES ─────────
+   Two sets, and both are deliberate rather than legacy sludge.
+   · The workspace chrome around the device (c-shell) is not part of the product
+     and reads a handful of generic names; they are mapped here so there is
+     still exactly one place a colour is defined.
+   · The screen files were written against the first cut of these names. The
+     roles did not change, only what they are called, so the old name is kept
+     pointing at the new one rather than leaving twenty-one screens to be
+     re-typed. New work uses the names above. */
+:root,:root[data-app="light"],:root[data-app="dark"],.t-paper,.t-panel{
+  --bg:var(--paper); --stroke:var(--rule);
+  --navy-300:var(--ink-300); --navy-500:var(--ink-600); --navy-600:var(--ink-700);
+  --navy-700:var(--ink-700); --navy-800:var(--ink-800); --navy-950:var(--night-0);
+  --lime-50:var(--grass-50); --lime-300:var(--grass-300); --lime-700:var(--grass-700);
+  --panel-0:var(--night-0);
+  --ground:var(--paper); --ground-2:var(--paper-lo); --tick:var(--rule-2);
+  --field-ink:var(--on-field);
+  --field-act:var(--field-sun); --field-act-press:var(--field-sun-press);
+  --field-live:var(--field-grass); --field-live-press:var(--field-grass-press);
+  --live:var(--ready); --stop-ink:var(--on-stop);
+  --stock-400:var(--ink-400); --stock-500:var(--ink-500);
+}
+.is-live{color:var(--ready)}
+</style>

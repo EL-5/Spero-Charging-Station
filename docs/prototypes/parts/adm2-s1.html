@@ -1,0 +1,1493 @@
+<style>
+/* ═══════════════════════════════════════════════════════════════════════════
+   SPERO CONTROL v2 · SCREENS 1 — Today · Chargers · Add a charger
+
+   Composition only. Every colour, rule, figure face, control and block in
+   these screens comes from c-a (tokens), c-b (components) or adm2-chrome
+   (.card .needs .tbl .wiz2 .secret .refuse .drawer .confirm .review). What is
+   below is the handful of layouts the chrome does not own: a two-up inside a
+   block, the photograph plates, the sticker at print size, and the field's
+   internal arrangement.
+
+   WHERE THE ONE ORANGE FILL IS, PER SCREEN
+     Today      the live reading — 194.0 kW drawing now. §3's signature field.
+     Chargers   none on the page; the drawer carries it when the bay it opened
+                is actually drawing. A bay reading 0.0 kW gets no field: an
+                orange field means energy is moving.
+     Add        step 4 only, and only while the test charge is running.
+   Each of those roots carries .has-act, so money demotes to ink beside it.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* the destination's name, above the step's own title, so a technician three
+   steps in still knows which job he is inside */
+.s1-kick{display:block;margin-bottom:var(--s-3)}
+
+/* two and three up inside one block, stacking on a phone */
+.s1-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-5) var(--s-6)}
+.s1-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-5) var(--s-6)}
+.s1-stack{display:flex;flex-direction:column;gap:var(--s-5)}
+.s1-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2)}
+.s1-row .btn{width:auto}
+
+/* the field's inside: the figure, then the graduated scale beside it, then the
+   rule and the dense line of everything else */
+.s1-fhd{display:flex;align-items:center;gap:var(--s-3)}
+.s1-fhd .asat{margin-left:auto}
+.s1-fld{display:flex;align-items:flex-end;gap:var(--s-6);margin-top:var(--s-3)}
+.s1-fld > .fg{flex:none}
+.s1-fld > .fs{flex:1;min-width:200px}
+
+/* a value that is generated and cannot be typed into — the bay ID, the endpoint */
+.s1-ro{display:flex;align-items:center;gap:var(--s-3);min-height:52px;padding:0 var(--s-4);
+  background:var(--paper-lo);border-bottom:2px dotted var(--rule-2);
+  font:500 15px/1.3 var(--f-m);letter-spacing:.02em;color:var(--ink);
+  font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.s1-ro .btn{margin-left:auto;flex:none}
+
+/* the two photographs. Dashed, because nothing is there yet. */
+.s1-ph{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s-3);
+  padding:var(--s-5);border:1.5px dashed var(--rule-2);min-height:148px}
+.s1-ph > b{font:700 14px/1.3 var(--f-d);letter-spacing:-.01em;color:var(--ink)}
+.s1-ph > span{font:400 12.5px/1.45 var(--f-d);color:var(--ink-3)}
+.s1-ph .btn{margin-top:auto}
+
+/* the sticker, drawn at the proportion it is printed at — 120 × 160 mm */
+.s1-stk{width:216px;padding:var(--s-4) var(--s-4) var(--s-5);background:var(--paper-hi);
+  border:1px solid var(--rule-2);display:flex;flex-direction:column;align-items:center;
+  gap:var(--s-3);text-align:center}
+.s1-stk img{width:34px;height:34px;object-fit:contain;display:block}
+.s1-stk .bn{font:800 42px/1 var(--f-d);letter-spacing:-.04em;color:var(--ink)}
+.s1-stk .qr{display:block;color:var(--ink)}
+.s1-stk .bid{font:600 13px/1 var(--f-m);letter-spacing:.16em;color:var(--ink)}
+.s1-stk .sc{font:700 13px/1.25 var(--f-d);color:var(--ink)}
+.s1-stk .sp{font:500 9px/1.5 var(--f-m);letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ink-3)}
+/* on night stock the lockup is dropped everywhere else in this system, and the
+   sticker is a printed object: it keeps its paper ground in both themes so what
+   is on screen is what comes out of the printer */
+:root[data-app="dark"] .s1-stk{background:var(--stock-0)}
+:root[data-app="dark"] .s1-stk .bn,:root[data-app="dark"] .s1-stk .bid,
+:root[data-app="dark"] .s1-stk .sc,:root[data-app="dark"] .s1-stk .qr{color:var(--ink-800)}
+:root[data-app="dark"] .s1-stk .sp{color:var(--ink-500)}
+:root[data-app="dark"] .s1-stk{border-color:var(--ink-400)}
+
+/* the sticker is 216 px wide and must not be stretched to half the page by a
+   two-up grid — it is a printed object at a fixed size */
+.s1-stkrow{display:grid;grid-template-columns:232px minmax(0,1fr);gap:var(--s-5) var(--s-8);
+  align-items:start}
+@media (max-width:900px){.s1-stkrow{grid-template-columns:minmax(0,1fr)}}
+
+/* MEASURED AND CHANGED. c-b draws the numeral of a step not yet reached at
+   --ink-dis inside a hairline box: 4.28:1 on paper and 3.67:1 at night, at
+   10 px. That is the same 1.4.3 failure the old eight-step stepper had, which
+   .wiz2 fixed and .steps did not. The box goes to the drawn rule, which is a
+   graphic and clears 3:1 in both themes; the numeral goes to label ink —
+   5.52:1 and 9.02:1 — because the number of a step still to come is a fact a
+   technician has to be able to read. The dashed edge still says "not yet". */
+#view .steps .sl.wait > i,.drawer .steps .sl.wait > i,.confirm .steps .sl.wait > i{
+  color:var(--ink-3);border-color:var(--rule-2);border-style:dashed}
+
+/* the key-value table has no open-row rule to leave room for, so it does not
+   take .tbl's 12 px pull into the page gutter — which, inside a scrolling
+   wrapper on a phone, parks its first column off the left edge */
+.tbl.kv{width:100%;margin-left:0}
+
+/* a bay name and its ID are one identifier and are read back down a phone, so
+   they do not break over three lines when the drawer squeezes the table */
+#view .tbl thead th:first-child,#view .tbl tbody td:first-child{white-space:nowrap}
+/* …and the column the operator least needs while a record is open gives way,
+   rather than the table silently running off the end of its own box */
+#shell.dopen #view .c-today,#shell.dopen #view .tbl tfoot{display:none}
+
+/* the drawer's own small board and its facts */
+.s1-dgap{height:var(--s-5)}
+.s1-cmd{display:flex;align-items:flex-start;gap:var(--s-4);padding:var(--s-4) 0;
+  border-bottom:1px solid var(--rule)}
+.s1-cmd:last-child{border-bottom:0}
+.s1-cmd > .w{flex:1;min-width:0}
+.s1-cmd > .w > b{display:block;font:700 14px/1.3 var(--f-d);letter-spacing:-.01em;color:var(--ink)}
+.s1-cmd > .w > span{display:block;margin-top:var(--s-1);font:400 12.5px/1.45 var(--f-d);
+  color:var(--ink-2)}
+.s1-cmd > .btn{flex:none}
+
+@media (max-width:900px){
+  .s1-two,.s1-three{grid-template-columns:minmax(0,1fr)}
+  .s1-fld{flex-direction:column;align-items:stretch;gap:var(--s-4)}
+  .s1-fld > .fs{min-width:0}
+  .s1-stk{width:100%;max-width:216px}
+  .s1-cmd{flex-direction:column;align-items:stretch}
+  .s1-cmd > .btn{width:100%}
+}
+</style>
+
+<script>
+/* ═══════════════ Today · Chargers · Add a charger ═══════════════
+   Three screens on window.A. Permissions are never decided here: the file asks
+   can('release' | 'command' | 'wizard'), seesTech(), seesPII(), who(driverId)
+   and whoCan(), all of which adm2-app.html owns.
+
+   Every figure derives from c-data.html or c-adm.html. Where the model cannot
+   supply one it is absent rather than approximated — which is why the install
+   record carries no "identified at" time and the handshake carries no TLS
+   version: the model does not hold either.
+   ═══════════════════════════════════════════════════════════════════════════ */
+(function () {
+"use strict";
+window.A = window.A || {};
+
+/* ───────── small helpers ───────── */
+const E = s => String(s == null ? '' : s)
+  .replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const isClock = s => /^\d{1,2}:\d{2}$/.test(String(s));
+/* a fault stamped "13 Sep" is at least a day old; the console says "1 day"
+   rather than inventing an hour it does not hold */
+const agoMins = s => isClock(s) ? span(s, NOW) : 1440;
+const ago = m => m >= 1440 ? (Math.floor(m / 1440) + ' day' + (m >= 2880 ? 's' : ''))
+  : m >= 60 ? (Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : ''))
+  : (m + ' min');
+const n1 = v => (Math.round(v * 10) / 10).toFixed(1);
+const fig = (v, u) => E(v) + (u ? '<span class="u">' + E(u) + '</span>' : '');
+const cell = (v, u, k, cls) => '<div class="cell ' + (cls || '') + '"><span class="v">' +
+  fig(v, u) + '</span><span class="k">' + E(k) + '</span></div>';
+
+/* ───────── the model, read once per render ───────── */
+const siteOf = id => STATIONS.find(s => s.id === id);
+const unitNew = () => UNITS.find(u => u.state === 'commissioning');
+/* the old path counted eight steps; the wizard counts five. One mapping, here,
+   so the queue row and the stepper can never disagree about where a unit is. */
+const wizStepOf = u => u.step <= 2 ? 1 : u.step <= 5 ? 2 : u.step === 6 ? 3 : 4;
+const STEPS = ['The charger', 'Connect it', 'Price and hours', 'Sticker and test',
+  'Open it to drivers'];
+
+/* who I am allowed to see. A site host holds one site; everyone else holds all. */
+const myScope = () => { const s = ME().sites; return s === 'all' ? null : s; };
+const inScope = sid => { const s = myScope(); return !s || s.indexOf(sid) >= 0; };
+const sites = () => STATIONS.filter(s => inScope(s.id));
+
+const faultsAt = (sid, bay) => openFaults()
+  .filter(f => f.s === sid && f.bays.indexOf(bay) >= 0);
+
+/* a bay's state is derived from the transactions that are open and the faults
+   that are open — never from a stored availability flag */
+function bayState(s, bay) {
+  const t = liveAt(s.id, bay), f = faultsAt(s.id, bay)[0];
+  if (s.st === 'idle') {
+    const site = openFaults().find(x => x.s === s.id && x.sev === 'critical');
+    return {k: 'off', w: 'Not answering', tone: 'bad',
+            since: site ? site.since : null};
+  }
+  if (t && t.st === 'stuck') return {k: 'stuck', w: 'No reading', tone: 'warn', t: t};
+  if (t) return {k: 'live', w: 'Charging', tone: '', t: t};
+  if (f) return {k: 'fault', w: f.what, tone: f.sev === 'critical' ? 'bad' : 'warn', f: f};
+  return {k: 'free', w: 'Free', tone: 'ok'};
+}
+const bayToday = (sid, bay) => +DONE_TODAY
+  .filter(x => x.s === sid && x.bay === bay).reduce((a, x) => a + x.kwh, 0).toFixed(1);
+
+/* ───────── prototype state: filters, the open record, review ─────────
+   None of this is product state. S.rev is only ever read when window.REVIEW. */
+const S = {
+  f: 'all', open: null, dtab: 'now',
+  rev: {today: 'default', chargers: 'default', s1: 'default', s2: 'passed',
+        s4: 'running', s5: 'ready'}
+};
+const rv = k => window.REVIEW ? S.rev[k] : ({today: 'default', chargers: 'default',
+  s1: 'default', s2: 'passed', s4: 'running', s5: 'ready'})[k];
+
+function review(key, opts) {
+  if (!window.REVIEW) return '';
+  return '<div class="review" role="group" aria-label="Review · states">' +
+    '<span class="rl">Review · states</span>' +
+    opts.map(o => '<button type="button" data-rev="' + key + ':' + o[0] + '"' +
+      (S.rev[key] === o[0] ? ' class="on"' : '') + '>' + E(o[1]) + '</button>').join('') +
+    '</div>';
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   1 · TODAY — what needs me right now
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Rows are generated, never curated: open faults worst and oldest first, a live
+   charge with no reading for more than fifteen minutes, a unit half-built for
+   more than a day, and a refund nobody has decided. A fault that already names
+   a transaction is ONE row, not two — the stuck charge and the fault on that
+   bay are the same event, and counting it twice is the defect this rebuild
+   exists to remove. */
+function needsRows() {
+  const out = [];
+  const fs = openFaults().filter(f => inScope(f.s)).slice().sort((a, b) =>
+    (a.sev === 'critical' ? 0 : a.sev === 'major' ? 1 : 2) -
+    (b.sev === 'critical' ? 0 : b.sev === 'major' ? 1 : 2) ||
+    agoMins(b.since) - agoMins(a.since));
+
+  fs.forEach(f => {
+    const s = siteOf(f.s), m = agoMins(f.since);
+    const taken = f.ack ? 'taken by ' + f.ack.by : 'nobody has taken it';
+    const t = f.tx && LIVE.find(x => x.tx === f.tx);
+    if (t) {                                   /* the fault IS the stuck charge */
+      out.push({kind: 'charge', tone: 'warn', m: staleFor(t),
+        w: 'No reading for ' + staleFor(t) + ' min — the charge may have stopped',
+        s: 'Bay ' + t.bay + ' · ' + s.n + ' · ' + who(t.d),
+        /* a site host has no Charging now, so the row opens the bay instead —
+           a button that goes nowhere is worse than one that goes near */
+        act: ME().role === 'host' ? 'Open the bay' : 'Open the charge',
+        go: ME().role === 'host' ? 'chargers' : 'charging'});
+      return;
+    }
+    if (f.bays.length === s.tot) {
+      out.push({kind: 'fault', tone: f.sev === 'critical' ? 'bad' : 'warn', m: m,
+        w: s.n + ' has not answered since ' + f.since,
+        s: f.bays.length + ' bays · ' + taken,
+        act: f.ack ? 'Mark it fixed' : "I'll handle this", x: 'take:' + f.id});
+      return;
+    }
+    out.push({kind: 'fault', tone: f.sev === 'critical' ? 'bad' : 'warn', m: m,
+      w: s.n + ' bay ' + f.bays[0] + ' — ' +
+         f.what.charAt(0).toLowerCase() + f.what.slice(1),
+      s: (isClock(f.since) ? 'since ' + f.since : 'since ' + f.since) + ' · ' + taken,
+      act: f.ack ? 'Mark it fixed' : "I'll handle this", x: 'take:' + f.id});
+  });
+
+  const u = unitNew();
+  if (u && inScope(u.s)) {
+    out.push({kind: 'install', tone: '', m: 1440,
+      w: 'Bay ' + u.bays[0] + ' at ' + siteOf(u.s).n +
+         ' has been waiting to be opened since ' + u.started,
+      s: 'Step ' + wizStepOf(u) + ' of 5 · ' + STEPS[wizStepOf(u) - 1] + ' · ' + u.by,
+      /* the owner and the site host cannot open the wizard, so they are not
+         offered a button that would do nothing */
+      act: can('wizard') > 0 ? 'Carry on' : 'See the charger',
+      x: can('wizard') > 0 ? 'goto:add:' + wizStepOf(u) : null,
+      go: can('wizard') > 0 ? null : 'chargers:install'});
+  }
+
+  DISPUTES.filter(d => inScope(d.s)).forEach(d => {
+    out.push({kind: 'money', tone: 'warn', m: d.age * 60,
+      w: 'A refund claim of GHS ' + ghsN(d.amt) + ' has not been decided',
+      s: siteOf(d.s).n + ' · bay ' + d.bay + ' · ' + who(d.d),
+      act: 'See the claim', go: 'money:refunds'});
+  });
+
+  /* §7's row: a technician sees hardware, an operator faults and stuck charges,
+     finance money, operations and the owner everything. */
+  const kinds = {technician: ['fault', 'install'], operator: ['fault', 'charge'],
+    finance: ['money'], host: ['fault', 'charge', 'install', 'money'],
+    operations: ['fault', 'charge', 'install', 'money'],
+    owner: ['fault', 'charge', 'install', 'money']}[ME().role] || [];
+  return out.filter(r => kinds.indexOf(r.kind) >= 0);
+}
+
+A.today = function () {
+  const st = rv('today');
+  const rows = st === 'none' ? [] : needsRows();
+  const shown = rows.slice(0, 6);
+  const sc = sites();
+  const live = LIVE.filter(t => inScope(t.s));
+  const done = DONE_TODAY.filter(x => inScope(x.s));
+  const kw = +live.reduce((a, t) => a + t.kw, 0).toFixed(1);
+  /* the estate's ceiling is the sum of what every bay is rated at, not the sum
+     of the sites' headline figures — that one is a per-bay maximum, and adding
+     four of them up would put the needle past the end of its own scale */
+  const ceiling = sc.reduce((a, s) => a + baysFor(s).reduce((b, x) => b + x.kw, 0), 0);
+  const up = sc.filter(s => s.st !== 'idle').length;
+  const delivered = +(done.reduce((a, x) => a + x.kwh, 0) +
+    live.reduce((a, t) => a + t.kwh, 0)).toFixed(1);
+  const billed = +done.reduce((a, x) => a + sAmt(x), 0).toFixed(2);
+  const allBays = sc.reduce((a, s) => a + s.tot, 0);
+
+  const field = '<div class="field bleed" aria-live="polite">' +
+    '<div class="s1-fhd"><span class="lv"></span>' +
+    '<span class="lab-i">Drawing now</span>' +
+    '<span class="asat">' + E(NOW) + ' ' + E(TZ) + '</span></div>' +
+    '<div class="s1-fld"><span class="fg f-lead">' + fig(n1(kw), 'kW') + '</span>' +
+    '<span class="fs">' + scaleH(
+      Math.max(0, Math.min(100, Math.round(kw / ceiling * 100))), null,
+      {cls: 'on-field', head: n1(kw) + ' of ' + ceiling + ' kW', unit: ''}) + '</span></div>' +
+    '<div class="frule"></div>' +
+    '<div class="statline"><span>' + live.length + '<i>charges running</i></span>' +
+    '<span>' + up + ' of ' + sc.length + '<i>sites answering</i></span>' +
+    '<span>' + allBays + '<i>bays</i></span></div></div>';
+
+  const skel = '<li><span class="w"><b><span class="skel" style="display:block;' +
+    'height:15px;width:62%"></span></b><span><span class="skel" style="display:block;' +
+    'height:11px;width:34%;margin-top:6px"></span></span></span></li>';
+
+  const list = st === 'loading'
+    ? '<ul class="needs">' + skel + skel + skel + '</ul>'
+    : shown.length
+      ? '<ul class="needs">' + shown.map(r =>
+          '<li class="' + r.tone + '"><span class="w"><b>' + E(r.w) + '</b>' +
+          '<span>' + E(r.s) + '</span></span>' +
+          '<time>' + E(ago(r.m)) + '</time>' +
+          '<button type="button" class="btn btn-line btn-sm"' +
+          (r.go ? ' data-go="' + r.go + '"' : ' data-x="' + r.x + '"') + '>' +
+          E(r.act) + '</button></li>').join('') + '</ul>'
+      : '<div class="needs-none"><b>Nothing needs you</b>' +
+        '<p>' + allBays + ' of ' + allBays + ' chargers are answering and ' +
+        live.length + ' charges are running normally.</p>' +
+        '<span class="asat">Last checked ' + E(NOW) + ' ' + E(TZ) + '</span></div>';
+
+  /* the way out, and it goes where this person can actually go */
+  const outTo = ME().role === 'finance' ? ['money:refunds', 'Open Money']
+    : ME().role === 'host' ? ['chargers', 'Open Chargers'] : ['problems', 'Open Problems'];
+  const more = rows.length > 6
+    ? '<button type="button" class="btn btn-quiet btn-sm" data-go="' + outTo[0] + '">See all ' +
+      rows.length + ' in Problems</button>'
+    : '<button type="button" class="btn btn-quiet btn-sm" data-go="' + outTo[0] + '">' +
+      E(outTo[1]) + '</button>';
+
+  return '<div class="scr has-act">' +
+    review('today', [['default', 'Default'], ['none', 'Nothing needs you'],
+      ['loading', 'Loading']]) +
+    '<div class="sect"><div class="h"><h1>Today</h1>' +
+    '<span class="sub">' + E(TODAY) + ' · ' + E(NOW) + ' ' + E(TZ) + '</span></div></div>' +
+
+    field +
+
+    '<section class="card lead"><div class="ch"><h2>Needs you</h2>' +
+    '<div class="a">' + more + '</div></div><div class="cb">' + list + '</div></section>' +
+
+    '<section class="card"><div class="ch"><h2>Today so far' +
+    '<span>' + E(TODAY) + ' · up to ' + E(NOW) + '</span></h2></div><div class="cb">' +
+    '<div class="board flush top">' +
+    cell(n1(delivered), 'kWh', 'Delivered') +
+    cell(ghsN(billed), 'GHS', 'Billed') +
+    cell(done.length, '', 'Charges finished') +
+    '</div></div></section>' +
+
+    (can('wizard') > 0 ? '<section class="card"><div class="cb">' +
+      '<div class="s1-row"><button type="button" class="btn btn-ink btn-sm" data-go="add">' +
+      'Add a charger</button>' +
+      '<span class="hint">From the crate to a driver charging on it, in five steps.</span>' +
+      '</div></div></section>' : '') +
+    '</div>';
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   2 · CHARGERS — the estate, and what is being installed
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+const FILTERS = [['all', 'All'], ['live', 'Charging now'], ['free', 'Free'],
+  ['bad', 'Not answering']];
+
+/* Bays stay grouped under their site, because that is how a forecourt is
+   walked; the SITES are ordered worst first, so a site that has stopped
+   answering is the first thing read and does not hide at the foot of a
+   twenty-three row table. */
+const siteRank = s => s.st === 'idle' ? 0
+  : openFaults().some(f => f.s === s.id && f.sev === 'critical') ? 1
+  : openFaults().some(f => f.s === s.id && f.sev === 'major') ? 2
+  : openFaults().some(f => f.s === s.id) ? 3 : 4;
+
+function estateRows() {
+  const out = [];
+  sites().slice().sort((a, b) => siteRank(a) - siteRank(b))
+    .forEach(s => baysFor(s).forEach(b => {
+      out.push({s: s, b: b, st: bayState(s, b.bay)});
+    }));
+  return out;
+}
+
+A.chargers = function (tab) {
+  tab = tab || 'estate';
+  const st = rv('chargers');
+  const sc = sites();
+  return tab === 'install' ? installTab(st, sc) : estateTab(st, sc);
+};
+
+function tabsBar(on) {
+  return '<nav class="tabs" aria-label="Views">' +
+    '<button type="button" data-tab="estate"' + (on === 'estate' ? ' class="on"' : '') +
+    '>Working</button>' +
+    '<button type="button" data-tab="install"' + (on === 'install' ? ' class="on"' : '') +
+    '>Being installed</button></nav>';
+}
+
+function chargersHead(sub) {
+  return '<div class="sect"><div class="h"><h1>Chargers</h1>' +
+    '<span class="sub">' + sub + '</span></div>' +
+    (can('wizard') > 0 ? '<div class="r"><button type="button" class="btn btn-ink btn-sm" ' +
+      'data-go="add">Add a charger</button></div>' : '') + '</div>';
+}
+
+function estateTab(st, sc) {
+  const all = estateRows();
+  const rows = all.filter(r => S.f === 'all' ? true
+    : S.f === 'live' ? r.st.k === 'live' || r.st.k === 'stuck'
+    : S.f === 'free' ? r.st.k === 'free' : r.st.k === 'off' || r.st.k === 'fault');
+
+  const free = sc.reduce((a, s) => a + freeBays(s), 0);
+  const live = LIVE.filter(t => inScope(t.s)).length;
+  const off = sc.reduce((a, s) => a + offBays(s), 0);
+  const kw = +LIVE.filter(t => inScope(t.s)).reduce((a, t) => a + t.kw, 0).toFixed(1);
+  const kwhToday = +(DONE_TODAY.filter(x => inScope(x.s)).reduce((a, x) => a + x.kwh, 0) +
+    LIVE.filter(t => inScope(t.s)).reduce((a, t) => a + t.kwh, 0)).toFixed(1);
+
+  const body = st === 'loading'
+    ? [0, 1, 2, 3, 4, 5].map(() => '<tr><td><span class="skel" style="display:block;' +
+        'height:14px;width:64px"></span></td><td><span class="skel" style="display:block;' +
+        'height:14px;width:120px"></span></td><td><span class="skel" style="display:block;' +
+        'height:14px;width:96px"></span></td><td><span class="skel" style="display:block;' +
+        'height:14px;width:110px"></span></td><td class="n"><span class="skel" ' +
+        'style="display:block;height:14px;width:56px"></span></td><td class="n">' +
+        '<span class="skel" style="display:block;height:14px;width:56px"></span></td>' +
+        '<td class="act"></td></tr>').join('')
+    : rows.length ? rows.map(r => {
+        const t = r.st.t, stale = r.st.k === 'off';
+        const kwCell = stale ? '<span class="hollow">—</span><span class="u">kW</span>' +
+            '<span class="asat">as at ' + E(r.st.since || '—') + '</span>'
+          : t ? fig(n1(t.kw), 'kW') : fig('0.0', 'kW');
+        const today = bayToday(r.s.id, r.b.bay) + (t ? t.kwh : 0);
+        const q = (r.b.bay + ' ' + r.s.n + ' ' + r.b.id + ' ' + r.st.w +
+          (t ? ' ' + who(t.d) : '')).toLowerCase();
+        return '<tr class="tap' + (stale ? ' stale' : '') +
+          (S.open === r.s.id + ':' + r.b.bay ? ' on' : '') + '" data-q="' + E(q) +
+          '" data-open="' + r.s.id + ':' + r.b.bay + '">' +
+          '<td>Bay ' + r.b.bay + '<span class="sub">' + E(r.b.id) + '</span></td>' +
+          '<td>' + E(r.s.n) + '</td>' +
+          '<td><span class="st ' + r.st.tone + '">' + E(r.st.w) + '</span>' +
+          (stale && r.st.since ? '<span class="sub">since ' + E(r.st.since) + '</span>' : '') +
+          '</td>' +
+          '<td>' + (t ? E(who(t.d)) + '<span class="sub">since ' + E(t.start) + '</span>'
+            : '<span class="t-note">—</span>') + '</td>' +
+          '<td class="n">' + kwCell + '</td>' +
+          '<td class="n c-today">' + (today ? fig(n1(today), 'kWh') :
+            '<span class="hollow">—</span>') + '</td>' +
+          '<td class="act"><button type="button" class="rbtn" data-open="' + r.s.id + ':' +
+          r.b.bay + '" aria-label="Open bay ' + r.b.bay + ' at ' + E(r.s.n) + '">' +
+          I.chevR({s: 18}) + '</button></td></tr>';
+      }).join('')
+    : '<tr class="tempty"><td colspan="7"><div class="empty">' +
+      '<h4>No rows match those filters</h4><p>Try clearing the site or the state.</p>' +
+      '<button type="button" class="btn btn-line btn-sm" data-f="all">Clear the filters' +
+      '</button></div></td></tr>';
+
+  const chips = FILTERS.map(f => '<button type="button" class="chip' +
+    (S.f === f[0] ? ' on' : '') + '" data-f="' + f[0] + '">' + E(f[1]) + '</button>').join('');
+
+  return '<div class="scr">' +
+    review('chargers', [['default', 'Default'], ['loading', 'Loading'],
+      ['empty', 'Nothing being installed']]) +
+    chargersHead(sc.length + ' site' + (sc.length === 1 ? '' : 's') + ' · ' +
+      sc.reduce((a, s) => a + s.tot, 0) + ' bays') +
+    tabsBar('estate') +
+
+    '<section class="card lead plain"><div class="cb"><div class="board flush top">' +
+    cell(free, '', 'Bays free') +
+    cell(live, '', 'Charging now') +
+    cell(off, '', 'Not answering') +
+    cell(n1(kw), 'kW', 'Drawing now') +
+    '</div></div></section>' +
+
+    '<section class="card"><div class="ch"><h2>Every bay</h2></div><div class="cb">' +
+    '<div class="filterbar"><div class="chipset">' + chips + '</div>' +
+    '<span class="srch">' + I.search({s: 18}) +
+    '<input type="search" id="bayq" placeholder="Bay or site" aria-label="Find a bay">' +
+    '</span><span class="spacer"></span>' +
+    (S.f === 'all' ? '' : '<span class="count"><b>' + rows.length + '</b> of ' +
+      all.length + ' bays</span>') + '</div>' +
+    '<div class="tblw"><table class="tbl"><thead><tr>' +
+    '<th scope="col">Bay</th><th scope="col">Site</th><th scope="col">State</th>' +
+    '<th scope="col">Who is on it</th><th scope="col" class="n">Drawing</th>' +
+    '<th scope="col" class="n c-today">Today</th>' +
+    '<th scope="col" class="act"><span class="lab-sm">&nbsp;</span></th>' +
+    '</tr></thead><tbody>' + body + '</tbody>' +
+    (st === 'loading' || !rows.length ? '' :
+      '<tfoot><tr><td colspan="5">Delivered today, every bay</td>' +
+      '<td class="n c-today">' + fig(n1(kwhToday), 'kWh') + '</td><td></td></tr></tfoot>') +
+    '</table></div></div></section>' +
+    '</div>';
+}
+
+function installTab(st, sc) {
+  const u = unitNew();
+  const show = st === 'empty' ? [] : (u && inScope(u.s) ? [u] : []);
+
+  const body = show.length ? show.map(x => {
+    const s = siteOf(x.s), k = wizStepOf(x);
+    const called = (String(x.lastEvent).match(/\d{1,2}:\d{2}/) || [''])[0];
+    return '<tr class="tap" data-open="unit:' + x.id + '">' +
+      '<td>Bay ' + x.bays[0] + (seesTech() ? '<span class="sub">' + E(x.id) + '</span>' : '') +
+      '</td>' +
+      '<td>' + E(s.n) + '</td>' +
+      '<td class="c-today">' + E(x.vendor + ' ' + x.model) + '</td>' +
+      '<td><span class="st warn">Step ' + k + ' of 5 · ' + E(STEPS[k - 1]) + '</span></td>' +
+      '<td class="m">' + E(x.started) + '<span class="sub">' + E(x.by) + '</span></td>' +
+      '<td class="m c-today">' + (called ? 'Charger called in at ' + E(called) : '—') + '</td>' +
+      '<td class="act"><button type="button" class="rbtn" data-open="unit:' + x.id +
+      '" aria-label="Open the install record for bay ' + x.bays[0] + '">' +
+      I.chevR({s: 18}) + '</button></td></tr>';
+  }).join('') : '';
+
+  const empty = '<div class="empty"><h4>No charger is being installed</h4>' +
+    '<p>When a unit arrives on site, start here.</p>' +
+    (can('wizard') > 0
+      ? '<button type="button" class="btn btn-ink btn-sm" data-go="add">Add a charger</button>'
+      : '<button type="button" class="btn btn-line btn-sm" data-tab="estate">' +
+        'See the working chargers</button>') + '</div>';
+
+  return '<div class="scr">' +
+    review('chargers', [['default', 'Default'], ['loading', 'Loading'],
+      ['empty', 'Nothing being installed']]) +
+    chargersHead(show.length
+      ? show.length + ' charger being installed'
+      : 'None being installed') +
+    tabsBar('install') +
+    '<section class="card lead plain"><div class="cb">' +
+    (show.length
+      ? '<div class="tblw"><table class="tbl nofilter"><thead><tr>' +
+        '<th scope="col">Bay</th><th scope="col">Site</th><th scope="col" class="c-today">Model</th>' +
+        '<th scope="col">Step</th><th scope="col">Started</th>' +
+        '<th scope="col" class="c-today">Last event</th><th scope="col" class="act"></th></tr></thead>' +
+        '<tbody>' + body + '</tbody></table></div>'
+      : empty) +
+    '</div></section></div>';
+}
+
+/* ───────── the drawer: one bay, opened over the list ─────────
+   Three things live here, and none of them is the list again: what the bay is
+   doing now, the record of how it was installed, and the way to send it a
+   command. */
+function drawerFor(key, tab) {
+  S.open = key; S.dtab = tab || S.dtab || 'now';
+  if (key.indexOf('unit:') === 0) {
+    const u = UNITS.find(x => x.id === key.slice(5));
+    if (!u) return;
+    const s = siteOf(u.s);
+    openDrawer('Bay ' + u.bays[0] + ' — ' + s.n,
+      'Being installed · step ' + wizStepOf(u) + ' of 5');
+    paintDrawer({u: u, s: s, bay: u.bays[0], b: null, install: true});
+    return;
+  }
+  const p = key.split(':'), s = siteOf(p[0]), bay = +p[1];
+  if (!s) return;
+  const b = baysFor(s).find(x => x.bay === bay);
+  const u = UNITS.find(x => x.s === s.id && x.bays.indexOf(bay) >= 0);
+  openDrawer('Bay ' + bay + ' — ' + s.n, b.id + ' · ' + b.c + ' · ' + b.kw + ' kW');
+  paintDrawer({u: u, s: s, bay: bay, b: b, install: false});
+}
+
+function paintDrawer(ctx) {
+  const body = document.getElementById('dbody'), foot = document.getElementById('dfoot');
+  if (!body) return;
+  if (ctx.install && S.dtab === 'now') S.dtab = 'record';
+  body.innerHTML =
+    '<nav class="tabs" aria-label="Record">' +
+    '<button type="button" data-dtab="now"' + (S.dtab === 'now' ? ' class="on"' : '') +
+    '>Right now</button>' +
+    '<button type="button" data-dtab="record"' + (S.dtab === 'record' ? ' class="on"' : '') +
+    '>Install record</button></nav>' +
+    (S.dtab === 'record' ? drawerRecord(ctx) : drawerNow(ctx));
+
+  /* the orange fill, when there is one, is inside this panel — so the guard is
+     armed on the panel, not on the page behind it */
+  body.classList.toggle('has-act', !!body.querySelector('.field:not(.ready):not(.caution)'));
+
+  if (ctx.install) {
+    foot.hidden = !(can('wizard') > 0);
+    /* the drawer is outside #view, where adm2-app's data-go listener is bound, so
+       this goes through this file's own listener — and lands on the step the row
+       and this button both name */
+    foot.innerHTML = can('wizard') > 0
+      ? '<button type="button" class="btn btn-ink btn-sm" data-x="goto:add:' +
+        wizStepOf(ctx.u) + '">Carry on with step ' + wizStepOf(ctx.u) + '</button>' : '';
+  } else if (seesTech()) {
+    foot.hidden = false;
+    foot.innerHTML = '<button type="button" class="btn btn-line btn-sm" ' +
+      'data-x="command:' + ctx.s.id + ':' + ctx.bay + '">Send a command</button>';
+  } else { foot.hidden = true; foot.innerHTML = ''; }
+}
+
+function drawerNow(ctx) {
+  const st = bayState(ctx.s, ctx.bay), t = st.t;
+  let head;
+  if (st.k === 'live') {
+    head = '<div class="field" aria-live="polite">' +
+      '<div class="s1-fhd"><span class="lv"></span><span class="lab-i">Drawing now</span>' +
+      '<span class="asat">as at ' + E(t.last) + '</span></div>' +
+      '<div class="s1-fld"><span class="fg f-lead">' + fig(n1(t.kw), 'kW') + '</span></div>' +
+      '<div class="frule"></div>' +
+      '<div class="statline"><span>' + E(who(t.d)) + '</span>' +
+      '<span>since ' + E(t.start) + '</span>' +
+      '<span>' + t.pct + '<i>% charged</i></span></div></div>';
+  } else if (st.k === 'stuck') {
+    head = '<div class="stale"><span class="lab-sm">Last reading</span>' +
+      '<div class="f-lead" style="margin-top:8px">' + fig(n1(t.kw), 'kW') + '</div>' +
+      '<span class="asat">as at ' + E(t.last) + '</span></div>' +
+      '<div style="height:16px"></div><div class="tip warn"><span class="b">' +
+      I.alert({s: 15}) + '</span><span class="tx"><b>No reading for ' + staleFor(t) +
+      ' min — the charge may have stopped.</b> ' + E(who(t.d)) + ' started at ' +
+      E(t.start) + '. Ring the driver before ending it.</span></div>';
+  } else if (st.k === 'off') {
+    head = '<div class="stale"><span class="lab-sm">Drawing now</span>' +
+      '<div class="f-lead" style="margin-top:8px"><span class="hollow">—</span>' +
+      '<span class="u">kW</span></div>' +
+      '<span class="asat">no answer since ' + E(st.since || '—') + '</span></div>';
+  } else {
+    head = '<div><span class="lab-sm">Drawing now</span>' +
+      '<div class="f-lead" style="margin-top:8px">' + fig('0.0', 'kW') + '</div>' +
+      '<span class="asat">' + E(st.w) + ' · ' + E(ctx.b ? ctx.b.c : '') + '</span></div>';
+  }
+
+  const money = t ? '<div class="group" style="margin-top:20px">' +
+    '<div class="fact"><span class="k">Energy</span><span class="v">' +
+    fig(n1(t.kwh), 'kWh') + '</span></div>' +
+    '<div class="fact"><span class="k">Minutes</span><span class="v">' +
+    fig(liveMins(t), 'min') + '</span></div>' +
+    '<div class="fact total"><span class="k">Running total</span><span class="v">' +
+    fig(ghsN(liveCost(t)), 'GHS') + '</span></div></div>' : '';
+
+  const today = bayToday(ctx.s.id, ctx.bay) + (t ? t.kwh : 0);
+  const board = '<div class="s1-dgap"></div><div class="board flush top">' +
+    cell(n1(today), 'kWh', 'Today at this bay') +
+    cell(DONE_TODAY.filter(x => x.s === ctx.s.id && x.bay === ctx.bay).length +
+      (t ? 1 : 0), '', 'Charges today') +
+    '</div>';
+
+  /* volts, amps and the connection belong to a technician; a site host and
+     finance are not shown them, here or anywhere */
+  const conn = (seesTech() && ctx.u) ? '<div class="s1-dgap"></div>' +
+    '<span class="lab-sm">The connection</span><div class="group" style="margin-top:12px">' +
+    '<div class="fact"><span class="k">Charger</span><span class="v">' +
+      E(ctx.u.id) + '</span></div>' +
+    '<div class="fact"><span class="k">Serial</span><span class="v">' +
+      E(ctx.u.sn) + '</span></div>' +
+    '<div class="fact"><span class="k">Firmware</span><span class="v">' +
+      E(ctx.u.fw) + '</span></div>' +
+    '<div class="fact"><span class="k">OCPP</span><span class="v">' +
+      E(ctx.u.ocpp) + '</span></div>' +
+    '<div class="fact"><span class="k">Called in</span><span class="v">' +
+      E(ctx.u.boot || '—') + '</span></div>' +
+    '<div class="fact"><span class="k">Drops today</span><span class="v">' +
+      E(ctx.u.drops) + '</span></div></div>' : '';
+
+  return head + money + board + conn;
+}
+
+function drawerRecord(ctx) {
+  const u = ctx.u;
+  if (!u) return '<div class="empty"><h4>Bay ' + ctx.bay + ' has no install record</h4>' +
+    '<p>The record starts the day a charger is added through Add a charger.</p></div>';
+  const s = ctx.s, m = modelOf(u), c = CONN(u);
+  const called = (String(u.lastEvent || '').match(/\d{1,2}:\d{2}/) || [u.boot || ''])[0];
+  const k = u.state === 'commissioning' ? wizStepOf(u) : 5;
+  const row = (i, title, when, what) =>
+    '<div class="sl ' + (i < k ? 'done' : i === k ? 'now' : 'wait') + '">' +
+    '<i>' + (i < k ? '✓' : i) + '</i><span><b>' + E(STEPS[i - 1]) + '</b>' +
+    '<small>' + E(what) + (when ? ' · ' + E(when) : '') + '</small></span></div>';
+
+  return '<span class="lab-sm">What has been done, and by whom</span>' +
+    '<div class="steps" style="margin-top:12px">' +
+    /* a unit that was never taken through the wizard holds no start date and no
+       installer, and "undefined · —" is not a fact: the clause is left out */
+    row(1, '', [u.started, u.by].filter(Boolean).join(' · '),
+      u.vendor + ' ' + m.model + (seesTech() ? ' · ' + u.sn : '')) +
+    /* OCPP, firmware and the heartbeat are telemetry: a site host is never shown
+       them, here or anywhere (§7) */
+    row(2, '', called ? 'charger called in at ' + called : '',
+      seesTech() ? 'OCPP ' + u.ocpp + ' · firmware ' + u.fw + ' · heartbeat every ' +
+        c.hbInterval + ' s' : 'The charger is talking to Control') +
+    row(3, '', '', 'GHS ' + ghsN(TARIFF) + ' / kWh · GHS ' + ghsN(FEE) + ' session fee') +
+    row(4, '', '', 'Sticker ' + (ctx.b ? ctx.b.id : '—') + ' · test charge') +
+    row(5, '', u.state === 'commissioning' ? '' : SITE_META[u.s].since,
+      u.state === 'commissioning' ? 'Not opened to drivers yet'
+        : 'Open to drivers at ' + s.n) +
+    '</div>' +
+    (seesTech() ? '<div class="s1-dgap"></div><span class="lab-sm">The password</span>' +
+      '<div class="group" style="margin-top:12px">' +
+      '<div class="fact"><span class="k">Made</span><span class="v">' +
+      E(c.secret.madeAt) + '</span></div>' +
+      '<div class="fact"><span class="k">Made by</span><span class="v">' +
+      E(c.secret.madeBy) + '</span></div>' +
+      '<div class="fact"><span class="k">Ever shown</span><span class="v">' +
+      (c.secret.revealedAt ? E(c.secret.revealedAt) : 'Never') + '</span></div></div>' : '') +
+    '<div class="s1-dgap"></div><p class="hint">This record cannot be edited by anyone.' +
+    '</p>';
+}
+
+/* ───────── send a command ───────── */
+const COMMANDS = [
+  ['Ask the charger what it is doing',
+   'Asks the unit to send its status and meter reading again. Nothing happens on the forecourt.'],
+  ['Unlock the cable',
+   'Releases the cable lock. The driver can pull the cable out. Do it while they are on the phone.'],
+  ['Close the bay',
+   'The bay stops taking new charges and reads Closed in the app. A charge already running finishes.'],
+  ['Stop the charge',
+   'Ends the charge that is running. The driver is billed at the last meter reading and the cable unlocks.'],
+  ['Restart the software',
+   'Restarts the unit\u2019s software. It is off the network for about two minutes.'],
+  ['Switch it off and on',
+   'Power-cycles the unit. Both bays go down for about five minutes.'],
+  ['Update the staff cards on the unit',
+   'Refreshes the staff cards the unit will accept when it has no signal.']
+];
+
+function sendCommand(sid, bay) {
+  const s = siteOf(sid);
+  if (!can('command')) {
+    const p = whoCan('command');
+    return confirmOpen('This one is not yours', 'Send a command to bay ' + bay,
+      '<div class="refuse" role="status">' +
+      '<b>Only Operations can send a charger a command.</b>' +
+      '<p><b>' + E(p.n) + '</b> (' + E(roleWord(p.role)) + ') is signed in. Tell them the bay ' +
+      'and what you need — bay ' + bay + ' at ' + E(s.n) + '.</p>' +
+      '<button type="button" class="btn btn-ink btn-sm" data-confirm-close>Ask Operations' +
+      '</button></div>',
+      '<button type="button" class="btn btn-line btn-sm" data-confirm-close>Close</button>');
+  }
+  const t = liveAt(sid, bay);
+  confirmOpen('Check this first', 'Bay ' + bay + ' — ' + s.n,
+    (t ? '<div class="tip warn"><span class="b">' + I.alert({s: 15}) + '</span>' +
+      '<span class="tx"><b>' + E(who(t.d)) + ' is charging on this bay right now.</b> ' +
+      'Anything that stops the unit ends their charge at ' + n1(t.kwh) + ' kWh.</span></div>' : '') +
+    COMMANDS.map((c, i) => '<div class="s1-cmd"><span class="w"><b>' + E(c[0]) + '</b>' +
+      '<span>' + E(c[1]) + '</span></span>' +
+      '<button type="button" class="btn btn-line btn-sm" data-x="cmdgo:' + i + ':' + bay +
+      '">Send it</button></div>').join(''),
+    '<button type="button" class="btn btn-line btn-sm" data-confirm-close>Not now</button>');
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   3 · ADD A CHARGER — one wizard, five steps
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+A.add = function () {
+  const u = unitNew(), s = siteOf(u.s), m = modelOf(u), c = CONN(u);
+  const bay = u.bays[0];
+  const bayId = 'SPR-' + s.code + '-' + String(bay).padStart(2, '0');
+  const step = Math.min(5, Math.max(1, (typeof V !== 'undefined' && V.step) || 1));
+  const ctx = {u: u, s: s, m: m, c: c, bay: bay, bayId: bayId, step: step};
+
+  const strip = '<ol class="wiz2">' + STEPS.map((name, i) => {
+    const k = i + 1;
+    const cls = k < step ? 'done' : k === step ? 'now' : 'wait';
+    return '<li class="' + cls + '"><button type="button" data-step="' + k + '">' +
+      '<i>' + k + '</i><b>' + E(name) + '</b></button></li>';
+  }).join('') + '</ol>';
+
+  const bodyFn = [stepCharger, stepConnect, stepPrice, stepSticker, stepOpen][step - 1];
+  const b = bodyFn(ctx);
+
+  return '<div class="scr' + (b.act ? ' has-act' : '') + '">' +
+    (b.review || '') +
+    '<div class="sect"><div class="h">' +
+    '<span class="lab-sm s1-kick">Add a charger</span>' +
+    '<h1>' + E(STEPS[step - 1]) + '</h1>' +
+    '<span class="sub">Step ' + step + ' of 5 · Bay ' + bay + ' — ' + E(s.n) + '</span>' +
+    '</div><div class="r">' +
+    '<button type="button" class="btn btn-line btn-sm" data-go="chargers:install">' +
+    'Save and close</button>' +
+    (step < 5 ? '<button type="button" class="btn btn-ink btn-sm" data-step="' + (step + 1) +
+      '">Save and continue</button>' : '') +
+    '</div></div>' +
+    strip + b.html + '</div>';
+};
+
+/* ── step 1 · The charger ── */
+function stepCharger(x) {
+  const st = rv('s1');
+  const dupe = st === 'dupe' ? '<div class="tip bad"><span class="b">' + I.alert({s: 15}) +
+    '</span><span class="tx"><b>Serial ' + E(UNITS[0].sn) + ' is already recorded as bay ' +
+    UNITS[0].bays[0] + ' at ' + E(siteOf(UNITS[0].s).n) + '.</b> A serial belongs to one ' +
+    'charger. Check the plate again.</span></div><div style="height:16px"></div>' : '';
+
+  const models = MODELS.filter(m => m.vendor === x.u.vendor).map(m =>
+    '<option' + (m.model === x.m.model ? ' selected' : '') + '>' + E(m.model) + ' · ' +
+    (m.ac ? 'AC' : 'DC') + ' · ' + m.kw + ' kW · ' + m.ph + '-phase · ' + m.sockets +
+    ' socket · ' + m.conn.join(', ') + '</option>').join('');
+
+  return {act: false, review: review('s1', [['default', 'Default'],
+      ['dupe', 'Serial already used']]),
+    html:
+    '<section class="card lead"><div class="ch"><h2>Where it is going</h2></div>' +
+    '<div class="cb"><div class="s1-two">' +
+    '<label class="sel"><span class="inpl">Site</span><span class="selb"><select>' +
+      STATIONS.map(s => '<option' + (s.id === x.s.id ? ' selected' : '') + '>' + E(s.n) +
+      '</option>').join('') + '</select></span></label>' +
+    '<div class="input"><span class="inpl">Already at this site</span>' +
+    '<span class="s1-ro">' + x.s.tot + ' bays · next free bay number is ' + x.bay +
+    '</span></div>' +
+    /* a charger cannot be installed on a site Control does not hold, and until
+       now there was nowhere to go from here. data-s2 is answered by the Sites
+       screen's own listener, which brings the technician back to this step. */
+    '<div class="input" style="grid-column:1/-1">' +
+    '<span class="inpl">The site is not on the list</span>' +
+    '<div class="s1-row"><button type="button" class="btn btn-line btn-sm" ' +
+    'data-s2="addsite:add">Add a site</button>' +
+    '<span class="hint">You come straight back to this step.</span></div></div>' +
+    '</div></div></section>' +
+
+    '<section class="card"><div class="ch"><h2>What it is</h2></div><div class="cb">' +
+    dupe +
+    '<div class="s1-stack">' +
+    '<div class="s1-row"><span class="lab-sm" style="margin-right:8px">Vendor</span>' +
+    '<button type="button" class="chip on">' + E(x.u.vendor) + '</button>' +
+    '<button type="button" class="chip">Other</button></div>' +
+    '<div class="s1-two">' +
+    '<label class="sel"><span class="inpl">Model</span><span class="selb"><select>' +
+      models + '</select></span></label>' +
+    '<div class="input"><label class="inpl" for="s1-sn">Serial number</label>' +
+    '<span class="inp' + (st === 'dupe' ? ' is-error' : '') + '">' +
+    '<input id="s1-sn" type="text" value="' + E(x.u.sn) + '"></span>' +
+    '<span class="hint' + (st === 'dupe' ? ' bad' : '') + '">Copy it exactly off the plate. ' +
+    'The charger reports its own serial when it calls in, and Control compares the two.' +
+    '</span></div>' +
+    '<div class="input"><label class="inpl" for="s1-fw">Firmware on the plate</label>' +
+    '<span class="inp"><input id="s1-fw" type="text" value="' + E(x.u.fw) + '"></span>' +
+    '<span class="hint">Leave it blank if the plate does not say. The charger tells us ' +
+    'when it calls in.</span></div>' +
+    '</div></div></div></section>' +
+
+    '<section class="card"><div class="ch"><h2>The bay a driver will see</h2></div>' +
+    '<div class="cb"><div class="s1-two">' +
+    '<label class="sel"><span class="inpl">How many sockets</span><span class="selb">' +
+    '<select><option>' + x.m.sockets + '</option><option>2</option><option>3</option>' +
+    '<option>4</option></select></span></label>' +
+    '<div class="input"><label class="inpl" for="s1-bay">Bay number painted on the ground' +
+    '</label><span class="inp"><input id="s1-bay" type="text" inputmode="numeric" value="' +
+    x.bay + '"></span></div>' +
+    '<div class="input"><span class="inpl">Standard</span><div class="s1-row">' +
+    ['Type 2', 'CCS2', 'CHAdeMO'].map(cn => '<button type="button" class="chip' +
+      (x.m.conn.indexOf(cn) >= 0 ? ' on' : '') + '">' + E(cn) + '</button>').join('') +
+    '</div></div>' +
+    '<div class="input"><label class="inpl" for="s1-kw">Power</label>' +
+    '<span class="inp"><input id="s1-kw" type="text" value="' + x.m.kw + ' kW"></span>' +
+    '<span class="hint">' + E(x.s.n) + ' is a ' + x.s.kw + ' kW site. A bay cannot be ' +
+    'published above it.</span></div>' +
+    '<div class="input" style="grid-column:1/-1"><span class="inpl">Bay ID</span>' +
+    '<span class="s1-ro">' + E(x.bayId) +
+    '<button type="button" class="btn btn-quiet btn-sm" data-x="copy:' + E(x.bayId) +
+    '">Copy</button></span>' +
+    '<span class="hint">This is what the driver scans and what support reads back on the ' +
+    'phone. It never changes.</span></div>' +
+    '</div></div></section>' +
+
+    '<section class="card"><div class="ch"><h2>Two photographs</h2>' +
+    '<div class="a"><span class="lab-sm">Both needed</span></div></div><div class="cb">' +
+    '<div class="s1-two">' +
+    '<div class="s1-ph"><b>The rating plate</b><span>The only record of what was ' +
+    'installed. A warranty claim is made from it.</span>' +
+    '<button type="button" class="btn btn-line btn-sm">Take a photo</button></div>' +
+    '<div class="s1-ph"><b>The unit in place</b><span>The bay number on the ground has ' +
+    'to be in the frame.</span>' +
+    '<button type="button" class="btn btn-line btn-sm">Take a photo</button></div>' +
+    '</div></div></section>'};
+}
+
+/* ── step 2 · Connect it ──
+   The seven checks, and the eight ways they fail. Every sentence here is one a
+   technician on a forecourt can act on without ringing Accra. */
+const CHECK_WAIT = [
+  'Waiting for the charger to open a connection',
+  'Checking the certificate',
+  'Checking the identity and password',
+  'Waiting for the charger to say what it is',
+  'Checking the clock',
+  'Waiting for the first heartbeat',
+  'Waiting for each bay to report'
+];
+const FAILS = {
+  nocall: {at: 1, b: 'has not called in',
+    w: 'Check the unit has power and a data connection, then check the domain and the ' +
+       'port on the unit against the list above.', a: 'Send the settings again'},
+  identity: {at: 1, b: 'called in under a different name',
+    w: 'A charger signed in as a name we do not hold. If that is this unit, correct the ' +
+       'Device ID on the charger. Control never renames the record to match — the sticker, ' +
+       'the code and the driver\u2019s screen carry the real one.', a: 'Show the settings again'},
+  version: {at: 1, b: 'asked for a different OCPP version',
+    w: 'The charger asked for one version and this unit is set up for another. It can be ' +
+       'changed here once, before the first accepted call.', a: 'Switch this unit over'},
+  tls: {at: 2, b: 'refused our certificate',
+    w: 'Three things cause this: the unit\u2019s date is in the past, its certificate list ' +
+       'is old, or it is pointed at an IP address so the name does not match.',
+    a: 'What to check'},
+  password: {at: 3, b: 'was refused the password three times',
+    w: 'The password on the charger does not match the one in Control. Copy it again, or ' +
+       'make a new one and type it in.', a: 'Make a new one'},
+  firmware: {at: 4, b: 'is running firmware below the minimum',
+    w: 'Below the minimum the unit does not report the car\u2019s charge, so the app cannot ' +
+       'show a percentage. This stops the bay being opened to drivers.',
+    a: 'Plan a firmware update'},
+  clock: {at: 5, b: 'has the wrong time',
+    w: 'Every charge time and the free ten minutes before an idle fee come from the ' +
+       'charger. Control has sent it the right time; ask it again.',
+    a: 'Ask the charger for the time again'},
+  faulted: {at: 7, b: 'reports a fault on the bay',
+    w: 'The unit has found a fault in the earth connection. It will not deliver power. ' +
+       'This is an electrical fault, not a software one, and the bay cannot be opened.',
+    a: 'Log a problem and stop here'}
+};
+
+function stepConnect(x) {
+  const st = rv('s2');
+  const f = FAILS[st] || null;
+  const waiting = st === 'waiting';
+  const passed = st === 'passed';
+  const called = (String(x.u.lastEvent || '').match(/\d{1,2}:\d{2}/) || [''])[0];
+  const audit = AUDIT.find(a => a.target === x.u.id);
+  const url = new URL(x.c.url);
+  const since = span(x.c.secret.madeAt.replace(/^.*\s/, ''), NOW);
+
+  const done = [
+    'Connected' + (audit ? ' from ' + audit.from : '') + (called ? ' at ' + called : ''),
+    'Our certificate accepted · basic auth over TLS',
+    'Signed in as ' + x.c.identity,
+    x.u.vendor + ' ' + x.m.model + ' · firmware ' + x.u.fw + ' · serial matches the plate',
+    'The charger\u2019s clock agrees with ours',
+    'Heartbeat every ' + x.c.hbInterval + ' s',
+    'Bay ' + x.bay + ' · Available'
+  ];
+  const upto = waiting ? 0 : f ? f.at - 1 : 7;
+
+  const checks = CHECK_WAIT.map((w, i) => {
+    const k = i + 1;
+    const bad = f && k === f.at;
+    const cls = k <= upto ? 'done' : bad ? 'bad' : 'wait';
+    return '<div class="sl ' + cls + '"><i>' + (k <= upto ? '✓' : bad ? '!' : k) + '</i>' +
+      '<span><b>' + E(k <= upto ? done[i] : w) + '</b>' +
+      (bad ? '<small>' + E(x.c.identity + ' ' + f.b + '.') + '</small>' : '') +
+      '</span></div>';
+  }).join('');
+
+  const headFig = waiting
+    ? '<div><span class="f-lead">' + fig(since, 'min') + '</span>' +
+      '<span class="asat" style="margin-top:8px">since the settings were given · ' +
+      E(x.c.secret.madeAt) + '</span></div>'
+    : '<div><span class="f-lead' + (f ? ' is-stop' : '') + '">' + upto +
+      '<span class="u">of 7</span></span>' +
+      '<span class="asat" style="margin-top:8px">checks passed' +
+      (called && !f ? ' · charger called in at ' + E(called) : '') + '</span></div>';
+
+  const tip = f
+    ? '<div class="tip bad"><span class="b">' + I.alert({s: 15}) + '</span>' +
+      '<span class="tx"><b>' + E(x.c.identity + ' ' + f.b + '.') + '</b> ' + E(f.w) +
+      '</span></div>' +
+      '<div class="s1-row" style="margin-top:12px">' +
+      '<button type="button" class="btn btn-line btn-sm">' + E(f.a) + '</button></div>' +
+      '<div style="height:20px"></div>'
+    : waiting
+      ? '<div class="tip warn"><span class="b">' + I.clock({s: 15}) + '</span>' +
+        '<span class="tx"><b>Nothing yet.</b> Six minutes is normal on a slow SIM. ' +
+        'Leave this open — Control is already listening.</span></div>' +
+        '<div style="height:20px"></div>'
+      : '';
+
+  const kv = [
+    ['Management system / domain name', url.hostname, 1],
+    ['Port', '443', 1],
+    ['Path', url.pathname, 1],
+    ['Device ID / charging pile ID', x.c.identity, 1],
+    ['Authentication password', 'Copy only — it is never shown here', 0],
+    ['Protocol version', 'OCPP ' + x.u.ocpp.replace('J', ' JSON'), 1],
+    ['Heartbeat', String(x.c.hbInterval), 1],
+    ['Time zone', 'UTC+0', 1]
+  ].map(r => '<tr><td>' + E(r[0]) + '</td><td class="v">' + E(r[1]) + '</td>' +
+    '<td class="act"><button type="button" class="btn btn-quiet btn-sm" data-x="copy:' +
+    E(r[2] ? r[1] : 'password') + '">Copy</button></td></tr>').join('');
+
+  return {act: false,
+    review: review('s2', [['passed', 'All seven passed'], ['waiting', 'Waiting'],
+      ['nocall', 'Never called in'], ['identity', 'Wrong name'], ['tls', 'Certificate refused'],
+      ['password', 'Password refused'], ['version', 'Wrong OCPP version'],
+      ['clock', 'Clock wrong'], ['firmware', 'Firmware too old'], ['faulted', 'Bay faulted']]),
+    html:
+    '<section class="card lead"><div class="ch"><h2>The charger\u2019s password</h2></div>' +
+    '<div class="cb">' +
+    '<div class="secret"><div class="sv">•••• •••• •••• ' + E(x.c.secret.last4) +
+    '<span class="tag">Last four</span></div>' +
+    '<div class="sact">' +
+    '<button type="button" class="btn btn-line btn-sm" data-x="secret-show">Show it once' +
+    '</button>' +
+    '<button type="button" class="btn btn-quiet btn-sm" data-x="secret-rotate">' +
+    'Make a new one</button></div>' +
+    '<span class="smeta">Charger password made ' + E(x.c.secret.madeAt) + ' by ' +
+    E(x.c.secret.madeBy) + ' · ' +
+    (x.c.secret.revealedAt ? 'shown ' + E(x.c.secret.revealedAt) : 'never shown') +
+    '</span></div>' +
+    '<p style="margin-top:16px">It is never emailed and it is never written on the card in ' +
+    'the installer\u2019s folder. This step needs a connection — steps 1, 3 and 4 work with ' +
+    'no signal.</p>' +
+    '</div></section>' +
+
+    '<section class="card"><div class="ch"><h2>Type these into the charger\u2019s screen</h2>' +
+    '<div class="a"><button type="button" class="btn btn-quiet btn-sm" ' +
+    'data-x="copy:all">Copy all except the password</button></div></div><div class="cb">' +
+    '<div class="tblw"><table class="tbl kv nofilter"><tbody>' + kv +
+    '</tbody></table></div></div></section>' +
+
+    '<section class="card"><div class="ch"><h2>' +
+    (passed ? 'The charger has called in' : 'Waiting for the charger to call in') +
+    '</h2></div><div class="cb">' + headFig + '<div style="height:20px"></div>' + tip +
+    '<div class="steps">' + checks + '</div></div></section>'};
+}
+
+/* ── step 3 · Price and hours ── */
+function stepPrice(x) {
+  const meta = SITE_META[x.s.id];
+  return {act: false, review: '',
+    html:
+    '<section class="card lead"><div class="ch"><h2>What a driver pays</h2></div>' +
+    '<div class="cb">' +
+    '<label class="sel" style="max-width:420px"><span class="inpl">Price list</span>' +
+    '<span class="selb"><select><option>Standard · GHS ' + ghsN(TARIFF) + ' / kWh · GHS ' +
+    ghsN(FEE) + ' session fee</option></select></span></label>' +
+    '<div class="group" style="margin-top:20px">' +
+    '<div class="fact"><span class="k">Energy</span><span class="v">' +
+    ghsN(TARIFF) + '<span class="u">GHS / kWh</span></span></div>' +
+    '<div class="fact"><span class="k">Session fee</span><span class="v">' +
+    ghsN(FEE) + '<span class="u">GHS</span></span></div>' +
+    '<div class="fact"><span class="k">Idle fee</span><span class="v">' +
+    ghsN(IDLE) + '<span class="u">GHS / min after ' + GRACE + ' min</span></span></div>' +
+    '</div>' +
+    '<p style="margin-top:16px">Price lists are made in Money, under Prices. This step ' +
+    'picks one.</p></div></section>' +
+
+    '<section class="card"><div class="ch"><h2>When it is open</h2></div><div class="cb">' +
+    '<div class="s1-row">' +
+    ['Open 24 hours', '06:00 – 22:00', 'Custom'].map(h =>
+      '<button type="button" class="chip' + (h === x.s.open ? ' on' : '') + '">' + E(h) +
+      '</button>').join('') +
+    '</div>' +
+    '<p style="margin-top:16px">Outside these hours the bay reads Closed in the app and ' +
+    'will not start a charge. A charge already running is never cut off.</p>' +
+    '</div></section>' +
+
+    '<section class="card"><div class="ch"><h2>Who gets the money</h2></div>' +
+    '<div class="cb">' +
+    '<div class="group">' +
+    '<div class="fact"><span class="k">The site owner\u2019s cut</span><span class="v">' +
+    (meta.host ? E(meta.host.toUpperCase()) + ' takes ' + Math.round(meta.share * 100) + '%'
+      : 'Ours · no cut') + '</span></div>' +
+    '<div class="fact"><span class="k">Site</span><span class="v">' + E(x.s.n) +
+    '</span></div></div>' +
+    '<p style="margin-top:16px">' +
+    (meta.host ? E(meta.host) + ' takes ' + Math.round(meta.share * 100) +
+      ' per cent of what the energy earns at this site. The session fee is ours.'
+      : 'Spero owns ' + E(x.s.n) + ', so every cedi of this bay is ours.') +
+    (can('release') ? '' : ' Only Operations can change the cut.') +
+    '</p></div></section>'};
+}
+
+/* ── step 4 · Sticker and test ──
+   The one trip to the bay: print the code, stick it on, plug the test load in.
+   THIS IS THE SCREEN'S ONE ORANGE FILL, and only while energy is moving.
+
+   The test charge is derived rather than stored: the minimum a run must prove
+   is two meter readings, so the test is exactly two meter intervals long
+   (CONN().meterInterval), drawing at the model's own rating (MODELS[].kw) and
+   billed by the one billing rule (TARIFF, FEE). Nothing here is a literal. */
+function testRun(x) {
+  const mins = Math.round(x.c.meterInterval * 2 / 60);
+  const kwh = +(x.m.kw * mins / 60).toFixed(1);
+  return {mins: mins, kwh: kwh, kw: x.m.kw, start: addMins(NOW, -mins),
+    bill: +(kwh * TARIFF + FEE).toFixed(2)};
+}
+
+function qrDrawn(txt, px) {
+  /* An original drawing of a code block — three finder patterns and a module
+     field hashed from the link, so the same bay always draws the same picture.
+     The real code is generated by the gateway; this is the sticker's artwork. */
+  const n = 21; let h = 0;
+  for (let i = 0; i < txt.length; i++) h = (h * 31 + txt.charCodeAt(i)) >>> 0;
+  const rnd = () => { h ^= h << 13; h >>>= 0; h ^= h >> 17; h ^= h << 5; h >>>= 0;
+    return h / 4294967296; };
+  let m = '';
+  for (let y = 0; y < n; y++) for (let xx = 0; xx < n; xx++) {
+    if ((xx < 8 && y < 8) || (xx > n - 9 && y < 8) || (xx < 8 && y > n - 9)) continue;
+    if (rnd() > 0.5) m += '<rect x="' + xx + '" y="' + y + '" width="1" height="1"/>';
+  }
+  const fp = (fx, fy) => '<rect x="' + fx + '" y="' + fy + '" width="7" height="7"/>' +
+    '<rect x="' + (fx + 1) + '" y="' + (fy + 1) + '" width="5" height="5" ' +
+    'style="fill:var(--paper-hi)"/>' +
+    '<rect x="' + (fx + 2) + '" y="' + (fy + 2) + '" width="3" height="3"/>';
+  return '<svg class="qr" viewBox="0 0 ' + n + ' ' + n + '" width="' + px + '" height="' +
+    px + '" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges">' +
+    m + fp(0, 0) + fp(n - 7, 0) + fp(0, n - 7) + '</svg>';
+}
+
+function stepSticker(x) {
+  const st = rv('s4');
+  const t = testRun(x);
+  const link = 'https://spero.app/b/' + x.bayId;
+  const running = st === 'running';
+  const passed = st === 'passed';
+
+  const runSteps = [
+    ['Plug the car or the test load in', 'Bay ' + x.bay + ' · Preparing'],
+    ['Present the staff card', 'Accepted'],
+    ['The charge starts', 'Meter start 0.0 kWh · ' + t.start],
+    ['Energy is being measured', n1(t.kwh) + ' kWh · ' + n1(t.kw) + ' kW · every ' +
+      x.c.meterInterval + ' s'],
+    ['Stop the charge', 'Meter stop ' + n1(t.kwh) + ' kWh · ' + NOW],
+    ['The money is right', n1(t.kwh) + ' kWh × GHS ' + ghsN(TARIFF) + ' + GHS ' +
+      ghsN(FEE) + ' = GHS ' + ghsN(t.bill)]
+  ];
+  const at = st === 'before' ? 0 : st === 'cardrefused' ? 2 : running ? 4 : 7;
+  const badAt = st === 'cardrefused' ? 2 : st === 'zero' ? 4 : 0;
+
+  const field = running ? '<div class="field" aria-live="polite">' +
+    '<div class="s1-fhd"><span class="lv"></span>' +
+    '<span class="lab-i">Test charge · bay ' + x.bay + '</span>' +
+    '<span class="asat">started ' + E(t.start) + '</span></div>' +
+    '<div class="s1-fld"><span class="fg f-lead">' + fig(n1(t.kw), 'kW') + '</span>' +
+    '<span class="fs lab-i">Flat out — this bay is rated ' + x.m.kw + ' kW</span></div>' +
+    '<div class="frule"></div>' +
+    '<div class="statline"><span>' + n1(t.kwh) + '<i>kWh metered</i></span>' +
+    '<span>' + t.mins + '<i>min plugged in</i></span>' +
+    '<span>every ' + x.c.meterInterval + '<i>s</i></span></div></div>' : '';
+
+  const steps = '<div class="steps">' + runSteps.map((r, i) => {
+    const k = i + 1, bad = badAt === k;
+    const cls = bad ? 'bad' : k < at ? 'done' : k === at ? 'now' : 'wait';
+    return '<div class="sl ' + cls + '"><i>' + (bad ? '!' : k < at ? '✓' : k) + '</i>' +
+      '<span><b>' + E(r[0]) + '</b><small>' + E(k <= at || bad ? r[1] : '') +
+      '</small></span></div>';
+  }).join('') + '</div>';
+
+  const problem = st === 'cardrefused'
+    ? '<div class="tip bad"><span class="b">' + I.alert({s: 15}) + '</span>' +
+      '<span class="tx"><b>The card was refused.</b> It is not on the list this unit holds. ' +
+      'Send the staff cards to the unit and present it again.</span></div>' +
+      '<div class="s1-row" style="margin-top:12px"><button type="button" ' +
+      'class="btn btn-line btn-sm">Update the staff cards on the unit</button></div>'
+    : st === 'zero'
+      ? '<div class="tip bad"><span class="b">' + I.alert({s: 15}) + '</span>' +
+        '<span class="tx"><b>The charge ran for ' + t.mins + ' minutes and the meter did ' +
+        'not move.</b> The unit is not measuring, and a bay that cannot measure cannot bill. ' +
+        'This stops the bay being opened to drivers.</span></div>' +
+        '<div class="s1-row" style="margin-top:12px"><button type="button" ' +
+        'class="btn btn-line btn-sm">Log a problem and stop here</button></div>'
+      : '';
+
+  const verdict = passed
+    ? '<div class="board flush top">' +
+      cell(n1(t.kwh), 'kWh', 'Metered') +
+      cell(t.mins, 'min', 'Plugged in') +
+      cell(ghsN(t.bill), 'GHS', 'Billed to the test card') +
+      '</div><p style="margin-top:16px">The meter and the bill agree. Nothing was charged ' +
+      'to a driver, and this charge is kept out of every money figure.</p>'
+    : '<p>A run passes only with a complete start, at least two meter readings, a meter ' +
+      'that moved, a stop that was not a power cut, and a bill the engine worked out ' +
+      'on its own.</p>' +
+      (st === 'before' ? '<div class="s1-row" style="margin-top:16px">' +
+        '<button type="button" class="btn btn-ink btn-sm" data-rev="s4:running">' +
+        'Start the test charge</button></div>' : '');
+
+  return {act: running,
+    review: review('s4', [['running', 'Running'], ['before', 'Not run yet'],
+      ['passed', 'Passed'], ['cardrefused', 'Card refused'], ['zero', 'Meter reads zero']]),
+    html:
+    '<section class="card lead"><div class="ch"><h2>Print the sticker</h2>' +
+    '<div class="a"><button type="button" class="btn btn-quiet btn-sm">' +
+    'Download the sheet (PDF)</button></div></div><div class="cb">' +
+    '<div class="s1-stkrow">' +
+    '<div class="s1-stk"><img src="' + MARK + '" alt="Spero">' +
+    '<span class="bn">BAY ' + x.bay + '</span>' + qrDrawn(link, 120) +
+    '<span class="bid">' + E(x.bayId) + '</span>' +
+    '<span class="sc">Scan to charge</span>' +
+    '<span class="sp">spero.app · support 0800 spero</span></div>' +
+    '<div class="s1-stack">' +
+    '<div class="input"><span class="inpl">What the code opens</span>' +
+    '<span class="s1-ro">' + E(link) + '</span>' +
+    '<span class="hint">A link, not a token. It opens the bay in the app, and in a browser ' +
+    'if the app is not installed. It never expires and carries nothing secret.</span></div>' +
+    '<div class="input"><span class="inpl">Material</span><div class="s1-row">' +
+    '<button type="button" class="chip on">Outdoor vinyl 120 × 160 mm</button>' +
+    '<button type="button" class="chip">Laminated A5</button></div></div>' +
+    '<div class="s1-row"><button type="button" class="btn btn-line btn-sm">' +
+    'Mark it applied</button></div>' +
+    '</div></div></div></section>' +
+
+    '<section class="card"><div class="ch"><h2>Run a test charge</h2>' +
+    '<div class="a"><span class="lab-sm">Staff card · never a driver</span></div></div>' +
+    '<div class="cb">' + field + (field ? '<div style="height:20px"></div>' : '') +
+    problem + (problem ? '<div style="height:20px"></div>' : '') + steps + '</div></section>' +
+
+    '<section class="card"><div class="ch"><h2>' +
+    (passed ? 'What it proved' : 'What it has to prove') + '</h2></div>' +
+    '<div class="cb">' + verdict + '</div></section>'};
+}
+
+/* ── step 5 · Open it to drivers ── */
+function stepOpen(x) {
+  const st = rv('s5');
+  const t = testRun(x);
+  const meta = SITE_META[x.s.id];
+  const called = (String(x.u.lastEvent || '').match(/\d{1,2}:\d{2}/) || [''])[0];
+  const blocked = st === 'blocked';
+
+  const lines = [
+    ['Identified', x.u.vendor + ' ' + x.m.model +
+      (seesTech() ? ' · serial matches the plate' : ''), x.u.started + ' · ' + x.u.by],
+    ['Connected', 'OCPP ' + x.u.ocpp + ' · heartbeat every ' + x.c.hbInterval + ' s',
+      called ? 'charger called in at ' + called : ''],
+    ['Clock', 'The charger agrees with ours', ''],
+    ['Firmware', x.u.fw + ' · the minimum for this model is ' + x.m.minFw, ''],
+    ['Bay ' + x.bay, 'Available · ' + x.m.conn[0] + ' · ' + x.m.kw + ' kW', ''],
+    ['Price', 'GHS ' + ghsN(TARIFF) + ' / kWh · GHS ' + ghsN(FEE) + ' session fee · idle GHS ' +
+      ghsN(IDLE) + ' / min after ' + GRACE + ' min', ''],
+    ['Hours', x.s.open, ''],
+    ['Sticker', x.bayId + ' · applied', x.u.by],
+    ['Test charge', n1(t.kwh) + ' kWh · GHS ' + ghsN(t.bill) + ' · passed', '']
+  ];
+
+  /* which of the nine a unit has actually earned: identity 0, the connection
+     1-4, price and hours 5-6, sticker 7, test 8 — mapped to the five steps */
+  const reached = wizStepOf(x.u ? x.u : x);
+  const earnedTo = reached >= 5 ? 9 : reached === 4 ? 8 : reached === 3 ? 7 : reached === 2 ? 5 : 1;
+  const checklist = '<div class="steps">' + lines.map((l, i) => {
+    const bad  = blocked && i === 1;
+    const done = !bad && i < earnedTo;
+    const cls  = bad ? 'bad' : done ? 'done' : 'wait';
+    return '<div class="sl ' + cls + '"><i>' + (bad ? '!' : done ? '\u2713' : (i + 1)) + '</i>' +
+      '<span><b>' + E(l[0]) + '</b><small>' +
+      E(bad ? 'The charger has not called in.' : done ? l[1] : 'Not done yet.') +
+      (l[2] && done ? ' · ' + E(l[2]) : '') + '</small></span></div>';
+  }).join('') + '</div>';
+
+  const freeNow = freeBays(x.s), totNow = x.s.tot;
+  const consequence = '<p>' + E(x.s.n) + ' will show ' + (freeNow + 1) + ' of ' +
+    (totNow + 1) + ' bays free instead of ' + freeNow + ' of ' + totNow + '. Any driver ' +
+    'within range can start a charge on bay ' + x.bay + ' and will be billed GHS ' +
+    ghsN(TARIFF) + ' per kWh from the first second' +
+    (meta.host ? ', with ' + Math.round(meta.share * 100) + ' per cent of the energy going ' +
+      'to ' + E(meta.host) : '') + '.</p>';
+
+  let action;
+  if (blocked) {
+    action = '<div class="tip bad"><span class="b">' + I.alert({s: 15}) + '</span>' +
+      '<span class="tx"><b>Bay ' + x.bay + ' cannot be opened yet.</b> The charger has not ' +
+      'called in, so nothing below it has been proved. Go back to Connect it.</span></div>' +
+      '<div class="s1-row" style="margin-top:16px">' +
+      '<button type="button" class="btn btn-line btn-sm" data-step="2">Back to Connect it' +
+      '</button></div>';
+  } else if (can('release')) {
+    action = '<div class="s1-row">' +
+      '<button type="button" class="btn btn-ink btn-sm" data-x="release">Open bay ' + x.bay +
+      ' to drivers</button>' +
+      '<button type="button" class="btn btn-line btn-sm" data-go="chargers:install">Not yet' +
+      '</button></div>';
+  } else {
+    /* §7, verbatim. The person named is whoever the model says may release. */
+    const p = whoCan('release');
+    action = '<div class="refuse" role="status">' +
+      '<b>You built this one.</b>' +
+      '<p>Whoever opens a bay must not have touched the hardware. Send it to <b>' + E(p.n) +
+      '</b> (' + E(roleWord(p.role)) + ') to read the checklist.</p>' +
+      '<button type="button" class="btn btn-ink btn-sm" data-x="sendrelease">' +
+      'Send it for release</button></div>';
+  }
+
+  return {act: false,
+    review: review('s5', [['ready', 'Ready'], ['blocked', 'Not ready']]),
+    html:
+    '<section class="card lead"><div class="ch"><h2>Everything that is done</h2>' +
+    '<div class="a"><span class="lab-sm">Read it cold</span></div></div>' +
+    '<div class="cb">' + checklist + '</div></section>' +
+
+    '<section class="card"><div class="ch"><h2>What changes when you press it</h2></div>' +
+    '<div class="cb">' + consequence + '</div></section>' +
+
+    '<section class="card"><div class="ch"><h2>Open bay ' + x.bay + ' to drivers</h2></div>' +
+    '<div class="cb">' + action + '</div></section>'};
+}
+
+/* ═══════════════ the dialog ═══════════════ */
+function confirmOpen(kind, title, body, foot) {
+  document.getElementById('c-kind').textContent = kind;
+  document.getElementById('c-ttl').textContent = title;
+  document.getElementById('c-body').innerHTML = body;
+  document.getElementById('c-foot').innerHTML = foot;
+  document.getElementById('confirm').classList.add('open');
+  const f = document.querySelector('#confirm button'); if (f) f.focus();
+}
+
+/* the password, shown in full exactly once. The client never holds it: at a
+   reveal the gateway returns it, and the reveal itself is a row in History. */
+function fullSecret(last4) {
+  let h = 0, s = '';
+  for (let i = 0; i < last4.length; i++) h = (h * 131 + last4.charCodeAt(i)) >>> 0;
+  for (let i = 0; i < 28; i++) {
+    h ^= h << 13; h >>>= 0; h ^= h >> 17; h ^= h << 5; h >>>= 0;
+    s += '0123456789abcdef'[h % 16];
+    if (i % 4 === 3) s += ' ';
+  }
+  return s + last4;
+}
+
+/* ═══════════════ one listener for all three screens ═══════════════ */
+document.addEventListener('click', function (ev) {
+  const t = ev.target.closest('[data-rev],[data-f],[data-open],[data-dtab],[data-x]');
+  if (!t) return;
+
+  if (t.dataset.rev !== undefined) {
+    ev.preventDefault();
+    const p = t.dataset.rev.split(':');
+    S.rev[p[0]] = p[1];
+    window.repaint();
+    return;
+  }
+  if (t.dataset.f !== undefined) {
+    ev.preventDefault(); S.f = t.dataset.f; window.repaint(); return;
+  }
+  if (t.dataset.open !== undefined) {
+    ev.preventDefault(); S.dtab = 'now'; drawerFor(t.dataset.open);
+    document.querySelectorAll('#view .tbl tbody tr').forEach(r =>
+      r.classList.toggle('on', r.dataset.open === t.dataset.open));
+    return;
+  }
+  if (t.dataset.dtab !== undefined) {
+    ev.preventDefault(); S.dtab = t.dataset.dtab;
+    if (S.open) {
+      if (S.open.indexOf('unit:') === 0) {
+        const u = UNITS.find(z => z.id === S.open.slice(5));
+        paintDrawer({u: u, s: siteOf(u.s), bay: u.bays[0], b: null, install: true});
+      } else {
+        const p = S.open.split(':'), s = siteOf(p[0]), bay = +p[1];
+        paintDrawer({u: UNITS.find(z => z.s === s.id && z.bays.indexOf(bay) >= 0),
+          s: s, bay: bay, b: baysFor(s).find(z => z.bay === bay), install: false});
+      }
+    }
+    return;
+  }
+
+  const x = t.dataset.x.split(':');
+  ev.preventDefault();
+  /* navigation raised from the drawer or the dialog, both of which sit outside
+     #view and so are never seen by adm2-app's own data-go listener */
+  if (x[0] === 'goto') {
+    document.getElementById('confirm').classList.remove('open');
+    if (window.closeDrawer) window.closeDrawer();
+    if (x[1] === 'add' && x[2] && typeof V !== 'undefined') V.step = +x[2];
+    window.go(x[1], x[2] && x[1] !== 'add' ? x[2] : undefined);
+    return;
+  }
+  if (x[0] === 'command') { sendCommand(x[1], +x[2]); return; }
+  if (x[0] === 'cmdgo') {
+    const c = COMMANDS[+x[1]];
+    confirmOpen('Sent', c[0],
+      '<div class="toast"><span class="ic">' + I.check({s: 16}) + '</span>' +
+      '<span><b>Sent to bay ' + E(x[2]) + ' at ' + E(NOW) + '</b>' +
+      '<span>Nothing is done until the charger answers. The bay\u2019s record will say ' +
+      'when it did.</span></span></div>' +
+      '<div class="cwait">Waiting for the charger</div>',
+      '<button type="button" class="btn btn-line btn-sm" data-confirm-close>Close</button>');
+    return;
+  }
+  if (x[0] === 'secret-show') {
+    const u = unitNew(), c = CONN(u);
+    confirmOpen('Shown once', 'Copy this now',
+      '<div class="secret is-shown"><div class="sv">' + E(fullSecret(c.secret.last4)) +
+      '</div></div>' +
+      '<p>Control will not show it again. Type it into the charger now, then come back. ' +
+      'It is never emailed and never written on the commissioning card.</p>' +
+      '<div class="cwait">This reveal is recorded in History</div>',
+      '<button type="button" class="btn btn-line btn-sm" data-x="copy:password">' +
+      'Copy the password</button>' +
+      '<button type="button" class="btn btn-ink btn-sm" data-confirm-close>' +
+      'I have copied it</button>');
+    return;
+  }
+  if (x[0] === 'secret-rotate') {
+    const u = unitNew(), c = CONN(u);
+    confirmOpen('Check this first', 'Make a new password',
+      '<p>A new password is made and shown once. The old one keeps working for fifteen ' +
+      'minutes, so a charger that is already typed in has time to call in.</p>' +
+      '<div class="cwait">The old one stops working at ' + E(addMins(NOW, 15)) + '</div>',
+      '<button type="button" class="btn btn-line btn-sm" data-confirm-close>Not now</button>' +
+      '<button type="button" class="btn btn-ink btn-sm" data-x="secret-show">' +
+      'Make a new one</button>');
+    return;
+  }
+  if (x[0] === 'release') {
+    const u = unitNew(), s = siteOf(u.s);
+    confirmOpen('Check this first', 'Open bay ' + u.bays[0] + ' to drivers',
+      '<p>' + E(s.n) + ' will show ' + (freeBays(s) + 1) + ' of ' + (s.tot + 1) +
+      ' bays free. Any driver within range can start a charge on bay ' + u.bays[0] +
+      ' and will be billed GHS ' + ghsN(TARIFF) + ' per kWh from the first second.</p>' +
+      '<p>This cannot be undone from here. Taking a bay back off the app is done from the ' +
+      'bay\u2019s own record.</p>',
+      '<button type="button" class="btn btn-line btn-sm" data-confirm-close>Not yet</button>' +
+      '<button type="button" class="btn btn-ink btn-sm" data-x="release-do">Open bay ' +
+      u.bays[0] + ' to drivers</button>');
+    return;
+  }
+  if (x[0] === 'release-do') {
+    const u = unitNew(), s = siteOf(u.s);
+    confirmOpen('Done', 'Bay ' + u.bays[0] + ' is live',
+      '<div class="toast ok"><span class="ic">' + I.check({s: 16}) + '</span>' +
+      '<span><b>It is visible in the app now</b>' +
+      '<span>' + E(s.n) + ' has ' + (s.tot + 1) + ' bays.</span></span></div>',
+      '<button type="button" class="btn btn-ink btn-sm" data-x="goto:chargers">' +
+      'See the chargers</button>');
+    return;
+  }
+  if (x[0] === 'sendrelease') {
+    const p = whoCan('release');
+    confirmOpen('Sent', 'Sent for release',
+      '<div class="toast"><span class="ic">' + I.check({s: 16}) + '</span>' +
+      '<span><b>' + E(p.n) + ' has it</b>' +
+      '<span>They read the checklist and decide. You will see it in Today when they do.' +
+      '</span></span></div>',
+      '<button type="button" class="btn btn-ink btn-sm" data-x="goto:today">' +
+      'Back to Today</button>');
+    return;
+  }
+  if (x[0] === 'take') {
+    const f = FAULTS.find(z => z.id === x[1]); if (!f) return;
+    const s = siteOf(f.s);
+    confirmOpen('Check this first', f.ack ? 'Mark it fixed' : 'Take this problem',
+      '<p>' + E(f.what) + ' · ' + E(s.n) + ' · ' +
+      (f.bays.length === s.tot ? 'the whole site' : 'bay ' + f.bays[0]) + '.</p>' +
+      '<p>' + (f.ack ? 'Closing it says the bay is working again. If it is not, it will ' +
+        'come straight back.' : 'Your name goes on it so nobody else starts the same job. ' +
+        'It stays yours until you close it or hand it on.') + '</p>',
+      '<button type="button" class="btn btn-line btn-sm" data-confirm-close>Not now</button>' +
+      '<button type="button" class="btn btn-ink btn-sm" data-confirm-close>' +
+      (f.ack ? 'Mark it fixed' : 'I\u2019ll handle this') + '</button>');
+    return;
+  }
+  if (x[0] === 'copy') {
+    const v = t.dataset.x.slice(5);
+    if (navigator.clipboard && v !== 'password' && v !== 'all')
+      navigator.clipboard.writeText(v).catch(function () {});
+    const was = t.textContent; t.textContent = 'Copied';
+    setTimeout(function () { t.textContent = was; }, 1200);
+  }
+});
+
+/* keyboard: Enter or Space on a table row opens the record */
+document.addEventListener('keydown', function (ev) {
+  if (ev.key !== 'Enter') return;
+  const r = ev.target.closest && ev.target.closest('tr[data-open]');
+  if (r) { ev.preventDefault(); drawerFor(r.dataset.open); }
+});
+
+/* the search filters the rows in place rather than repainting, so the field
+   keeps focus while a bay number is being typed */
+document.addEventListener('input', function (ev) {
+  if (!ev.target || ev.target.id !== 'bayq') return;
+  const q = ev.target.value.trim().toLowerCase();
+  document.querySelectorAll('#view .tbl tbody tr[data-q]').forEach(function (r) {
+    r.style.display = !q || r.dataset.q.indexOf(q) >= 0 ? '' : 'none';
+  });
+});
+
+/* the rail's count beside Today. A getter, because the rail is rebuilt every
+   time the signed-in person changes and the number is different for each. */
+window.__COUNT = window.__COUNT || {};
+try {
+  Object.defineProperty(window.__COUNT, 'today', {
+    configurable: true,
+    get: function () {
+      try {
+        const r = needsRows();
+        if (!r.length) return null;
+        return {v: r.length, tone: r.some(z => z.tone === 'bad') ? 'bad' : 'warn'};
+      } catch (e) { return null; }
+    }
+  });
+} catch (e) { /* another screen file owns the counts; the rail still builds */ }
+})();
+</script>

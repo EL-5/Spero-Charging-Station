@@ -1,0 +1,260 @@
+<script>
+/* ═══════════════════════════════════════════════════════════════════════════
+   SPERO CONTROL — the console's own model.
+
+   Loaded AFTER parts/c-data.html, which it depends on: TARIFF, FEE, IDLE,
+   GRACE, NOW, BAL, WHO, STATIONS, baysFor, sAmt, sIdle, sEnergy.
+
+   It adds nothing that contradicts the driver app. Money is always sAmt() /
+   sEnergy() / sIdle(); energy is always metered; occupancy is always derived
+   from the transactions that are open.
+
+   Spec: /home/claude/spero/ADMIN-UX.md
+   Not in build2.py's part list — add it there when Control is built.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+const TODAY="14 Sep", TZ="GMT", MOMO_FEE=0.02;   /* ← confirm with MTN (F.1.4) */
+const ghsN=v=>v.toLocaleString('en-GH',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+/* ── what a site is to the console, and never was to the app ── */
+const SITE_META={
+ air  :{host:null,          share:0,    power:"grid", gen:false, since:"18 Aug"},
+ mall :{host:"Accra Mall",  share:0.12, power:"grid", gen:false, since:"26 Aug"},
+ ridge:{host:"Ridge Tower", share:0.10, power:"grid", gen:false, since:"02 Sep"},
+ tema :{host:null,          share:0,    power:"grid", gen:false, since:"09 Sep"},
+};
+
+/* ── a unit is one OCPP charge point; a bay is one of its connectors. The two
+      are not the same identity and the console must not pretend they are. ── */
+/* ── The hardware Spero is buying: BESCORE NEW ENERGY TECHNOLOGY (QINGDAO)
+      CO., LTD — ten floor-standing DC units, two guns each = 20 bays.
+      Three BSC-S24BCC at 240 kW and seven BSC-S18BCC at 180 kW, from the
+      "Super EV charger (EU)" range. A unit is one charge point with two CCS2
+      connectors, so one OCPP identity answers for both of its bays.
+      Placement: Kotoka 2×240 + 2×180 (8 bays) · Accra Mall 3×180 (6) ·
+      Ridge Tower 2×180 (4) · Tema Motorway 1×240 (2). ── */
+const VENDOR="BESCORE";
+const UNITS=[
+ /* Kotoka Airport Hub — two 240s and two 160s */
+ {id:"SPR-ACC-U01",s:"air", bays:[1,2],vendor:VENDOR,model:"BSC-S24BCC",
+  sn:"BSC24-2609-00123",fw:"V1.0.6",ocpp:"1.6J",sec:2,state:"live",
+  boot:"09:04",hb:12,drops:0,live:true},
+ {id:"SPR-ACC-U02",s:"air", bays:[3,4],vendor:VENDOR,model:"BSC-S24BCC",
+  sn:"BSC24-2609-00124",fw:"V1.0.6",ocpp:"1.6J",sec:2,state:"live",
+  boot:"09:06",hb:18,drops:0,live:true},
+ {id:"SPR-ACC-U03",s:"air", bays:[5,6],vendor:VENDOR,model:"BSC-S18BCC",
+  sn:"BSC18-2609-00131",fw:"V1.0.6",ocpp:"1.6J",sec:2,state:"live",
+  boot:"09:09",hb:22,drops:0,live:true},
+ {id:"SPR-ACC-U04",s:"air", bays:[7,8],vendor:VENDOR,model:"BSC-S18BCC",
+  sn:"BSC18-2609-00132",fw:"V1.0.6",ocpp:"1.6J",sec:2,state:"live",
+  boot:"09:11",hb:9,drops:0,live:true},
+ /* Accra Mall — three 160s */
+ {id:"SPR-MAL-U01",s:"mall",bays:[1,2],vendor:VENDOR,model:"BSC-S18BCC",
+  sn:"BSC18-2609-00204",fw:"V1.0.6",ocpp:"1.6J",sec:2,state:"live",
+  boot:"07:41",hb:44,drops:2,live:true},
+ {id:"SPR-MAL-U02",s:"mall",bays:[3,4],vendor:VENDOR,model:"BSC-S18BCC",
+  sn:"BSC18-2609-00205",fw:"V1.0.6",ocpp:"1.6J",sec:2,state:"live",
+  boot:"07:44",hb:51,drops:1,live:true},
+ {id:"SPR-MAL-U03",s:"mall",bays:[5,6],vendor:VENDOR,model:"BSC-S18BCC",
+  sn:"BSC18-2609-00206",fw:"V1.0.6",ocpp:"1.6J",sec:2,state:"live",
+  boot:"07:46",hb:35,drops:0,live:true},
+ /* Ridge Tower — two 160s */
+ {id:"SPR-RDG-U01",s:"ridge",bays:[1,2],vendor:VENDOR,model:"BSC-S18BCC",
+  sn:"BSC18-2609-00277",fw:"V1.0.6",ocpp:"1.6J",sec:2,state:"live",
+  boot:"08:20",hb:27,drops:0,live:true},
+ {id:"SPR-RDG-U02",s:"ridge",bays:[3,4],vendor:VENDOR,model:"BSC-S18BCC",
+  sn:"BSC18-2609-00278",fw:"V1.0.4",ocpp:"1.6J",sec:2,state:"live",
+  boot:"08:22",hb:31,drops:0,live:true},
+ /* Tema Motorway — one 240, the site that stopped answering at 11:20 */
+ {id:"SPR-TEM-U01",s:"tema",bays:[1,2],vendor:VENDOR,model:"BSC-S24BCC",
+  sn:"BSC24-2609-00311",fw:"V1.0.4",ocpp:"1.6J",sec:2,state:"live",
+  boot:"06:12",hb:10320,drops:1,live:false,downSince:"11:20"},
+ /* the commissioning queue's one row — the eleventh unit, a spare 160 */
+ {id:"SPR-ACC-U05",s:"air", bays:[9],  vendor:VENDOR,model:"BSC-S18BCC",
+  sn:"BSC18-2609-00418",fw:"V1.0.6",ocpp:"1.6J",sec:2,state:"commissioning",
+  step:4,by:"Kofi Asante",started:"13 Sep",lastEvent:"Boot accepted 13:52"},
+];
+
+/* The catalogue the wizard reads from, so no technician types a power rating.
+   SETEC publish 30 kW modules: 160 kW is not on their site (150 and 180 are),
+   so the module count for it is UNCONFIRMED and flagged on the form.
+   `share:true` — the two cables draw from one pool, so a second car reduces
+   the first. The app must never promise a driver the unit's full rating.
+   OCPP: SETEC's pages say "OCPP 1.6 / 2.0 / TCP" and never name WebSocket,
+   TLS or a security profile. `mtls:null` means NOT YET CONFIRMED, not false. */
+/* The catalogue, taken from BESCORE's own "Super EV charger (EU)" datasheet
+   (Super EV charger(EU).pdf, bescore-ess.com, read 17/12/2026). These are
+   published figures, not estimates. `boost` is the datasheet's "250A(Boost
+   400A)" — 250 A is the continuous rating.
+   The OCPP figures below are from the Open Charge Alliance certificate
+   register, not from the datasheet. BESCORE hold F01.OCA.0016.1183.CS
+   (OCPP 1.6, firmware V1.0.6, 9 Jan 2026) and OCA.0201.0191.CS (OCPP 2.0.1,
+   firmware V2.0.1, 4 Sep 2026), both tested by Korea Testing Laboratory.
+   Core passed INCLUDING Security Profile 2; Advanced Security passed with TLS
+   client authentication; Smart Charging passed. The tested hardware is
+   2 x CCS2 fixed cable — which is where two guns per unit is evidenced.
+   THE CATCH: every certificate names BSC-S12BCC only. BSC-S18BCC and
+   BSC-S24BCC appear in the family table under a VENDOR declaration, and the
+   certificate states it "has not been independently verified". So mtls:true is
+   evidenced for the family, not lab-proven for the models being bought.
+   Certified cipher suites are RSA key-exchange only, no forward secrecy:
+   TLS_RSA_WITH_AES_128_GCM_SHA256 and TLS_RSA_WITH_AES_256_GCM_SHA384. The
+   gateway must offer one of them or no charger can connect.
+   CONFIRMED 17/12/2026: the fleet ships OCPP 1.6. So `ocpp` is ["1.6J"] and
+   the gateway targets 1.6J alone on day one — the 2.0.1 certificate sits on a
+   separate V2.0.x firmware line and is a later upgrade, not a second code path
+   to carry now. A technician is never asked to choose a version. */
+const MODELS=[
+ {vendor:VENDOR,model:"BSC-S18BCC",dc:true,kw:180,
+  conn:["CCS2","CCS2"],sockets:2,amps:250,boost:400,vMin:150,vMax:1000,share:true,
+  mode:4,eff:96,inputA:279,inputV:"260-475V AC",inputHz:"45-66Hz",weight:261,
+  cable:"5 m",cooling:"forced air",ip:"IP55",ik:"IK10",tMin:-35,tMax:55,
+  screen:'15"',dims:"1018 × 770 × 2070 mm",noise:"<65 dB",
+  std:["IEC 61851-1","IEC 61851-23","ISO 15118","DIN SPEC 70121"],
+  minFw:"V1.0.6",ocpp:["1.6J"],mtls:true,setup:"screen"},
+ {vendor:VENDOR,model:"BSC-S24BCC",dc:true,kw:240,
+  conn:["CCS2","CCS2"],sockets:2,amps:250,boost:400,vMin:150,vMax:1000,share:true,
+  mode:4,eff:96,inputA:372,inputV:"260-475V AC",inputHz:"45-66Hz",weight:294,
+  cable:"5 m",cooling:"forced air",ip:"IP55",ik:"IK10",tMin:-35,tMax:55,
+  screen:'15"',dims:"1018 × 770 × 2070 mm",noise:"<65 dB",
+  std:["IEC 61851-1","IEC 61851-23","ISO 15118","DIN SPEC 70121"],
+  minFw:"V1.0.6",ocpp:["1.6J"],mtls:true,setup:"screen"},
+];
+const modelOf=u=>MODELS.find(m=>m.model===u.model);
+
+/* ── the connection. The password itself is NEVER in the client: only its last
+      four, when it was made, by whom, and whether it has ever been revealed. ── */
+const CONN=u=>({
+ url:`wss://ocpp.sperocharge.com/${u.ocpp==="2.0.1"?"2.0.1":"1.6"}/${u.id}`,
+ identity:u.id, sub:u.ocpp==="2.0.1"?"ocpp2.0.1":"ocpp1.6", profile:u.sec,
+ hbInterval:300, meterInterval:60,
+ measurands:["Energy.Active.Import.Register","Power.Active.Import","SoC"],
+ secret:{last4:"3f7a",madeAt:"14 Sep 13:41",madeBy:"Kofi Asante",
+         rotatedAt:null,revealedAt:null}});
+
+/* ── staff and the six roles ── */
+const ROLES=["technician","operator","operations","finance","host","owner"];
+const TEAM=[
+ {id:"u1",n:"Theophilus Adjei", msisdn:"+233 24 512 8842",role:"operations",sites:"all",   seen:"14 Sep 08:41",st:"active"},
+ {id:"u2",n:"Kofi Asante",      msisdn:"+233 20 771 4408",role:"technician",sites:"all",   seen:"14 Sep 13:41",st:"active"},
+ {id:"u3",n:"Ama Serwaa",       msisdn:"+233 55 902 3318",role:"operator",  sites:"all",   seen:"14 Sep 09:12",st:"active"},
+ {id:"u4",n:"Gifty Mensah",     msisdn:"+233 24 330 8807",role:"finance",   sites:"all",   seen:"14 Sep 09:20",st:"active"},
+ {id:"u5",n:"Accra Mall estate",msisdn:"+233 30 274 1100",role:"host",      sites:["mall"],seen:"11 Sep 16:02",st:"active"},
+ {id:"u6",n:"Spero director",   msisdn:"+233 24 000 0001",role:"owner",     sites:"all",   seen:"13 Sep 18:30",st:"active"},
+];
+var ME=()=>TEAM[0];   /* the account the prototype renders as. var, not const:
+   the v2 console reassigns window.ME to switch person, and a top-level const
+   wins identifier lookup over window, which would make the switcher inert. */
+
+/* ── drivers. WHO from c-data is d1, so the app and the console agree. ── */
+const DRIVERS=[
+ {id:"d1",first:WHO.first,last:WHO.last,msisdn:WHO.msisdn,bal:BAL,pay:WHO.momo,              since:"18 Aug",st:"ok"},
+ {id:"d2",first:"Ama",   last:"Boateng", msisdn:"+233 20 884 1170",bal: 68.00,pay:"MTN MoMo ···1170",    since:"02 Sep",st:"ok"},
+ {id:"d3",first:"Kwesi", last:"Mensah",  msisdn:"+233 55 310 7742",bal:  5.20,pay:"MTN MoMo ···7742",    since:"27 Aug",st:"low"},
+ {id:"d4",first:"Naa",   last:"Lamptey", msisdn:"+233 27 446 9025",bal:240.00,pay:"Visa ··· 7731",       since:"11 Sep",st:"ok"},
+ {id:"d5",first:"Yaw",   last:"Darko",   msisdn:"+233 24 008 3361",bal: 95.40,pay:"Telecel Cash ···3361",since:"14 Sep",st:"new"},
+ {id:"d6",first:"Abena", last:"Frimpong",msisdn:"+233 26 519 2284",bal:310.00,pay:"MTN MoMo ···2284",    since:"05 Sep",st:"ok"},
+ {id:"d7",first:"Esi",   last:"Owusu",   msisdn:"+233 24 663 9014",bal:142.80,pay:"MTN MoMo ···9014",    since:"21 Aug",st:"ok"},
+ {id:"d8",first:"Kojo",  last:"Antwi",   msisdn:"+233 53 228 7760",bal: 76.50,pay:"AT Money ···7760",    since:"30 Aug",st:"ok"},
+];
+const drv=id=>DRIVERS.find(d=>d.id===id);
+const drvName=id=>{const d=drv(id);return d?`${d.first} ${d.last}`:"—"};
+
+/* ── the transactions open at 14:12. Occupancy derives from THIS: a bay is in
+      use because a transaction is open on it, which is the fix for the driver
+      model's "free and charging at the same time". ── */
+const LIVE=[
+ {tx:"T-2409141201",d:"d1",s:"air",  bay:1,start:"13:31",kwh:24.8,kw:36.3,pct:72,last:"14:11",st:"charging"},
+ {tx:"T-2409141188",d:"d2",s:"air",  bay:7,start:"13:58",kwh: 5.0,kw:21.6,pct:44,last:"14:12",st:"charging"},
+ {tx:"T-2409141174",d:"d3",s:"mall", bay:3,start:"12:05",kwh:31.6,kw: 0.0,pct:88,last:"13:34",st:"stuck",stopDraw:"13:34"},
+ {tx:"T-2409141169",d:"d6",s:"mall", bay:2,start:"13:47",kwh:18.9,kw:48.2,pct:61,last:"14:12",st:"charging"},
+ {tx:"T-2409141162",d:"d7",s:"mall", bay:4,start:"11:52",kwh:29.0,kw: 7.1,pct:79,last:"14:11",st:"charging"},
+ {tx:"T-2409141158",d:"d8",s:"mall", bay:5,start:"14:02",kwh: 7.2,kw:52.0,pct:35,last:"14:12",st:"charging"},
+ {tx:"T-2409141151",d:"d5",s:"mall", bay:6,start:"13:10",kwh:18.4,kw:17.8,pct:67,last:"14:12",st:"charging"},
+ {tx:"T-2409141143",d:"d4",s:"ridge",bay:4,start:"14:04",kwh: 1.5,kw:11.0,pct:52,last:"14:12",st:"charging"},
+];
+const mAt=t=>{const[h,i]=t.split(":").map(Number);return h*60+i};
+const span=(a,b)=>mAt(b)-mAt(a);
+const liveAt  =(sid,bay)=>LIVE.find(t=>t.s===sid&&t.bay===bay);
+const liveOn  =s=>LIVE.filter(t=>t.s===s.id);
+const inUse   =s=>s.st==="idle"?0:liveOn(s).length;
+const freeBays=s=>s.st==="idle"?0:Math.max(0,s.tot-inUse(s)); /* air 6 · mall 1 · ridge 3 · tema 0 */
+const offBays =s=>s.st==="idle"?s.tot:0;
+const kwOn    =s=>+liveOn(s).reduce((a,t)=>a+t.kw,0).toFixed(1);
+const kwEstate=()=>+LIVE.reduce((a,t)=>a+t.kw,0).toFixed(1);  /* 194.0 kW */
+/* Two idle figures, and the console shows both. idleAccrued is what the clock
+   says and what the driver is being charged right now; idleMins is what the
+   meter can evidence — grace end to the LAST reading. A charger that has
+   stopped talking cannot prove the car is still there, so B4 strikes the
+   difference out and closeCost is what a hand-closed session bills. */
+const idleAccrued=t=>t.stopDraw?Math.max(0,span(t.stopDraw,NOW)-GRACE):0;    /* 28 */
+const idleMins   =t=>t.stopDraw?Math.max(0,span(t.stopDraw,t.last)-GRACE):0; /* 0  */
+const liveCost =t=>+(t.kwh*TARIFF+FEE+idleAccrued(t)*IDLE).toFixed(2);       /* 189.80 */
+const closeCost=t=>+(t.kwh*TARIFF+FEE+idleMins(t)*IDLE).toFixed(2);          /* 175.80 */
+const liveMins=t=>span(t.start,NOW);
+const staleFor=t=>span(t.last,NOW);                           /* 38 on the stuck one */
+
+/* ── everyone else's completed charges today. Money is still sAmt(). ── */
+const DONE_TODAY=[
+ {seq:101,dd:TODAY,s:"air",  bay:2,end:"08:12",mins:52,kwh:24.1,soc:28,idle:0,pay:"momo",d:"d6"},
+ {seq:102,dd:TODAY,s:"air",  bay:3,end:"09:48",mins:61,kwh:31.8,soc:19,idle:0,pay:"momo",d:"d7"},
+ {seq:103,dd:TODAY,s:"air",  bay:5,end:"11:06",mins:34,kwh:18.6,soc:41,idle:0,pay:"momo",d:"d2"},
+ {seq:104,dd:TODAY,s:"air",  bay:4,end:"12:40",mins:46,kwh: 9.2,soc:55,idle:0,pay:"visa",d:"d4"},
+ {seq:105,dd:TODAY,s:"mall", bay:1,end:"09:20",mins:58,kwh:27.4,soc:22,idle:7,pay:"momo",d:"d8"},
+ {seq:106,dd:TODAY,s:"mall", bay:1,end:"11:35",mins:40,kwh:15.9,soc:46,idle:0,pay:"momo",d:"d5"},
+ {seq:107,dd:TODAY,s:"mall", bay:2,end:"13:28",mins:49,kwh:22.0,soc:33,idle:0,pay:"momo",d:"d3"},
+ {seq:108,dd:TODAY,s:"ridge",bay:1,end:"08:55",mins:44,kwh:12.6,soc:51,idle:0,pay:"momo",d:"d6"},
+ {seq:109,dd:TODAY,s:"ridge",bay:2,end:"10:40",mins:31,kwh: 8.4,soc:62,idle:0,pay:"momo",d:"d2"},
+ {seq:110,dd:TODAY,s:"ridge",bay:3,end:"12:58",mins:55,kwh:19.7,soc:37,idle:0,pay:"momo",d:"d7"},
+ {seq:111,dd:TODAY,s:"tema", bay:1,end:"09:30",mins:66,kwh:44.5,soc:12,idle:0,pay:"momo",d:"d4"},
+ {seq:112,dd:TODAY,s:"tema", bay:2,end:"11:14",mins:37,kwh:16.1,soc:48,idle:0,pay:"momo",d:"d8"},
+];
+/* 250.3 kWh · GHS 1,404.15 billed · energy 1,376.65 · fees 24.00 · idle 3.50 */
+const dayKwh  =()=>+DONE_TODAY.reduce((a,x)=>a+x.kwh,0).toFixed(1);
+const dayBill =()=>+DONE_TODAY.reduce((a,x)=>a+sAmt(x),0).toFixed(2);
+const dayFees =()=>+(DONE_TODAY.length*FEE).toFixed(2);
+const dayIdle =()=>+DONE_TODAY.reduce((a,x)=>a+sIdle(x),0).toFixed(2);
+const accruing=()=>+LIVE.reduce((a,t)=>a+liveCost(t),0).toFixed(2);             /* 780.20 */
+const deliveredToday=()=>+(dayKwh()+LIVE.reduce((a,t)=>a+t.kwh,0)).toFixed(1);  /* 386.7 */
+
+/* ── faults. Three severities, and the code is the vendor's, verbatim. ── */
+const FAULTS=[
+ {id:"F-241",sev:"critical",what:"No answer from the whole site",s:"tema",bays:[1,2,3,4,5],
+  since:"11:20",code:null,ack:null,st:"open",
+  infer:"Both bays stopped within 40 seconds of each other. That pattern is a site power cut, not two faults."},
+ {id:"F-242",sev:"major",what:"Session not drawing, no readings",s:"mall",bays:[3],
+  since:"13:34",code:null,ack:null,st:"open",tx:"T-2409141174"},
+ {id:"F-238",sev:"major",what:"Cable will not lock",s:"ridge",bays:[1],
+  since:"09:12",code:"ConnectorLockFailure",ack:{by:"Ama Serwaa",at:"09:40"},st:"ack"},
+ {id:"F-240",sev:"minor",what:"Unit ran hot and reduced power",s:"mall",bays:[6],
+  since:"12:48",code:"HighTemperature",ack:null,st:"cleared",clearedAt:"13:02"},
+ {id:"F-233",sev:"minor",what:"Firmware behind the minimum",s:"air",bays:[4],
+  since:"13 Sep",code:null,ack:{by:"Kofi Asante",at:"13 Sep 16:10"},st:"ack"},
+];
+const openFaults=()=>FAULTS.filter(f=>f.st==="open"||f.st==="ack");
+
+/* ── settlement, reconciliation, disputes ── */
+const SETTLE=[
+ {dd:"13 Sep",ch:"MTN MoMo",n:19,billed:2318.40,received:2272.03,at:"09:12",st:"reconciled"},
+ {dd:"12 Sep",ch:"MTN MoMo",n:16,billed:1964.80,received:1925.50,at:"09:04",st:"reconciled"},
+ {dd:"13 Sep",ch:"Visa",    n: 2,billed: 238.35,received: 231.20,at:"10:48",st:"reconciled"},
+];
+const feeOf =r=>+(r.billed*MOMO_FEE).toFixed(2);      /* 46.37 on 2,318.40 */
+const expect=r=>+(r.billed-feeOf(r)).toFixed(2);      /* 2,272.03 */
+const diffOf=r=>+(r.received-expect(r)).toFixed(2);   /* 0.00 */
+
+const DISPUTES=[
+ {id:"R-118",opened:"13 Sep 20:10",d:"d1",ref:"#SPR-24090303",s:"ridge",bay:1,
+  amt:204.10,age:18,st:"new",claim:"Charged for a charge that did not happen"},
+];
+
+/* ── the one table that may never be edited, by any role ── */
+const AUDIT=[
+ {at:"14 Sep 13:41:06",who:"Kofi Asante", role:"technician",what:"Credential generated",
+  target:"SPR-ACC-U04",from:"41.210.14.8",ref:"A4"},
+ {at:"14 Sep 11:22:40",who:"system",      role:"—",         what:"Alert sent",
+  target:"F-241",from:"gateway",ref:"SMS +233 24 512 8842 · delivered"},
+ {at:"14 Sep 09:12:18",who:"Gifty Mensah",role:"finance",   what:"Day closed",
+  target:"13 Sep · MTN MoMo",from:"41.210.9.210",ref:"GHS 2,272.03"},
+];
+</script>

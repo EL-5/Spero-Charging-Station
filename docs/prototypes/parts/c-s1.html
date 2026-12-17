@@ -1,0 +1,598 @@
+<style>
+/* ═══════════════════════════════════════════════════════════════════════════
+   SPERO CHARGE — DIRECTION D · SCREENS 01–03c · LAUNCH & ACCOUNT
+   splash · onboard · auth · verify · profilesetup
+
+   Composition only. Where the parts of these five screens sit, and nothing
+   else: no colour, no face, no size and no rule that is not already a token in
+   c-a or a component in c-b. There is not a hex code in this file.
+
+   NOTHING ON THESE FIVE SCREENS IS LIVE ENERGY, SO NOTHING ON THEM IS AN
+   ORANGE FILL. First run has no orange field in it at all. The one orange mark
+   in the set is the total on the drawn receipt in onboarding pane 3, which is
+   a money figure on a white plate, not a field.
+
+   Four things are declared here because the system has no component for them:
+     · .spl   — the brand moment. The emblem has no reversed version, so on
+                night stock it is dropped exactly as .appbar drops it, and the
+                name is promoted to carry the screen on its own.
+     · .pgr   — the three-segment pager. UX-12 asks for `.seg`; the contract has
+                no such component, so it is composed from the ruling system:
+                a segment seen is the 2px ink rule, a segment not seen is the
+                2px drawn rule. Onboarding and profile setup both use it.
+     · .pane  — the onboarding plate. Same construction as c-s3's viewfinder:
+                one surface step down, bounded by the drawn rule, with the
+                subject drawn on it in hairlines.
+     · .numin — the sign-in entry. The number IS the account, so it is set at
+                board size (26px) and +233 stays at label size in label ink,
+                because +233 is furniture and not a value.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ───────── the brand moment ─────────
+   The lockup is optically centred rather than mathematically centred: the
+   bottom padding lifts it off the true middle, which is where the eye expects
+   a title block to sit. */
+.spl{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:var(--s-6);padding:0 var(--gutter) var(--s-12);
+  text-align:center}
+/* the emblem sits directly on the stock — no plate, no disc, no glow — and is
+   dropped entirely on night, where its navy dome cannot be read and there is no
+   reversed asset to swap in. This is the same decision .appbar already makes. */
+.spl .emb{display:block;width:96px;height:96px;object-fit:contain}
+:root[data-app="dark"] .spl .emb,.t-panel .spl .emb{display:none}
+/* the product name, set in the system's own lettering rather than in an
+   imitation of the supplied wordmark. The trailing letter-space is compensated
+   so a centred single line is optically centred. */
+.spl .wm{display:block;font:700 17px/1 var(--f-m);letter-spacing:.34em;
+  text-transform:uppercase;color:var(--ink);padding-left:.34em}
+/* night is built from its own values: with the emblem gone the name is the
+   whole lockup, so it is set at the rank the emblem vacated */
+:root[data-app="dark"] .spl .wm,.t-panel .spl .wm{font-size:26px;letter-spacing:.26em;
+  padding-left:.26em}
+/* the failure message: the heading takes the full column so it does not break
+   into an orphan, the sentence under it is held to a readable measure */
+.spl .msg{display:block}
+.spl .msg .t-body{display:block;max-width:30ch;margin:var(--s-3) auto 0}
+/* who makes it, at the foot. In the flow rather than pinned, so that when a
+   failed launch brings a dock up the footer sits above it instead of under it */
+.splf{flex:none;text-align:center;padding:var(--s-5) 0 var(--s-8)}
+
+/* ───────── the pager ─────────
+   Three graduations, not three dots: a segment seen is the heavy rule, a
+   segment still to come is the drawn rule. It reads as progress at arm's
+   length, which a row of dots does not. */
+.pgr{display:flex;gap:var(--s-2);margin-bottom:var(--s-4)}
+.pgr i{flex:1;height:2px;background:var(--rule-2)}
+.pgr i.on{background:var(--ink)}
+
+/* ───────── the onboarding plate ─────────
+   One surface step down, bounded by the drawn rule, with the subject drawn on
+   it. Flat vector, drawn for SPERO: no photograph of a charger we do not own
+   and no manufacturer's artwork anywhere near it. */
+.pane{height:300px;background:var(--paper-lo);border:1.5px solid var(--rule-2);
+  overflow:hidden}
+.pane svg{display:block;width:100%;height:100%}
+
+/* the body of a pane screen centres its content rather than stacking it from
+   the top, so three panes of different copy lengths sit on the same baseline */
+.mid{display:flex;flex-direction:column;justify-content:center}
+
+/* ───────── the sign-in entry ─────────
+   The number is the one figure on the screen, so it is set at board size. The
+   country code is furniture: it stays at label size, in label ink, and never
+   looks like something that was typed. */
+.numin .inp{min-height:var(--s-16)}
+.numin .inp input{font:700 26px/1 var(--f-m);letter-spacing:-.03em;
+  font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+.numin .inp .pre{align-self:center}
+
+/* .t-h1 is set solid, which is right for one line and too tight for two. Every
+   heading in first run runs to two lines at 372px, so the leading is opened
+   here and nowhere else. */
+.hdl{line-height:1.08}
+
+/* ───────── the two supplied assets on night stock ─────────
+   Neither has a reversed version. The navy in both — #193D71, sampled from the
+   supplied PNG — measures 1.75:1 on night stock, so both are DROPPED on night
+   rather than recoloured, filtered or put on a plate. That is the same
+   decision .appbar already makes for the masthead, made once more here. */
+.emb-sm{display:block;width:28px;height:28px;object-fit:contain;flex:none}
+.lock{display:block;width:132px;height:auto;margin:var(--s-3) 0 var(--s-8)}
+:root[data-app="dark"] .emb-sm,.t-panel .emb-sm,
+:root[data-app="dark"] .lock,.t-panel .lock{display:none}
+
+/* a column that centres what it holds between the header and the dock */
+.col{display:flex;flex-direction:column}
+.col.fill{flex:1;min-height:0}
+/* a flex item is blockified, and the UA centres a button's own text — so a bare
+   text action inside one of these columns is pulled back to its own width */
+.col > .btn-quiet{align-self:flex-start}
+
+/* the legal line. The system has no inline text link — a .btn-quiet is tracked
+   mono caps and shouts inside a sentence — so the two titles are set in the
+   note's own face, underlined, with the leading opened so each clears a
+   24 px target (WCAG 2.5.8) inside a 13 px line. */
+.legal{line-height:1.85;text-align:center}
+.legal button{padding:0;color:var(--ink);font-weight:700;text-decoration:underline;
+  text-underline-offset:2px}
+
+/* a note set directly under a control, closer to it than to the next group */
+.undernote{margin-top:var(--s-2)}
+/* 24 px of air under the last thing on a scrolling screen */
+.tail{height:var(--s-6)}
+</style>
+
+<script>
+window.S = window.S || {};
+(function(){
+
+/* ── the local part of the phone number. +233 is furniture, so it is never part
+      of the value a driver edits. ─────────────────────────────────────────── */
+const LOCAL = WHO.msisdn.replace("+233 ","");
+/* ── the five digits shown in the filled, error and accepted states of VERIFY.
+      There is no OTP in the model and there cannot be one until Spero names an
+      aggregator (UX-12, OPEN QUESTION 1), so this is a placeholder code and
+      nothing derives from it. ─────────────────────────────────────────────── */
+const CODE = "41902";
+
+/* ═══════════════ THE DRAWN PANES ═══════════════
+   Three flat vector drawings, original to SPERO, in the same language as the
+   plot and the viewfinder: a hairline grid, white plates, ink strokes, mono
+   labels. Every figure on them is read from the model — the free-bay counts on
+   pane 1 and the whole receipt on pane 3 — so onboarding cannot promise a
+   number the rest of the app disagrees with. */
+let _n=0;
+const seedrnd=s=>()=>{s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff};
+
+const paneGrid=k=>`<defs><pattern id="${k}" width="20" height="20" patternUnits="userSpaceOnUse">
+    <path d="M20 0H0V20" fill="none" stroke="var(--rule)" stroke-width="1"/></pattern></defs>
+  <rect width="332" height="300" fill="url(#${k})"/>`;
+
+/* the map's own instrument, drawn in ink so it reads on either stock. The
+   emblem is NOT used here: at 14px on a small drawing its dome would be
+   illegible on night stock, and the mark is never redrawn. */
+const xh=(x,y)=>`<g stroke="var(--ink)" stroke-width="1.5" fill="none">
+   <circle cx="${x}" cy="${y}" r="7"/>
+   <path d="M${x} ${y-14}v5M${x} ${y+14}v-5M${x-14} ${y}h5M${x+14} ${y}h-5"/></g>
+  <circle cx="${x}" cy="${y}" r="2.2" fill="var(--ink)" stroke="none"/>`;
+
+/* 01 · the survey — what the map is, with the real free counts on it */
+const pane1=()=>{
+  const k='og'+(++_n);
+  const at=[[84,96,STATIONS[0]],[232,78,STATIONS[1]],[150,214,STATIONS[2]]];
+  return `<svg viewBox="0 0 332 300" aria-hidden="true">${paneGrid(k)}
+   <g fill="var(--paper-hi)" stroke="var(--rule)" stroke-width="1">
+     <rect x="30" y="134" width="74" height="46"/><rect x="196" y="126" width="98" height="40"/>
+     <rect x="54" y="240" width="86" height="34"/><rect x="214" y="222" width="68" height="52"/>
+   </g>
+   <g fill="none" stroke="var(--rule-2)" stroke-width="1.6" stroke-linecap="square">
+     <path d="M-6 118 C 90 104 212 128 338 110"/>
+     <path d="M118 -6 L146 306"/>
+     <path d="M-6 196 C 96 186 206 206 338 190"/>
+   </g>
+   <g fill="none" stroke="var(--rule)" stroke-width="1">
+     <path d="M252 -6 L276 306"/><path d="M-6 258 C 100 250 220 266 338 254"/>
+   </g>
+   ${at.map(([x,y,s])=>`${xh(x,y)}
+     <text x="${x+20}" y="${y+4}" fill="var(--ink)" font-family="Azeret Mono,monospace"
+       font-size="13" font-weight="700">${s.st==="idle"?"—":s.free}</text>`).join('')}
+   <circle cx="186" cy="156" r="6" fill="var(--ink)"/>
+   <circle cx="186" cy="156" r="10" fill="none" stroke="var(--paper-lo)" stroke-width="3"/>
+   <text x="12" y="290" fill="var(--ink-3)" font-family="Azeret Mono,monospace" font-size="9"
+     font-weight="600" letter-spacing="1.7">AIRPORT CITY</text>
+   <g fill="none" stroke="var(--rule-2)" stroke-width="1"><path d="M288 288h32v-4"/></g>
+   <text x="252" y="284" fill="var(--ink-3)" font-family="Azeret Mono,monospace" font-size="9"
+     font-weight="600" letter-spacing="1.7">1 KM</text>
+  </svg>`;
+};
+
+/* 02 · the unit — the thing a driver walks up to, with its printed code */
+const pane2=()=>{
+  const k='og'+(++_n), r=seedrnd(24091412);
+  let mods='';
+  for(let y=0;y<9;y++)for(let x=0;x<9;x++){
+    const corner=(x<3&&y<3)||(x>5&&y<3)||(x<3&&y>5);
+    if(!corner&&r()>.5) mods+=`<rect x="${146+x*5}" y="${90+y*5}" width="5" height="5" fill="var(--ink)"/>`;
+  }
+  const fin=(x,y)=>`<rect x="${x}" y="${y}" width="15" height="15" fill="var(--ink)"/>
+    <rect x="${x+3}" y="${y+3}" width="9" height="9" fill="var(--paper-hi)"/>
+    <rect x="${x+6}" y="${y+6}" width="3" height="3" fill="var(--ink)"/>`;
+  return `<svg viewBox="0 0 332 300" aria-hidden="true">${paneGrid(k)}
+   <rect x="112" y="34" width="108" height="212" fill="var(--paper-hi)" stroke="var(--ink)" stroke-width="1.5"/>
+   <path d="M112 68h108" stroke="var(--rule-2)" stroke-width="1"/>
+   <text x="166" y="58" text-anchor="middle" fill="var(--ink-3)" font-family="Azeret Mono,monospace"
+     font-size="9" font-weight="600" letter-spacing="2">SPERO</text>
+   <rect x="140" y="84" width="52" height="52" fill="var(--paper-hi)" stroke="var(--rule-2)" stroke-width="1"/>
+   ${mods}${fin(141,85)}${fin(176,85)}${fin(141,120)}
+   <text x="166" y="154" text-anchor="middle" fill="var(--ink)" font-family="Azeret Mono,monospace"
+     font-size="10" font-weight="600" letter-spacing="1.2">SPR-ACC-01</text>
+   <rect x="138" y="172" width="56" height="16" fill="var(--paper-lo)" stroke="var(--rule-2)" stroke-width="1"/>
+   <path d="M194 180 C 236 184 258 202 262 228" fill="none" stroke="var(--ink)" stroke-width="3"/>
+   <rect x="252" y="228" width="20" height="26" fill="var(--paper-hi)" stroke="var(--ink)" stroke-width="1.5"/>
+   <path d="M258 234v6M266 234v6" stroke="var(--ink)" stroke-width="2"/>
+   <path d="M-6 268h344" stroke="var(--rule-2)" stroke-width="1.2"/>
+   <g stroke="var(--rule)" stroke-width="1">${Array.from({length:17},(_,i)=>
+     `<path d="M${-4+i*21} 282 l10 -12"/>`).join('')}</g>
+  </svg>`;
+};
+
+/* 03 · the receipt — the whole bill, drawn from the model. The only orange
+   mark in first run, and it is a money figure on a white plate. */
+const pane3=()=>{
+  const k='og'+(++_n), x=SESSIONS[0];
+  /* the torn foot runs right to left, back to the slip's own left edge:
+     24 steps of 8 px across the 192 px the slip is wide */
+  const zig=Array.from({length:24},(_,i)=>`l-8 ${i%2?6:-6}`).join(' ');
+  return `<svg viewBox="0 0 332 300" aria-hidden="true">${paneGrid(k)}
+   <path d="M70 18 H262 V258 ${zig} Z" fill="var(--paper-hi)" stroke="var(--rule-2)" stroke-width="1.5"/>
+   <text x="166" y="46" text-anchor="middle" fill="var(--ink-3)" font-family="Azeret Mono,monospace"
+     font-size="9" font-weight="600" letter-spacing="2.2">SPERO CHARGE</text>
+   <path d="M88 60h156" stroke="var(--rule)" stroke-width="1"/>
+   <text x="88" y="88" fill="var(--ink-3)" font-family="Azeret Mono,monospace" font-size="9"
+     font-weight="600" letter-spacing="1.6">ENERGY</text>
+   <text x="244" y="88" text-anchor="end" fill="var(--ink)" font-family="Azeret Mono,monospace"
+     font-size="14" font-weight="500">${(x.kwh*TARIFF).toFixed(2)}</text>
+   <text x="88" y="104" fill="var(--ink-3)" font-family="Azeret Mono,monospace" font-size="9"
+     font-weight="500" letter-spacing="1.2">${x.kwh} KWH × ${TARIFF.toFixed(2)}</text>
+   <text x="88" y="136" fill="var(--ink-3)" font-family="Azeret Mono,monospace" font-size="9"
+     font-weight="600" letter-spacing="1.6">SESSION FEE</text>
+   <text x="244" y="136" text-anchor="end" fill="var(--ink)" font-family="Azeret Mono,monospace"
+     font-size="14" font-weight="500">${FEE.toFixed(2)}</text>
+   <path d="M88 154h156" stroke="var(--ink)" stroke-width="2"/>
+   <text x="88" y="184" fill="var(--ink)" font-family="Azeret Mono,monospace" font-size="10"
+     font-weight="700" letter-spacing="1.6">TOTAL</text>
+   <text x="244" y="188" text-anchor="end" fill="var(--money)" font-family="Azeret Mono,monospace"
+     font-size="24" font-weight="700">${sAmt(x).toFixed(2)}</text>
+   <text x="244" y="206" text-anchor="end" fill="var(--ink-3)" font-family="Azeret Mono,monospace"
+     font-size="9" font-weight="600" letter-spacing="1.6">GHS</text>
+   <path d="M88 222h156" stroke="var(--rule)" stroke-width="1"/>
+   <text x="88" y="244" fill="var(--ink-3)" font-family="Azeret Mono,monospace" font-size="9"
+     font-weight="600" letter-spacing="1.4">${WHO.momo.toUpperCase()}</text>
+  </svg>`;
+};
+const PANE=[pane1,pane2,pane3];
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   01 · SPLASH — the emblem and the name, nothing else
+   Under a second on screen. No spinner: a progress ring on a 600 ms screen
+   reads as a stall, and this screen IS the loading state. The emblem stands on
+   the stock with nothing behind it on paper, and is dropped on night, where
+   there is no reversed version to use. States: default · slow · error ·
+   offline · update.
+   ═══════════════════════════════════════════════════════════════════════════ */
+S.splash=(st="default")=>{
+  const MSG={
+    error:  ["Cannot reach SPERO","Check your data connection and try again."],
+    offline:["Cannot reach SPERO","You are offline. Your last balance and saved stations are still here."],
+    update: ["Update SPERO to carry on","This version can no longer start a charge safely."]};
+  const m=MSG[st];
+  const dock=
+    st==="error"  ? `<button class="btn btn-ink">Try again</button>
+        <div class="row" style="justify-content:center">
+          <button class="btn-quiet" data-nav="home">Continue offline</button></div>`
+   :st==="offline"? `<button class="btn btn-ink" data-nav="home">Continue offline</button>
+        <div class="row" style="justify-content:center">
+          <button class="btn-quiet">Try again</button></div>`
+   /* the only dead end in the product, and it is deliberate: no dismiss */
+   :st==="update" ? `<button class="btn btn-ink">Open Play Store</button>`
+   : '';
+  return `${sb()}
+  <div class="spl"${m?'':' data-nav="onboard" role="button" tabindex="0" aria-label="Continue"'}>
+    <img class="emb" src="${MARK}" data-logo="mark" alt="SPERO">
+    <span class="wm">Spero Charge</span>
+    ${st==="slow"?`<span class="flag off"><i></i>Still connecting</span>`:''}
+    ${m?`<span class="msg">
+        <span class="t-h2" style="display:block">${m[0]}</span>
+        <span class="t-body">${m[1]}</span>
+      </span>`:''}
+  </div>
+  <span class="splf lab">Spero Energy Resources</span>
+  ${dock?`<div class="dock">${dock}</div>`:''}
+  ${hbar()}`;
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   02 · ONBOARDING — three panes, fifteen seconds, skippable from the first
+   Each pane leads with the thing itself, drawn: the survey, the unit, the
+   receipt. The pager is three graduations in the dock, immediately above the
+   button that advances it, so cause and effect are in one glance. Pane 3's
+   figures are read from TARIFF, FEE and SESSIONS — onboarding may not promise
+   a price the rest of the app disagrees with.
+   ═══════════════════════════════════════════════════════════════════════════ */
+const PANES=[
+ ["Charge anywhere in Accra",
+  "See every SPERO charger, which bays are free right now, and how far away they are.","Next"],
+ ["Start with your phone",
+  "Plug in, scan the code on the charger, and power starts. No card, no attendant.","Next"],
+ ["Pay with MoMo",
+  `${ghs(TARIFF)} per kWh plus a ${ghs(FEE)} session fee. Nothing else, and you see the total before you start.`,
+  "Get started"]];
+
+S.onboard=(p)=>{
+  p = p || ST.pane || 1;
+  const [h,b,cta]=PANES[p-1];
+  return `${sb()}
+  <div class="row" style="padding:0 var(--s-2) 0 var(--gutter);height:48px;flex:none">
+    <img class="emb-sm" src="${MARK}" data-logo="mark" alt="">
+    <span class="grow"></span>
+    ${p<3?`<button class="btn-quiet" data-pane="skip">Skip</button>`:''}
+  </div>
+
+  <div class="body mid">
+    <div class="pad">
+      <div class="pane">${PANE[p-1]()}</div>
+      <h1 class="t-h1 hdl" style="margin-top:var(--s-10);text-align:center">${h}</h1>
+      <p class="t-body" style="margin-top:var(--s-4);text-align:center">${b}</p>
+    </div>
+  </div>
+
+  <div class="dock">
+    <div class="pgr">${[1,2,3].map(i=>`<i class="${i<=p?'on':''}"></i>`).join('')}</div>
+    <button class="btn btn-ink" data-pane="next">${cta}</button>
+  </div>`;
+};
+/* the pager advances in the prototype without the registry knowing about it:
+   the harness only routes [data-nav], so panes are stepped here instead. */
+document.addEventListener('click',e=>{
+  const t=e.target.closest&&e.target.closest('[data-pane]'); if(!t) return;
+  const skip=t.dataset.pane==="skip";
+  if(!skip && (ST.pane||1)<3){ ST.pane=(ST.pane||1)+1; if(typeof paint==='function') paint(); return; }
+  ST.pane=1; if(typeof go==='function') go("auth");
+});
+/* ═══════════════════════════════════════════════════════════════════════════
+   03 · SIGN IN — one field, and the field is the account
+   There is no password anywhere in this product: the number is the account,
+   the wallet and the MoMo identity. So the number is the one figure on the
+   screen and it is set at board size, while +233 sits at label size in label
+   ink because it is furniture and never a value. No country picker — this
+   product is Ghana only. States: default · typed · short · prefix · loading ·
+   down · rate · offline.
+   ═══════════════════════════════════════════════════════════════════════════ */
+S.auth=(st="default")=>{
+  const ERR={short:"A Ghanaian mobile number is 9 digits after +233.",
+             prefix:"That is not a Ghanaian mobile number. Check the first two digits."};
+  const val = st==="short" ? LOCAL.slice(0,-2)
+            : st==="prefix" ? "11 512 8842"      /* a landline prefix, for the state only */
+            : (st==="empty"||st==="offline") ? "" : LOCAL;
+  const bad=ERR[st];
+  const ready = st!=="empty"&&st!=="offline"&&!ERR[st];
+  return `${sb()}
+  <div class="body col">
+    ${navhd("","onboard")}
+    <div class="pad col fill">
+      <img class="lock" data-logo="full" src="${LOGO}" alt="Spero Energy Resources Limited">
+
+      <h1 class="t-h1 hdl">Enter your phone number</h1>
+      <p class="t-body" style="margin-top:var(--s-4)">Your number is your SPERO account and your
+        MoMo wallet. We send a 5-digit code to confirm it.</p>
+
+      ${st==="offline"?`<div class="tip bad" style="margin-top:var(--s-5)">
+        <span class="b">${I.alert({s:15})}</span>
+        <span class="tx">You are offline. Signing in needs a connection.</span></div>`:''}
+
+      <div class="input numin" style="margin-top:var(--s-8)">
+        <span class="inpl">Phone number</span>
+        <span class="inp${bad?" is-error":""}${st==="loading"?" is-disabled":""}">
+          <span class="pre">+233</span>
+          <input inputmode="numeric" autocomplete="tel" aria-label="Phone number after +233"
+            placeholder="24 000 0000" value="${val}">
+        </span>
+        <span class="hint${bad?" bad":""}">${bad||"We send a 5-digit code to this number."}</span>
+      </div>
+
+      ${st==="down"?`<div class="tip bad" style="margin-top:var(--s-5)">
+        <span class="b">${I.alert({s:15})}</span>
+        <span class="tx">We cannot send codes right now. Try again in a minute.
+          <button class="act">Try again</button></span></div>`:''}
+      ${st==="rate"?`<div class="tip bad" style="margin-top:var(--s-5)">
+        <span class="b">${I.clock({s:15})}</span>
+        <span class="tx">Too many codes sent to this number. Try again at
+          <b>${addMins(NOW,15)}</b>.</span></div>`:''}
+
+      <span class="spacer"></span>
+
+      <div class="tip" style="margin:var(--s-6) 0 var(--s-5)"><span class="b">${I.shield({s:15})}</span>
+        <span class="tx">SPERO never asks for your MoMo PIN. You approve every payment on your
+          own phone.</span></div>
+    </div>
+  </div>
+  <div class="dock">
+    <button class="btn btn-ink${ready?"":" is-disabled"}${st==="loading"?" is-loading":""}"
+      data-nav="verify"${ready?"":' aria-disabled="true"'}>Continue</button>
+    <p class="t-note legal" style="margin-top:var(--s-3)">By continuing you agree to the
+      <button>Terms</button> and the <button>Privacy Notice</button>.</p>
+  </div>`;
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   03b · VERIFY — the real work is the half of the job where the code does not
+   arrive. The number it was sent to is on the screen, because the commonest
+   failure is a typo on the screen before this one; the resend state is a
+   tabular line and never a menu; and the locked state keeps two ways out.
+   SMS is slow on some networks here, and the copy says so rather than
+   pretending. States: default · filled · loading · wrong · thirdtry ·
+   expired · locked · offline · resent.
+   ═══════════════════════════════════════════════════════════════════════════ */
+S.verify=(st="default")=>{
+  /* a failed submit clears the cells — the whole code was wrong, not one digit
+     of it — so the error states show five empty cells ruled in red */
+  const filled = st!=="empty"&&st!=="expired";
+  const err = st==="wrong"||st==="thirdtry";
+  const cls = err?" is-error":st==="loading"?" is-disabled":"";
+  const hint = err
+      ? (st==="thirdtry"?"Two tries left before we lock this number for 15 minutes."
+                        :"That code is not right. Check the SMS and type it again.")
+      : st==="expired" ? "That code has expired. Send a new one." : "";
+  const live = st==="expired"||st==="resent";   /* resend is available now */
+  return `${sb()}
+  <div class="body col">
+    ${navhd("","auth")}
+    <div class="pad col fill">
+      <h1 class="t-h1 hdl">Enter the 5-digit code</h1>
+      <p class="t-body" style="margin-top:var(--s-4)">Sent by SMS to ${WHO.msisdn}.</p>
+      <button class="btn-quiet" style="margin-top:var(--s-1)" data-nav="auth">Change number</button>
+
+      ${st==="locked"
+      ? `<div class="tip bad" style="margin-top:var(--s-5)"><span class="b">${I.alert({s:15})}</span>
+          <span class="tx">This number is locked until <b>${addMins(NOW,15)}</b>. Too many wrong
+            codes.</span></div>
+        <div class="splitact" style="margin-top:var(--s-5)">
+          <button data-nav="auth">Change number</button>
+          <button>Contact SPERO</button>
+        </div>`
+      : `<div class="otp${cls}" style="margin-top:var(--s-6)" role="group" aria-label="Five digit code">
+          ${[0,1,2,3,4].map(i=>`<input class="digit" inputmode="numeric" maxlength="1"
+            autocomplete="one-time-code" placeholder=" " aria-label="Digit ${i+1} of 5"
+            value="${filled?CODE[i]:""}">`).join('')}
+        </div>
+        ${hint?`<p class="hint bad" style="margin-top:var(--s-3)">${hint}</p>`:''}
+
+        <div class="row btw" style="margin-top:var(--s-5)">
+          ${live
+            ? `<button class="btn-quiet" style="padding-left:0">Resend code</button>`
+            : `<span class="lab">Resend code in 0:42</span>`}
+          ${st==="offline"?`<span class="flag off"><i></i>Offline</span>`:''}
+        </div>`}
+
+      <span class="spacer"></span>
+
+      ${st==="offline"?`<div class="tip bad" style="margin-bottom:var(--s-5)">
+        <span class="b">${I.alert({s:15})}</span>
+        <span class="tx">You are offline. We cannot check the code. Your digits stay here —
+          nothing has to be typed again when the connection returns.</span></div>`:''}
+      ${st==="resent"?`<div class="tip" style="margin-bottom:var(--s-5)">
+        <span class="b">${I.info({s:15})}</span>
+        <span class="tx">SMS can take a minute on some networks. Keep this screen open — we fill
+          the code in for you.</span></div>`:''}
+    </div>
+  </div>
+  ${st==="locked"?'':`<div class="dock">
+    <button class="btn btn-ink${filled&&st!=="offline"?"":" is-disabled"}${st==="loading"?" is-loading":""}"
+      data-nav="profilesetup">Verify</button>
+  </div>`}`;
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   03c · PROFILE SETUP — as little as possible
+   A first name, two optional fields, and the one fact that matters more than
+   any of them: the verified number is already the MoMo wallet, so there is no
+   payment to set up. No photo, no date of birth, no address — none of them
+   appears on a receipt or a session. States: default · typed · name · email ·
+   loading · failed · offline.
+   ═══════════════════════════════════════════════════════════════════════════ */
+S.profilesetup=(st="default")=>{
+  const typed = st!=="empty"&&st!=="name";
+  const ready = typed || st==="offline";
+  return `${sb()}
+  <div class="body">
+    ${navhd("",null,`<button class="btn-quiet" data-nav="home">Skip</button>`)}
+    <div class="pad">
+      <span class="lab" style="display:block">Step 2 of 3</span>
+      <div class="pgr" style="margin-top:var(--s-3)"><i class="on"></i><i class="on"></i><i></i></div>
+
+      <h1 class="t-h1 hdl" style="margin-top:var(--s-5)">What should we call you?</h1>
+      <p class="t-body" style="margin-top:var(--s-4)">This is the name on your receipts.</p>
+
+      ${st==="offline"?`<div class="tip" style="margin-top:var(--s-5)">
+        <span class="b">${I.info({s:15})}</span>
+        <span class="tx">You are offline. Your name saves when you reconnect — you can carry on
+          and charge now.</span></div>`:''}
+      ${st==="failed"?`<div class="tip bad" style="margin-top:var(--s-5)">
+        <span class="b">${I.alert({s:15})}</span>
+        <span class="tx">We could not save that. Nothing you typed has been lost.
+          <button class="act">Try again</button></span></div>`:''}
+
+      <div class="stack" style="margin-top:var(--s-6)">
+        <div class="input">
+          <span class="inpl">First name</span>
+          <span class="inp${st==="name"?" is-error":""}">
+            <input autocomplete="given-name" aria-label="First name"
+              placeholder="Your first name" value="${typed?WHO.first:""}"></span>
+          ${st==="name"?`<span class="hint bad">Enter the name you want on your receipts.</span>`:''}
+        </div>
+        <div class="input">
+          <span class="inpl">Last name (optional)</span>
+          <span class="inp"><input autocomplete="family-name" aria-label="Last name"
+            placeholder="Optional" value="${typed?WHO.last:""}"></span>
+        </div>
+        <div class="input">
+          <span class="inpl">Email (optional)</span>
+          <span class="inp${st==="email"?" is-error":""}">
+            <input inputmode="email" autocomplete="email" aria-label="Email"
+              placeholder="name@example.com" value="${st==="email"?"theophilus.adjei":""}"></span>
+          <span class="hint${st==="email"?" bad":""}">${st==="email"
+            ? "Add the @ and the part after it, like name@example.com."
+            : "Only used to send receipts. We never email offers unless you ask."}</span>
+        </div>
+      </div>
+
+      <div class="ghd" style="margin-top:var(--s-6)"><span class="lab-i">Payment</span></div>
+      <div class="group closed">
+        <div class="lrow tall">
+          <span class="ic">${I.card({s:19})}</span>
+          <span class="grow"><span class="nm">MTN MoMo</span>
+            <span class="sub">··· ${WHO.msisdn.slice(-4)} · this number</span></span>
+          <span class="flag ok"><i></i>Ready</span>
+        </div>
+      </div>
+      <p class="t-note undernote">Nothing to set up: the number you just verified is the wallet
+        every charge settles against.</p>
+      <button class="btn-quiet" style="margin-top:var(--s-2)">Use a different number for MoMo</button>
+      <div class="tail"></div>
+    </div>
+  </div>
+  <div class="dock">
+    <button class="btn btn-ink${ready?"":" is-disabled"}${st==="loading"?" is-loading":""}"
+      data-nav="garage"${ready?"":' aria-disabled="true"'}>Continue</button>
+  </div>`;
+};
+
+/* ═══════════════ notes panel ═══════════════ */
+window.__NOTES = Object.assign(window.__NOTES||{}, {
+ splash:{sub:"The emblem and the name, nothing else",
+  why:"Under a second on screen, so there is nothing on it to read: the emblem on the stock with nothing behind it, the product name, and who makes it. No spinner — a progress ring on a 600 ms screen reads as a stall, and this screen <i>is</i> the loading state. It has no second one.",
+  keys:["<b>Night drops the emblem entirely</b>, exactly as the masthead does: the navy in the supplied asset measures <b>1.75:1</b> on night stock and there is no reversed version, so the mark is not used rather than altered. The name is promoted from 17 px to 26 px and becomes the whole lockup",
+   "The name is set in the system's own tracked mono caps, not in an imitation of the supplied wordmark. The logo is reproduced or it is absent; it is never redrawn",
+   "<b>Nothing animates.</b> No pulse, no draw-on, no rotation, no brand film. A driver at 11% does not want it",
+   "<b>Slow</b> is a square reading — <code>.flag off</code>, <i>Still connecting</i> — and not a spinner. At 8 s it becomes the error state",
+   "<b>Force update is the only dead end in the product</b>, and it is deliberate: one button, no dismiss, because this version can no longer start a charge safely"],
+  spec:[["Emblem","96 px · paper only"],["Name","17 px → 26 px at night"],["Orange","none"],["States","default · slow · error · offline · update"]]},
+
+ onboard:{sub:"Three drawings, fifteen seconds",
+  why:"Each pane leads with the thing itself, drawn: the survey, the unit, the receipt. They are flat vector originals in the same language as the plot and the viewfinder — a hairline grid, white plates, ink strokes, mono labels — because there is no photograph of a charger SPERO owns yet, and a manufacturer's render is never an option.",
+  keys:["<b>Every figure on the panes is read from the model.</b> Pane 1 carries the real free-bay counts, pane 3 draws the whole receipt from <code>SESSIONS[0]</code> — 24.8 kWh × 5.50 + 2.00 = 138.40. Onboarding may not promise a price the rest of the app disagrees with",
+   "<b>The pager is three graduations, not three dots</b>: a segment seen is the 2 px ink rule, a segment to come is the drawn rule. It sits immediately above the button that advances it",
+   "<b>The one orange mark in the whole of first run</b> is the total on the drawn receipt. It is a money figure on a white plate, not a field — there is no live energy anywhere in this flow to earn an orange fill",
+   "No permission is asked here — not location, not notifications, not camera. Each is requested in context, at the moment it is needed, with the reason visible",
+   "Skip is quiet and top-right on panes 1 and 2, and it states its own consequence by disappearing on pane 3, where the price is"],
+  spec:[["Plate","332 × 300 · one surface step"],["Pager","3 × 2 px rules"],["Figures","TARIFF · FEE · SESSIONS[0]"],["Orange","the receipt total only"]]},
+
+ auth:{sub:"The number is the account",
+  why:"There is no password anywhere in this product. The number is the account, the wallet and the MoMo identity, so it is the one figure on the screen and it is set at board size — 26 px tabular mono — with everything else receding to label rank.",
+  keys:["<b>+233 is furniture, not a value.</b> It sits in the trough at label size in label ink and can never be mistaken for something that was typed, which is also why there is no country picker: this product is Ghana only, and a picker is a tap, a decision and a bug",
+   "<b>Continue is disabled until nine digits are in</b>, drawn as a dashed outline at rule strength rather than at an opacity nobody can audit. It does not auto-advance on the ninth digit — drivers mistype and need to look before they commit",
+   "The full lockup is reproduced unaltered on paper and dropped on night stock, where its navy wordmark cannot be read",
+   "<b>The MoMo PIN sentence is on this screen, not buried in a policy</b>: SPERO never asks for it, and every payment is approved on the driver's own phone. That is the sentence that decides whether a first-time user continues",
+   "Four failures each get a specific sentence and a way out — too short, wrong prefix, service down, rate limited (<b>try again at 14:27</b>, from <code>addMins(NOW,15)</code>) — and offline pins its own notice under the header"],
+  spec:[["Entry","26 px · tabular"],["Prefix","label rank · ink-3"],["CTA","ink slab · disabled by default"],["Orange","none"]]},
+
+ verify:{sub:"What to do when the SMS does not come",
+  why:"The second half of this screen's job is the real half. SMS is slow on some Ghanaian networks and sometimes never arrives, so the number it was sent to is on the screen, the resend state is a plain tabular line, and the locked state keeps two ways out instead of being a wall.",
+  keys:["<b>Five real inputs</b> with <code>autocomplete=\"one-time-code\"</code>, so iOS and Android fill the code without the driver reading it. The group fails as a group: a five-digit code is wrong as a code, not at digit three",
+   "<b>Accepted is not green.</b> The cells fill with the ink slab and lock — a code is not a thing that is ready, it is a thing that is done",
+   "The number is never hidden, and <b>Change number</b> sits directly under it, because the commonest failure here is a typo on the screen before this one",
+   "<b>Offline keeps the digits.</b> Nothing is retyped when the signal comes back, and the state says so",
+   "Locked is not a dead end: <i>locked until 14:27</i>, with Change number and Contact SPERO as a split. The 15 minutes comes from <code>addMins(NOW,15)</code>, the same clock as the rate limit on sign-in"],
+  spec:[["Cells","5 × 52 × 60 · 22 px"],["Resend","0:42 · mono caps"],["Lock","14:12 + 15 min = 14:27"],["Orange","none"]]},
+
+ profilesetup:{sub:"A first name, and nothing SPERO does not need",
+  why:"The last thing between a verified number and a charge, so it asks for as little as it can: a first name for the receipts, two optional fields, and one fact that matters more than all three — the number just verified <i>is</i> the MoMo wallet, so there is no payment to set up.",
+  keys:["<b>No photo, no date of birth, no gender, no address.</b> None of them appears on a receipt or a session, so none of them is asked for",
+   "The MoMo row is a fact, not a control: <code>.lrow</code> with a square <code>Ready</code> flag and no press state. <b>Green appears exactly once on this screen</b> and it means ready, which is what it means everywhere else",
+   "<b>Offline does not block it.</b> Continue stays live, the profile queues locally, and the tip says so — this screen must never stop a driver who is standing at a charger with no signal",
+   "The name error fires on submit and never while typing, and a failed save keeps everything typed on the screen",
+   "Skip is quiet and top-right. It costs the name on the receipt and nothing else, which is why nothing on the screen argues about it"],
+  spec:[["Fields","1 required · 2 optional"],["Step","2 of 3 · pager"],["Green","the Ready flag only"],["Orange","none"]]}
+});
+})();
+</script>

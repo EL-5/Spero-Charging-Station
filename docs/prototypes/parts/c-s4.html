@@ -1,0 +1,792 @@
+<style>
+/* ═══════════════════════════════════════════════════════════════════════════
+   SPERO CHARGE — DIRECTION D · SCREENS 11–16 · MONEY & MANAGE
+   wallet · history · receipt · garage · favorites · notifs · profile
+
+   Composition only. Where the parts of these seven screens sit, and nothing
+   else — no colour, no face, no size and no rule that is not already a token
+   in c-a or a component in c-b. There is not a hex code in this file.
+
+   THE ORANGE BUDGET ON THIS SET. Six of the seven screens report things that
+   have already happened, and a settled figure is not live energy. So there are
+   exactly two orange fills across the whole set and both are the one session
+   that is running right now: the pending field on WALLET and the live flag on
+   the top row of HISTORY. Both screens carry .has-act, which demotes every
+   money figure on them to ink — which is the rule stated the right way round,
+   because in this direction money is ink anyway and the mono unit label is
+   what gives it its meaning. GARAGE carries the limit slider, whose setpoint
+   is the system's orange by construction; it has no other colour. The other
+   four screens have no orange on them at all.
+
+   Five classes are declared here. Three are byte-for-byte copies of c-s2 and
+   c-s3's, so a build made from c-s4 alone still draws (.guard, .lede, .tail,
+   .undernote, .rdg); redeclaring them identically cannot change those files'
+   screens. Two are new, because the system has no component for them:
+     · .rhd    — the receipt's document head. A printed document is centred and
+                 a screen is not, so this is the one centred block in the set.
+                 The emblem sits on the stock with nothing behind it and is
+                 dropped on night stock, exactly as .appbar drops it.
+     · .carbed — the plate the vehicle is drawn on. Same construction as c-s1's
+                 .pane and c-s3's .vf: one surface step down, bounded by the
+                 drawn rule, with the subject drawn on it in hairlines. The EV
+                 is an original drawing for SPERO. No manufacturer's render,
+                 silhouette, badge or UI appears anywhere in this file.
+   And one override: a notification's second line is a SENTENCE, not a reading,
+   so it is set in Archivo at note size instead of the list row's tracked mono.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.guard{display:contents}
+
+/* the lead figure: tracked caps above, one enormous reading below */
+.lede{padding:var(--s-5) 0 var(--s-2)}
+.lede .lab{display:block;margin-bottom:var(--s-3)}
+.lede .f-mega{display:block}
+
+/* 24 px of air under the last thing on a scrolling screen */
+.tail{height:var(--s-6)}
+
+/* a note set directly under a control, closer to it than to the next group */
+.undernote{margin-top:var(--s-2)}
+
+/* the right-hand reading on a list row — a figure over its own label, in the
+   same place on every row, so the column reads as a column */
+.rdg{flex:none;text-align:right}
+.rdg .f-row{display:block}
+.rdg .lab-sm{display:block;margin-top:var(--s-1)}
+
+/* ───────── the receipt's document head ─────────
+   The only centred block in the set, because this is the only screen that is a
+   document rather than a view. Nothing sits behind the emblem — no plate, no
+   disc, no rule — and on night stock it is dropped rather than recoloured,
+   because there is no reversed version of the mark and there will not be one.
+   With it gone the tracked caps are the whole lockup, which is the same
+   decision .appbar and the splash already make. */
+.rhd{text-align:center;padding:var(--s-5) 0 var(--s-4)}
+.rhd img{display:block;width:36px;height:36px;object-fit:contain;margin:0 auto var(--s-3)}
+:root[data-app="dark"] .rhd img,.t-panel .rhd img{display:none}
+.rhd .lab-lg{display:block}
+.rhd .ref{display:block;margin-top:var(--s-3);font:500 13px/1 var(--f-m);
+  letter-spacing:.14em;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.rhd .flag{margin-top:var(--s-4)}
+
+/* ───────── the vehicle plate ─────────
+   One surface step down, bounded by the drawn rule, with the car drawn on it in
+   the plot's own hairline language. Drawn for SPERO: a generic crossover EV in
+   outline, not any manufacturer's shape, render or badge. */
+.carbed{height:160px;background:var(--paper-lo);border:1.5px solid var(--rule-2);
+  display:flex;align-items:center;justify-content:center;overflow:hidden}
+.carbed svg{display:block;width:100%;height:100%}
+
+/* ───────── a notification's second line ─────────
+   .lrow .sub is tracked mono caps, which is right for a reading — "24.8 KWH ·
+   41 MIN" — and wrong for a sentence. A notification's detail is a sentence, so
+   it is set in the note face at the note size instead, and the figure inside it
+   stays tabular. */
+.nrow .sub{font:400 13px/1.35 var(--f-d);letter-spacing:0;text-transform:none;
+  color:var(--ink-3)}
+.nrow .when{flex:none;margin-left:var(--s-3)}
+/* the unread mark is always drawn and hidden when the row has been seen, so the
+   time column keeps one right edge down the whole list instead of stepping in
+   and out by 12 px from row to row */
+.nrow .new.seen{visibility:hidden}
+</style>
+
+<script>
+window.S = window.S || {};
+(function(){
+
+/* ── the one top-up on the ledger. It is the same movement NOTIFS reports as
+      "Top up received · GHS 200.00 from MTN MoMo ···8842" on 12 Sep; the model
+      holds it inside that notification's closure, so it is named here once and
+      the two cannot drift. ──────────────────────────────────────────────── */
+const TOPUP=200.00, TOPUP_ON="12 Sep";
+
+/* ── the session that is running right now. The model deliberately overlays it
+      with SESSIONS[0] — same 41 minutes, same 24.8 kWh, same 31→72, ending at
+      NOW — so the wallet's pending figure and history's top row are the same
+      charge seen from two sides, and costAt(ST.pct) === sAmt(SESSIONS[0]). ── */
+const LIVE=()=>SESSIONS[0];
+const isLive=x=>x.seq===SESSIONS[0].seq;
+const after=()=>+(BAL-costAt(ST.pct)).toFixed(2);
+const sgn=v=>(v<0?'−':'+')+Math.abs(v).toFixed(2);
+
+/* the icon a category carries, named once so notifs and the wallet agree */
+const ICON={chg:I.boltF, money:I.card, net:I.alert};
+
+/* ═══════════════ THE VEHICLE ═══════════════
+   An original drawing: a generic crossover EV in side profile, outlined in ink
+   with a hairline greenhouse, two wheels and the charge port on the rear wing.
+   It is not traced from, and does not reproduce, any manufacturer's vehicle,
+   render, silhouette or badge. The same stroke weights as the plot, so the
+   garage and the map look like one product drew them. */
+const CAR=()=>`<svg viewBox="0 0 274 140" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+  <g fill="none" stroke="var(--rule)" stroke-width="1"><path d="M8 123H266"/></g>
+  <g fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linejoin="round">
+    <path d="M22 100V70c0-7 4-12 11-14l27-6 26-22c4-4 9-6 15-6h66c7 0 13 2 18 7l20 21 32 8
+             c9 2 14 8 14 16v26h-20a22 22 0 0 0-44 0H98a22 22 0 0 0-44 0Z"/></g>
+  <g fill="none" stroke="var(--rule-2)" stroke-width="1.2">
+    <path d="M70 50 98 30h74l28 20Z"/><path d="M135 30v20"/>
+    <rect x="30" y="60" width="16" height="12"/>
+    <path d="M30 84h30M92 84h101M225 84h25"/></g>
+  <g fill="none" stroke="var(--ink)" stroke-width="1.8">
+    <circle cx="76" cy="100" r="22"/><circle cx="209" cy="100" r="22"/></g>
+  <g fill="none" stroke="var(--rule-2)" stroke-width="1.2">
+    <circle cx="76" cy="100" r="9"/><circle cx="209" cy="100" r="9"/></g>
+</svg>`;
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   11 · WALLET — what is in it, what is leaving it, what put it there
+   The balance is the screen, and it is INK: in this direction money is ink and
+   the mono unit beside it carries the meaning. Immediately under it, the one
+   thing changing it — the session running right now — as the screen's single
+   orange field, with the figure it will leave behind stated inside it.
+   412.60 − 138.40 = 274.20, which is the figure the receipt also quotes.
+   No ledger row invents a number: the top-up is the one NOTIFS reports, and
+   every charge is sAmt() of a session that settled against MoMo.
+   ═══════════════════════════════════════════════════════════════════════════ */
+S.wallet=(st="default")=>{
+  const d=stn(), c=chg();
+  const live=st!=="idle", zero=st==="zero";
+  const bal=zero?0:BAL, cost=costAt(ST.pct);
+  const kwhLeft=Math.round(bal/TARIFF);
+  /* the wallet ledger is MoMo only — SESSIONS[3] settled on the card and says
+     so underneath, rather than appearing here as money that never moved */
+  const led=[{t:"Top up",       s:WHO.momo,            dd:TOPUP_ON, v:TOPUP, k:"money"}]
+    .concat(SESSIONS.filter(x=>x.pay==="momo"&&!isLive(x))
+      .map(x=>({t:sStn(x).n, s:`${x.kwh} kWh · ${x.mins} min`, dd:x.dd, v:-sAmt(x), k:"chg",
+                sess:SESSIONS.indexOf(x)})));
+  const card=SESSIONS.find(x=>x.pay!=="momo");
+  const [cedi,pes]=bal.toFixed(2).split(".");
+  return `<div class="guard${live?" has-act":""}">${sb()}
+  <div class="body">
+    ${navhd("Wallet","profile")}
+
+    <div class="pad">
+      <div class="lede">
+        <span class="lab">Available · GHS</span>
+        <span class="f-mega">${cedi}<span class="u">.${pes}</span></span>
+      </div>
+      <p class="t-note undernote">${zero
+        ? `Nothing in the wallet. A charge needs the ${ghs(FEE)} session fee held before power flows.`
+        : `About ${kwhLeft} kWh at today’s tariff of ${TARIFF.toFixed(2)} GHS / kWh.`}</p>
+    </div>
+
+    ${live?`<div class="field" style="margin-top:var(--s-5)">
+      <div class="row" style="gap:var(--s-2)">
+        <i class="lv"></i><span class="lab-i">Charging now</span>
+        <span class="grow"></span>
+        <button class="btn-quiet" data-nav="session" style="flex:none;margin-right:calc(var(--s-2)*-1)">Open${I.chevR({s:14})}</button>
+      </div>
+      <div style="padding:var(--s-1) 0 var(--s-2)">
+        <span class="f-lead" style="display:block">${cost.toFixed(2)}<span class="u"> GHS</span></span>
+        <span class="lab" style="display:block;margin-top:var(--s-3)">Pending · ${d.n} · Bay ${c.bay}</span>
+      </div>
+      <div class="frule"></div>
+      <div class="row btw">
+        <span class="lab">Leaves you</span>
+        <span class="f-row">${after().toFixed(2)}<span class="u">GHS</span></span>
+      </div>
+    </div>`:''}
+
+    <div class="pad" style="padding-top:var(--s-5)">
+      <div class="btnrow">
+        <button class="btn btn-ink">${I.plus({s:18})}Top up</button>
+        <button class="btn btn-line">${I.up({s:17})}Send</button>
+      </div>
+      <p class="t-note undernote">Top up from ${WHO.momo}. Nothing is taken until a charge ends —
+        the ${ghs(FEE)} session fee is held at the start and released if power never flows.</p>
+
+      <div class="ghd"><span class="lab-i">How you pay</span>
+        <span class="r lab">Default first</span></div>
+      <div class="group closed">
+        <div class="lrow tall on">
+          <span class="ic">${I.card({s:19})}</span>
+          <span class="grow"><span class="nm">MTN MoMo</span>
+            <span class="sub">··· 8842 · Default</span></span>
+          <span class="tick">${I.check({s:18})}</span>
+        </div>
+        <button class="lrow tall">
+          <span class="ic">${I.card({s:19})}</span>
+          <span class="grow"><span class="nm">Visa</span>
+            <span class="sub">··· 4021</span></span>
+        </button>
+        <button class="lrow tall">
+          <span class="ic">${I.plus({s:19})}</span>
+          <span class="grow"><span class="nm">Telecel Cash or AT Money</span>
+            <span class="sub">Add a wallet</span></span>
+        </button>
+      </div>
+      <p class="t-note undernote">Tap a method to make it the default. Mobile Money settles in seconds;
+        a card can take a day.</p>
+
+      <div class="ghd"><span class="lab-i">September</span>
+        <span class="r lab">GHS</span></div>
+      <div class="group closed">
+        ${led.map(e=>`<${e.sess!==undefined?'button':'div'} class="lrow tall"${e.sess!==undefined?` data-sess="${e.sess}"`:''}>
+          <span class="ic">${ICON[e.k]({s:19})}</span>
+          <span class="grow"><span class="nm trunc">${e.t}</span>
+            <span class="sub trunc">${e.s}</span></span>
+          <span class="rdg"><span class="f-row">${sgn(e.v)}</span>
+            <span class="lab-sm">${e.dd}</span></span>
+        </${e.sess!==undefined?'button':'div'}>`).join('')}
+      </div>
+      <p class="t-note undernote">${card?`${sStn(card).n} on ${card.dd} settled against ${WHO.card}, so it is
+        not in this ledger.`:''}</p>
+      <button class="btn-quiet" style="margin-top:var(--s-1)" data-nav="history">All charges${I.chevR({s:14})}</button>
+      <div class="tail"></div>
+    </div>
+  </div>
+  ${tabbar("profile")}${hbar()}</div>`;
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   12 · HISTORY — what have I spent, on what, and where is the receipt
+   The month's spend is the headline, in ink with a mono GHS beside it, and the
+   three figures that explain it run under it as one dense line rather than as a
+   second board — a summary block above six rows is six objects too many.
+   Every row is sAmt() of its own session, so the column cannot disagree with
+   the receipt it opens. The top row is the charge that is still running: it
+   carries the set's one live flag and it opens the SESSION, because a running
+   session has no receipt yet.
+   ═══════════════════════════════════════════════════════════════════════════ */
+S.history=(st="default")=>{
+  const m=month(), F=["This month","Last 3 months","All"];
+  const rows=SESSIONS;
+  const head=`${sb()}
+  <div class="body">
+    ${navhd("History",null,`<button class="ibtn" aria-label="Export September as a PDF">${I.dl({s:20})}</button>`)}
+    <div class="chiprow">${F.map((f,i)=>`<button class="chip${i?'':' on'}" aria-pressed="${!i}">
+      ${i?'':I.check({s:13})}${f}</button>`).join('')}</div>`;
+  const tail=`${tabbar("history")}${hbar()}`;
+
+  if(st==="empty") return `${head}
+    <div class="empty" style="padding-top:var(--s-12)">
+      <span class="art">${I.list({s:30})}</span>
+      <h4>No charges yet</h4>
+      <p>Your first charge will appear here with its receipt, to the pesewa.</p>
+      <div style="width:100%;max-width:240px;margin-top:var(--s-4)">
+        <button class="btn btn-line" data-nav="map">Find a charger</button></div>
+    </div></div>${tail}`;
+
+  if(st==="loading") return `${head}
+    <div class="pad">
+      <div class="lede"><span class="lab">Spent in September · GHS</span>
+        <span class="skel" style="display:block;width:180px;height:38px"></span></div>
+      <div class="skel" style="height:14px;width:220px;margin-top:var(--s-4)"></div>
+      <div class="ghd"><span class="lab-i">Charges</span></div>
+      <div class="group closed">
+        ${[0,1,2,3].map(()=>`<div class="lrow tall">
+          <span class="ic skel" style="border:0"></span>
+          <span class="grow"><span class="skel" style="display:block;height:15px;width:62%"></span>
+            <span class="skel" style="display:block;height:11px;width:44%;margin-top:var(--s-2)"></span></span>
+          <span class="skel" style="width:72px;height:15px"></span></div>`).join('')}
+      </div>
+    </div></div>${tail}`;
+
+  return `<div class="guard${st==="default"?" has-act":""}">${head}
+    <div class="pad">
+      <div class="lede">
+        <span class="lab">Spent in September · GHS</span>
+        <span class="f-lead" style="display:block">${m.amt.toLocaleString("en-GB",{minimumFractionDigits:2})}</span>
+      </div>
+      <div class="statline undernote">
+        <span>${m.n}<i>charges</i></span><span>${m.kwh}<i>kWh</i></span>
+        <span>${m.km.toLocaleString("en-GB")}<i>km added</i></span>
+      </div>
+
+      ${st==="error"?`<div class="tip bad" style="margin-top:var(--s-5)"><span class="b">${I.alert({s:15})}</span>
+        <span class="tx">We could not load your charges. These are the ones saved on this phone.
+          <br><button class="act">Try again</button></span></div>`:''}
+      ${st==="offline"?`<div class="tip" style="margin-top:var(--s-5)"><span class="b">${I.clock({s:15})}</span>
+        <span class="tx">Showing your charges saved on this phone. Last updated <b>${NOW}</b>.</span></div>`:''}
+
+      <div class="ghd"><span class="lab-i">Newest first</span>
+        <span class="r lab">GHS</span></div>
+      <div class="group closed">
+        ${rows.map((x,i)=>{
+          const lv=i===0&&st==="default";
+          return `<button class="lrow tall" data-${lv?'nav="session"':`sess="${i}"`}>
+          <span class="ic">${I.boltF({s:18})}</span>
+          <span class="grow"><span class="nm trunc">${sStn(x).n}</span>
+            <span class="sub trunc">${x.kwh} kWh · ${x.mins} min${lv?'':` · Bay ${x.bay}`}</span>
+            ${x.idle?`<span class="lab-sm is-caution" style="display:block;margin-top:var(--s-1)">
+              Includes ${sIdle(x).toFixed(2)} idle fee</span>`:''}</span>
+          <span class="rdg">${lv
+            ? `<span class="flag live"><i></i>Charging</span>
+               <span class="lab-sm">${sAmt(x).toFixed(2)} so far</span>`
+            : `<span class="f-row">${sAmt(x).toFixed(2)}</span>
+               <span class="lab-sm">${x.dd}</span>`}</span>
+        </button>`;}).join('')}
+      </div>
+
+      <p class="t-note" style="text-align:center;margin-top:var(--s-5)">That is everything from September.</p>
+      <div class="row" style="justify-content:center">
+        <button class="btn-quiet">Show earlier charges</button></div>
+      <div class="tail"></div>
+    </div>
+  </div>${tail}</div>`;
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   12b · RECEIPT — a document, not a dashboard
+   So it is drawn as one: a centred head with the emblem, the reference, the
+   stamp, then four ruled sections and a total closed by the heavy rule. There
+   is no enormous figure and no gauge on this screen, deliberately — COMPLETE
+   already had the moment at 118 px, and repeating it would make the receipt a
+   worse copy of the screen before it. Every amount is derived from the session
+   it belongs to: 24.8 × 5.50 = 136.40, + 2.00 = 138.40, and the idle line on
+   the 03 Sep receipt is 6 × 0.50 = 3.00.
+   ═══════════════════════════════════════════════════════════════════════════ */
+S.receipt=(st="default")=>{
+  const x=SESSIONS[ST.sess]||SESSIONS[0], d=sStn(x), b=sBay(x)||{id:"—",c:"—"};
+  const e=sEnergy(x), idle=sIdle(x), tot=sAmt(x), ref=sRef(x);
+  const fail=st==="failed", wait=st==="pending";
+  const paid=x.pay==="momo"?WHO.momo:WHO.card;
+  const stamp=fail?`<span class="flag off"><i></i>Not charged</span>`
+    :wait?`<span class="flag warn"><i></i>Settling</span>`
+    :`<span class="flag ok"><i></i>Paid</span>`;
+  return `${sb()}
+  <div class="body">
+    ${navhd("Receipt","history",`<button class="ibtn" aria-label="Share this receipt">${I.share({s:19})}</button>`)}
+
+    <div class="pad">
+      <div class="rhd">
+        <img src="${MARK}" data-logo="mark" alt="">
+        <span class="lab-lg">Spero Energy Resources</span>
+        <span class="ref">${ref}</span>
+        ${stamp}
+      </div>
+
+      <div class="ghd"><span class="lab-i">Session</span>
+        <span class="r lab">${x.dd}</span></div>
+      <div class="group closed">
+        <div class="fact"><span class="k">Station</span><span class="v">${d.n}</span></div>
+        <div class="fact"><span class="k">Bay</span>
+          <span class="v">${x.bay} · ${b.id} · ${b.c}</span></div>
+        <div class="fact"><span class="k">Started</span>
+          <span class="v">${x.dd} · ${sStart(x)}</span></div>
+        <div class="fact"><span class="k">Stopped</span>
+          <span class="v">${x.dd} · ${x.end}</span></div>
+      </div>
+
+      <div class="ghd"><span class="lab-i">Energy</span></div>
+      ${fail
+        ? `<div class="tip bad"><span class="b">${I.alert({s:15})}</span>
+            <span class="tx">Power never started, so nothing was charged. The ${ghs(FEE)} hold was released
+              at <b>${addMins(sStart(x),3)}</b>.</span></div>`
+        : `<div class="statline" style="padding:var(--s-3) 0;border-top:1px solid var(--rule-2);
+             border-bottom:1px solid var(--rule-2)">
+            <span>${x.kwh}<i>kWh</i></span><span>${x.mins}<i>min</i></span>
+            <span>${x.soc}→${sSoc(x)}<i>per cent</i></span>
+            <span>${sKm(x)}<i>km added</i></span>
+          </div>`}
+
+      <div class="ghd"><span class="lab-i">Charges</span>
+        <span class="r lab">GHS</span></div>
+      <div class="money"><span>Energy · ${fail?'0.0':x.kwh} kWh × ${TARIFF.toFixed(2)}</span>
+        <b>${(fail?0:e).toFixed(2)}</b></div>
+      <div class="money"><span>Session fee</span><b>${(fail?0:FEE).toFixed(2)}</b></div>
+      <div class="money${idle&&!fail?' warn':' nil'}"><span>Idle fee · ${fail?0:x.idle} min${
+        idle&&!fail?` × ${ghs(IDLE)}`:''}
+        ${idle&&!fail?'':`<small>Unplugged inside the ${GRACE}-minute grace</small>`}</span>
+        <b>${(fail?0:idle).toFixed(2)}</b></div>
+      <div class="money total"><span>Total</span><b>${ghs(fail?0:tot)}</b></div>
+
+      ${idle&&!fail?`<div class="tip warn" style="margin-top:var(--s-4)"><span class="b">${I.clock({s:15})}</span>
+        <span class="tx">Your car stopped drawing power at <b>${x.end}</b> and was unplugged
+          ${x.idle} minutes after the ${GRACE}-minute grace.</span></div>`:''}
+
+      <div class="ghd"><span class="lab-i">Paid with</span></div>
+      <div class="group closed">
+        <div class="lrow tall">
+          <span class="ic">${I.card({s:19})}</span>
+          <span class="grow"><span class="nm">${x.pay==="momo"?"MTN MoMo":"Visa"}</span>
+            <span class="sub">${x.pay==="momo"?"··· 8842":"··· 4021"} · ${x.dd} ${x.end}</span></span>
+          <span class="lab">${wait?"Waiting":fail?"Released":"Settled"}</span>
+        </div>
+      </div>
+
+      ${wait
+        ? `<div class="tip" style="margin-top:var(--s-4)"><span class="b">${I.clock({s:15})}</span>
+            <span class="tx">MoMo confirmations can take a few minutes. Nothing more will be taken.</span></div>`
+        : fail ? ''
+        : `<div class="tip ok" style="margin-top:var(--s-4)"><span class="b">${I.check({s:15})}</span>
+            <span class="tx">Paid from ${paid}. Your wallet balance is
+              <b>${isLive(x)?after().toFixed(2):BAL.toFixed(2)} GHS</b>.</span></div>`}
+
+      <div class="splitact" style="margin-top:var(--s-5)">
+        ${fail?'':`<button>${I.dl({s:16})}Download PDF</button>`}
+        <button>${I.share({s:16})}Share</button>
+      </div>
+      <div class="row" style="justify-content:center;margin-top:var(--s-2)">
+        <button class="btn-quiet" data-stn="${x.s}">Open ${d.n}</button></div>
+      <div class="row" style="justify-content:center">
+        <button class="btn-quiet">Something looks wrong</button></div>
+      <div class="tail"></div>
+    </div>
+  </div>`;
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   13 · GARAGE — the car every estimate in the app comes from
+   So the car is the screen, and the figure over it is the one thing a driver
+   actually feels: 60.5 kWh × 5.8 km/kWh = 351 km on a full battery. Every
+   minute and every kilometre anywhere in this product is derived from the two
+   numbers printed under that drawing, and the tip says so in one sentence.
+   The charge limit lives here and on the session screen and writes the same
+   TARGET, so moving it here moves home's datum and the arrival clock with it.
+   ═══════════════════════════════════════════════════════════════════════════ */
+S.garage=(st="default")=>{
+  const v=veh(), range=Math.round(v.cap*v.eff), others=VEHICLES.filter(x=>x!==v);
+  const head=`${sb()}
+  <div class="body">
+    ${navhd("My vehicles","profile",`<button class="ibtn" aria-label="Add a vehicle">${I.plus({s:21})}</button>`)}`;
+  const tail=`${tabbar("profile")}${hbar()}`;
+
+  if(st==="empty") return `${head}
+    <div class="empty" style="padding-top:var(--s-10)">
+      <span class="art">${I.car({s:30})}</span>
+      <h4>No vehicle yet</h4>
+      <p>Add your car and SPERO can tell you how long a charge will take and how far it gets you.
+        You can charge without one.</p>
+      <div style="width:100%;max-width:260px;margin-top:var(--s-4)">
+        <button class="btn btn-ink">${I.plus({s:18})}Add a vehicle</button>
+        <div class="row" style="justify-content:center;margin-top:var(--s-1)">
+          <button class="btn-quiet" data-nav="profile">Not now</button></div>
+      </div>
+    </div>
+    <div class="pad"><div class="tip warn"><span class="b">${I.info({s:15})}</span>
+      <span class="tx">Without a car, every screen that shows km or minutes falls back to
+        <b>kWh and cedis only</b>. That is the whole cost of skipping this.</span></div>
+      <div class="tail"></div></div>
+  </div>${tail}`;
+
+  return `${head}
+    <div class="pad">
+      <div class="row btw" style="padding:var(--s-2) 0 var(--s-4)">
+        <span class="t-h2 trunc">${v.nick}</span>
+        <span class="flag ok"><i></i>Default</span>
+      </div>
+      <div class="carbed">${CAR()}</div>
+
+      <div class="lede">
+        <span class="lab">Km on a full battery</span>
+        <span class="f-mega">${range}</span>
+      </div>
+      <div class="statline undernote">
+        <span>${v.cap}<i>kWh usable</i></span><span>${v.c}</span><span>${v.eff}<i>km / kWh</i></span>
+      </div>
+      <div class="ghd"><span class="lab-i">On the road</span></div>
+      <div class="group closed">
+        <div class="fact"><span class="k">Number plate</span><span class="v">${v.plate}</span></div>
+        <div class="fact"><span class="k">Socket</span><span class="v">${v.c}</span></div>
+      </div>
+      <div class="splitact bad">
+        <button>Edit</button><button>Remove</button>
+      </div>
+
+      <div class="ghd"><span class="lab-i">Charge limit</span>
+        <span class="r lab">Used everywhere</span></div>
+      <div class="sliderhd"><span class="lab">Charge to</span><b>${TARGET}%</b></div>
+      <label class="slider">
+        <span class="trk"><i style="width:${((TARGET-50)/50*100).toFixed(0)}%"></i></span>
+        <input type="range" min="50" max="100" step="5" value="${TARGET}" data-target
+          aria-label="Charge limit, per cent">
+      </label>
+      <p class="t-note undernote">We stop telling you to keep waiting at this point. You can change it
+        during any charge. At ${TARGET}% this car holds ${(v.cap*TARGET/100).toFixed(1)} kWh, which is
+        about ${Math.round(v.cap*TARGET/100*v.eff)} km.</p>
+
+      ${others.length?`<div class="ghd"><span class="lab-i">Other vehicles</span></div>
+      <div class="group closed">
+        ${others.map(o=>`<button class="lrow tall">
+          <span class="ic">${I.car({s:19})}</span>
+          <span class="grow"><span class="nm">${o.nick}</span>
+            <span class="sub">${o.cap} kWh · ${o.c}</span></span>
+          <span class="btn-quiet" style="pointer-events:none">Make default</span>
+        </button>`).join('')}
+      </div>`:''}
+
+      <button class="btn btn-line" style="margin-top:var(--s-5)">${I.plus({s:18})}Add a vehicle</button>
+
+      <div class="tip" style="margin-top:var(--s-5)"><span class="b">${I.info({s:15})}</span>
+        <span class="tx">We use the battery size and the connector to work out your range and how long a
+          charge will take. Nothing else.</span></div>
+      <div class="tail"></div>
+    </div>
+  </div>${tail}`;
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   14 · FAVORITES — take me back to the place I use
+   Two lists in one order the driver chose, never re-sorted by distance: a
+   shortlist is a memory and a list that reshuffles is a list you cannot learn.
+   Every row carries its live count in the same figure column home's Nearby rows
+   use, and a separate 44 px target that goes straight to navigation. Nothing on
+   this screen is live energy, so there is no orange on it at all; the count is
+   stamped with the time it was true instead.
+   ═══════════════════════════════════════════════════════════════════════════ */
+S.favorites=(st="default")=>{
+  const unknown=st==="offline"||st==="error";
+  const free=s=>s.st==="idle"?0:baysFor(s).filter(b=>b.st==="ok").length;
+  const row=(s,saved)=>`<div class="lrow tall">
+    <button class="grow" data-stn="${s.id}" style="min-height:var(--tap);padding:0;text-align:left">
+      <span class="nm trunc">${s.n}</span>
+      <span class="sub trunc">${s.km} km · ${s.kw} kW · ${s.open.indexOf("24")>-1?"24 h":s.open.replace(/:00/g,"").replace(" – ","–")}</span>
+    </button>
+    <span class="rdg">
+      <span class="f-row${unknown||s.st==="idle"?" is-off":""}">${unknown?"—":s.st==="idle"?"—":free(s)+"/"+s.tot}</span>
+      <span class="lab-sm">${unknown?"Unknown":s.st==="idle"?"Offline":"Free"}</span></span>
+    ${saved
+      ? `<button class="ibtn" data-nav="navigate" data-stn="${s.id}" aria-label="Navigate to ${s.n}">${I.nav({s:19})}</button>`
+      : `<button class="ibtn" aria-label="Save ${s.n}">${I.heart({s:19})}</button>`}
+  </div>`;
+  const favs=STATIONS.filter(s=>isFav(s.id)), rest=STATIONS.filter(s=>!isFav(s.id));
+  const head=`${sb()}
+  <div class="body">
+    ${navhd("Saved stations","profile",`<button class="ibtn" data-nav="map" aria-label="Show saved stations on the map">${I.map({s:20})}</button>`)}`;
+  const tail=`${tabbar("profile")}${hbar()}`;
+
+  if(st==="empty") return `${head}
+    <div class="empty" style="padding-top:var(--s-10)">
+      <span class="art">${I.heart({s:30})}</span>
+      <h4>No saved stations yet</h4>
+      <p>Tap the heart on any station and it will appear here for one-tap navigation.</p>
+      <div style="width:100%;max-width:240px;margin-top:var(--s-4)">
+        <button class="btn btn-line" data-nav="map">Browse the map</button></div>
+    </div></div>${tail}`;
+
+  return `${head}
+    <div class="pad">
+      <div class="ghd"><span class="lab-i">Saved</span>
+        <span class="r lab">As you saved them</span></div>
+      <div class="group closed">${favs.map(s=>row(s,true)).join('')}</div>
+
+      <div class="tip${unknown?'':' '}" style="margin-top:var(--s-4)"><span class="b">${I.clock({s:15})}</span>
+        <span class="tx">${unknown
+          ? `We cannot check availability right now. Navigation still works, and the last counts we had were from <b>${NOW}</b>.`
+          : `Bay counts were last checked at <b>${NOW}</b>. A bay can be taken before you arrive.`}</span></div>
+
+      <div class="ghd"><span class="lab-i">Nearby, not saved</span></div>
+      <div class="group closed">${rest.map(s=>row(s,false)).join('')}</div>
+      <p class="t-note undernote">The heart saves a station here. On the station screen the same
+        thing is the <b>Save</b> action at the top right, and tapping it again removes it.</p>
+      <div class="tail"></div>
+    </div>
+  </div>${tail}`;
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   15 · NOTIFICATIONS — what happened while I was not looking
+   Three kinds of thing and no fourth: my session, my money, the network. The
+   unread mark is an INK square, not a green dot — green already means ready in
+   this product, and a green dot here would read as "this is live" rather than
+   "you have not seen it". A notification's second line is a sentence, so it is
+   the only list row in the set set in Archivo rather than tracked mono.
+   ═══════════════════════════════════════════════════════════════════════════ */
+S.notifs=(st="default")=>{
+  const F=["All","Charging","Money","Network"];
+  const head=`${sb()}
+  <div class="body">
+    ${navhd("Notifications","home",`<button class="btn-quiet">Mark all read</button>`)}
+    <div class="chiprow">${F.map((f,i)=>`<button class="chip${i?'':' on'}" aria-pressed="${!i}">
+      ${i?'':I.check({s:13})}${f}</button>`).join('')}</div>`;
+  const tail=`${tabbar("home")}${hbar()}`;
+
+  if(st==="empty") return `${head}
+    <div class="empty" style="padding-top:var(--s-12)">
+      <span class="art">${I.bell({s:30})}</span>
+      <h4>Nothing new</h4>
+      <p>We tell you when a charge starts, when it finishes, and when money moves.</p>
+    </div></div>${tail}`;
+
+  if(st==="off") return `${head}
+    <div class="empty" style="padding-top:var(--s-12)">
+      <span class="art">${I.bell({s:30})}</span>
+      <h4>Notifications are off</h4>
+      <p>Turn them on and SPERO can warn you before an idle fee starts.</p>
+      <div style="width:100%;max-width:260px;margin-top:var(--s-4)">
+        <button class="btn btn-ink">Turn on notifications</button></div>
+    </div></div>${tail}`;
+
+  /* a notification opens the record it is actually about, matched against the
+     model by its own reference or amount — a fixed index sent three of these
+     six rows to the wrong receipt and the wrong station */
+  const dest=n=>{
+    if(n.k==="chg") return 'data-nav="session"';
+    const body=n.b();
+    const i=SESSIONS.findIndex(x=>body.includes(sRef(x))||body.includes(ghs(sAmt(x))));
+    if(n.k==="money") return i>-1?`data-sess="${i}"`:'data-nav="wallet"';
+    const s=STATIONS.find(x=>n.t.startsWith(x.n));
+    return s?`data-stn="${s.id}"`:'data-nav="map"';
+  };
+  return `${head}
+    <div class="pad">
+      ${st==="ask"?`<div class="tip" style="margin-top:var(--s-3)"><span class="b">${I.bell({s:15})}</span>
+        <span class="tx">Turn on notifications and we will warn you before the idle fee starts.
+          <br><button class="act">Turn on</button></span></div>`:''}
+      <div class="ghd"><span class="lab-i">Newest first</span>
+        <span class="r lab">${unread()} unread</span></div>
+      <div class="group closed">
+        ${NOTIFS.map(n=>`<button class="lrow tall nrow${n.new?' unread':''}" ${dest(n)}>
+          <span class="ic">${ICON[n.k]({s:18})}</span>
+          <span class="grow">
+            <span class="row btw" style="gap:var(--s-2);align-items:baseline">
+              <span class="nm">${n.t}</span>
+              <span class="lab when">${n.at}</span>
+              <span class="new${n.new?'':' seen'}"></span></span>
+            <span class="sub trunc" style="margin-top:var(--s-1)">${n.b()}</span></span>
+        </button>`).join('')}
+      </div>
+      <p class="t-note" style="text-align:center;margin-top:var(--s-5)">Notifications older than 30 days
+        are removed.</p>
+      <div class="tail"></div>
+    </div>
+  </div>${tail}`;
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   16 · PROFILE — a directory, not a form
+   Four groups, and every row in the first one carries its own current value, so
+   the driver can read the state of their account without opening anything. The
+   values are read from the model — the balance from BAL, the car from veh(),
+   the saved count from ST.favs, the charge count from month() — so this screen
+   cannot drift from the four screens it links to. There is no headline figure
+   and no colour beyond the verified stamp: a directory that shouts is a
+   directory you have to read twice.
+   ═══════════════════════════════════════════════════════════════════════════ */
+S.profile=(st="default")=>{
+  const v=veh(), m=month(), nocar=st==="novehicle";
+  const r=(ic,nm,sub,nav,extra="")=>`<button class="lrow tall"${nav?` data-nav="${nav}"`:''}>
+    <span class="ic">${ic({s:19})}</span>
+    <span class="grow"><span class="nm trunc">${nm}</span>
+      ${sub?`<span class="sub trunc">${sub}</span>`:''}</span>${extra}
+  </button>`;
+  return `${sb()}
+  <div class="body">
+    ${navhd("Profile",null,`<button class="btn-quiet">Edit</button>`)}
+
+    <div class="pad">
+      <div class="row" style="gap:var(--s-4);padding:var(--s-2) 0 var(--s-4)">
+        <span class="avatar lg">${WHO.initials}</span>
+        <span class="grow">
+          <span class="t-h2 trunc" style="display:block">${WHO.first} ${WHO.last}</span>
+          <span class="lab" style="display:block;margin-top:var(--s-2)">Your account is your number</span></span>
+      </div>
+      <div class="row btw" style="padding-bottom:var(--s-5)">
+        <span class="f-row">${WHO.msisdn}</span>
+        <span class="flag ok"><i></i>Verified</span>
+      </div>
+
+      <div class="ghd"><span class="lab-i">Your SPERO</span></div>
+      <div class="group closed">
+        ${r(I.card,"Wallet and payment",`${BAL.toFixed(2)} GHS · ${WHO.momo}`,"wallet")}
+        ${nocar
+          ? r(I.car,"Add your car","For range and time estimates","garage")
+          : r(I.car,"My vehicles",`${v.nick} · ${v.c}`,"garage")}
+        ${r(I.heart,"Saved stations",`${ST.favs.length} saved`,"favorites")}
+        ${r(I.list,"Charging history",`${m.n} charges in September`,"history")}
+      </div>
+
+      <div class="ghd"><span class="lab-i">Settings</span></div>
+      <div class="group closed">
+        ${r(I.bell,"Notifications","Charging, money and network","notifs",
+            `<span class="lab">${unread()} new</span>`)}
+        ${r(document.documentElement.dataset.app==="dark"?I.moon:I.sun,"Appearance",
+            document.documentElement.dataset.app==="dark"?"Dark":"Light")}
+        ${r(I.plug,"Charge limit",`${TARGET}%`,"garage")}
+        ${r(I.shield,"Privacy and data","What we store, and deleting it")}
+      </div>
+
+      <div class="ghd"><span class="lab-i">Help</span></div>
+      <div class="group closed">
+        ${r(I.info,"How charging works","The first-run explainer, any time")}
+        ${r(I.alert,"Report a problem with a charger",`Last used: ${stn().n}`)}
+        ${r(I.user,"Contact SPERO","WhatsApp or call")}
+      </div>
+
+      <div class="ghd"><span class="lab-i">Legal</span></div>
+      <div class="group closed">
+        <button class="lrow"><span class="grow"><span class="nm">Terms of use</span></span></button>
+        <button class="lrow"><span class="grow"><span class="nm">Privacy notice</span></span></button>
+        <button class="lrow"><span class="grow"><span class="nm">Tariffs</span>
+          <span class="sub trunc">${TARIFF.toFixed(2)} / kWh · ${FEE.toFixed(2)} session · ${IDLE.toFixed(2)} / min</span></span></button>
+      </div>
+
+      <div class="row" style="justify-content:center;margin-top:var(--s-6)">
+        <button class="btn-quiet">Sign out</button></div>
+      <p class="t-note" style="text-align:center;margin-top:var(--s-3)">SPERO Charge 3.0 ·
+        Spero Energy Resources Limited</p>
+      <div class="tail"></div>
+    </div>
+  </div>
+  ${tabbar("profile")}${hbar()}`;
+};
+
+/* ═══════════════ notes panel ═══════════════ */
+window.__NOTES = Object.assign(window.__NOTES||{}, {
+ wallet:{sub:"The balance, and the one thing moving it",
+  why:"The balance is the screen and it is <b>ink</b>, because in this direction money is ink and the mono GHS beside it carries the meaning. Directly under it sits the only thing changing that figure — the charge running right now — as this screen's single orange field, with what it will leave behind stated inside it. 412.60 − 138.40 = 274.20, which is the same figure the receipt quotes.",
+  keys:["<b>The pending session is the orange field</b>, so the screen takes <code>.has-act</code> and every money figure on it demotes to ink. Orange here is the energy still flowing, never the money",
+   "<b>MoMo is the default method and is drawn as the selected row</b> — a 3 px ink rule and a tick, no fill, because a filled row is a box and this direction has no boxes. Visa sits under it and the third row adds Telecel Cash or AT Money",
+   "The ledger is <b>MoMo movements only</b>. Tema Motorway on 06 Sep settled against the Visa card, so it is not in this ledger and the sentence underneath says so rather than letting the column quietly not add up",
+   "Every charge row is <code>sAmt()</code> of its own session and opens that session's receipt; the one top-up is the same GHS 200.00 movement the notification reports",
+   "<b>≈ 75 kWh</b> is the balance divided by the tariff. A cedi figure means nothing to a first-time EV driver until it is said in kWh"],
+  spec:[["Lead figure","118 px · ink"],["Field","orange · the live session"],["Guard",".has-act · money to ink"],["Ledger","MoMo only · 4 rows"]]},
+
+ history:{sub:"One month figure, then the receipts",
+  why:"The month's spend is the headline and the three figures that explain it run beneath it as a single dense line, not as a second board — a summary block stacked above six rows is six objects too many. Every amount is <code>sAmt()</code> of the session whose receipt it opens, so the column and the document cannot disagree.",
+  keys:["<b>The top row is the charge that is still running.</b> It carries the set's one live flag instead of an amount, states <code>138.40 so far</code> under it, and opens the <b>session</b> — a running session has no receipt yet",
+   "The month figures include that running charge, because 24.8 kWh really has been delivered: <code>6 charges · 184 kWh · 1,067 km · GHS 1,027.00</code>, all from <code>month()</code>, the same function home reads",
+   "<b>03 Sep carries a third line in amber</b> — <i>includes GHS 3.00 idle fee</i> — because an amount a driver cannot explain is an amount they will dispute. It is 6 min × GHS 0.50, derived",
+   "No chart. The driver came for a number and a receipt, and a chart of six bars is a decoration standing between them",
+   "Never grouped by station. Time is the axis a driver remembers"],
+  spec:[["Lead figure","38 px · ink + GHS"],["Summary","statline, not a board"],["Rows","6 · 64 px · data-sess"],["Orange","the live flag only"]]},
+
+ receipt:{sub:"A document, not a dashboard",
+  why:"So it is drawn as one: a centred head with the emblem and the reference, a stamp, then four ruled sections closing on the heavy rule. There is deliberately no enormous figure and no gauge here — <b>complete</b> already had that moment at 118 px, and repeating it would make the receipt a worse copy of the screen before it.",
+  keys:["<b>The emblem stands alone on the stock</b> — no plate, no disc, no rule behind it — and is dropped entirely on night, where its navy dome cannot be read and there is no reversed version. The tracked caps become the whole lockup",
+   "<b>136.40 + 2.00 + 0.00 = 138.40</b>, computed from the session, never typed. The idle line on the 03 Sep receipt is <code>6 min × GHS 0.50 = 3.00</code> in amber with the sentence that explains it",
+   "The total is the one orange figure on the screen, which it is allowed to be because this screen has no orange fill anywhere",
+   "<b>The station name is a button</b>, so a receipt is a way back to the place it happened. Nothing here is a dead end and there is no tab bar — this is a pushed document",
+   "The wallet balance is quoted once, as the balance <i>after</i> this receipt, so the two screens state the same 274.20"],
+  spec:[["Head","centred · emblem 36 px"],["Total","26 px · orange"],["Sections","4 · ruled"],["States","paid · settling · not charged"]]},
+
+ garage:{sub:"The car every estimate comes from",
+  why:"The car is the screen, drawn in the plot's own hairline language and original to SPERO — no manufacturer's render, silhouette or badge anywhere near it. The figure over it is the one a driver actually feels: 60.5 kWh × 5.8 km/kWh = <b>351 km</b> on a full battery. Every minute and kilometre in this product comes from the two numbers printed under that drawing.",
+  keys:["<b>The charge limit lives here and on the session screen and writes the same <code>TARGET</code></b>. Move it here and home's datum, the time to go and the arrival clock all move with it",
+   "The sentence under the slider is arithmetic, not advice: at 80% this car holds 48.4 kWh and 281 km",
+   "<b>Remove is a text action in a split, not a red button.</b> Removing a car is normal housekeeping; red is for faults",
+   "The empty state states the cost of skipping in the same breath as the skip — every km and minute in the app falls back to kWh and cedis — because a consequence discovered later is a consequence that was hidden",
+   "No VIN, no charging curve, no AC limit. A driver made to answer those will abandon the screen"],
+  spec:[["Lead figure","351 km · derived"],["Plate","332 × 160 · drawn"],["Limit","50–100% · step 5"],["Orange","the setpoint only"]]},
+
+ favorites:{sub:"The shortlist, in the order it was built",
+  why:"A shortlist is a memory, so it is never re-sorted by distance: a list that reshuffles is a list you cannot learn. Each row carries its live count in the same figure column home's Nearby rows use, and a separate 44 px target that goes straight to navigation. Nothing here is live energy, so there is no orange on this screen at all.",
+  keys:["<b>Two targets per row, both 44 px</b>: the row opens the station, the nav button starts the journey. One tap from this screen to driving, which is the whole point of a shortlist",
+   "<b>The count is stamped with the time it was true</b> — last checked 14:12 — and in the offline state it becomes an em dash labelled <i>unknown</i> rather than a stale number pretending to be live",
+   "The second list makes the screen useful before anything is saved, and makes the save gesture discoverable: the same heart, in the same place, on a row that is not yet saved",
+   "Tema Motorway reads <code>— / offline</code> in the same column the others read <code>6/8 free</code>, so the column is still a column",
+   "Removal is the heart on the station screen toggled off. One mechanism, not two, and never swipe-only, which is invisible"],
+  spec:[["Rows","64 px · two targets"],["Reading","figure column · tabular"],["Order","as saved, never sorted"],["Colour","none"]]},
+
+ notifs:{sub:"Three kinds of thing, and no fourth",
+  why:"My session, my money, the network. A fifth category means this stream is being used as a marketing channel, and a driver who mutes it to stop offers also mutes the idle-fee warning — which is the one notification in this product that may interrupt with sound.",
+  keys:["<b>The unread mark is an ink square, not a green dot.</b> Green already means ready here, so a green dot would read as <i>this is live</i> rather than <i>you have not seen it</i>",
+   "This is the only list in the set whose second line is a <b>sentence</b>, so it is the only one set in Archivo rather than tracked mono. A reading and a sentence are not the same object",
+   "Each row goes where its event lives: a charging row opens the session, a money row opens its receipt, a network row opens the station it is about",
+   "The time sits on the first line beside the event, which leaves the sentence the full width instead of squeezing it against a right-hand column",
+   "<b>Nothing on this screen is orange</b>, including the charging row. The session itself is live; a notification about it is a record, and a record is not energy in motion"],
+  spec:[["Rows","6 · 2 unread"],["Unread","8 px ink square"],["Detail","Archivo 13 px"],["Categories","4, and a ceiling"]]},
+
+ profile:{sub:"A directory, not a form",
+  why:"Four groups, and every row in the first carries its own current value, so the state of the account can be read without opening anything. The values come from the model — the balance from <code>BAL</code>, the car from <code>veh()</code>, the count from <code>ST.favs</code>, the charges from <code>month()</code> — so this screen cannot drift from the four it links to.",
+  keys:["<b>No toggle for anything that has its own screen.</b> Appearance opens three options because three options need three options, and the charge limit opens the garage, where it actually lives",
+   "<b>Sign out is a quiet text action, not a red button</b>, and it is one tap from the top of this screen. Signing out is normal",
+   "<b>No headline figure and no colour but the verified stamp.</b> A directory that shouts is a directory you have to read twice; the balance stays in ink alongside the other three values so the eye runs down a list rather than being pulled to one row",
+   "The Tariffs row reads GHS 5.50 / kWh, GHS 2.00 and GHS 0.50 / min straight from the model, so the legal page cannot drift from what the app charges",
+   "The only account identity is the phone number. There is no customer ID in this product"],
+  spec:[["Identity","avatar 72 px · +233"],["Groups","4 · hairline-ruled"],["Values","read from the model"],["Colour","the verified flag"]]}
+});
+})();
+</script>

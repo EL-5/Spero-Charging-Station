@@ -1,0 +1,723 @@
+<style>
+/* documentation chrome only — layout for the two reference tabs. No product
+   token is defined here; everything coloured resolves to c-a. */
+/* two stocks side by side where there is room, stacked where there is not —
+   so a narrow card never squeezes a component into a column it was not drawn
+   for, which would misrepresent the component rather than the card */
+.twin{display:grid;grid-template-columns:repeat(auto-fit,minmax(236px,1fr));gap:10px}
+.demo{position:relative}
+.dlab{display:block;font:600 8.5px/1 var(--f-m);letter-spacing:.18em;text-transform:uppercase;
+  color:var(--ws-ink-3);margin:0 0 6px}
+.demo.pad0{padding:0;overflow:hidden}
+.law{width:100%;border-collapse:collapse;font-size:12.5px}
+.law th{text-align:left;font:600 9.5px/1 var(--f-m);letter-spacing:.16em;text-transform:uppercase;
+  color:var(--ws-ink-3);padding:0 12px 9px 0;border-bottom:1px solid var(--ws-line);white-space:nowrap}
+.law td{padding:10px 12px 10px 0;border-bottom:1px solid var(--ws-line);
+  color:var(--ws-ink-2);vertical-align:top;line-height:1.5}
+.law td:first-child{color:var(--ws-ink);font-weight:600;white-space:nowrap}
+.law .sw{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-right:7px;
+  border:1px solid var(--ws-line)}
+.audit{width:100%;border-collapse:collapse;font:500 12px/1.4 var(--f-m)}
+.audit th{text-align:left;font:600 9.5px/1 var(--f-m);letter-spacing:.16em;text-transform:uppercase;
+  color:var(--ws-ink-3);padding:0 12px 9px 0;border-bottom:1px solid var(--ws-line);white-space:nowrap}
+.audit td{padding:8px 12px 8px 0;border-bottom:1px solid var(--ws-line);color:var(--ws-ink-2)}
+.audit td.fig{text-align:right;color:var(--ws-ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.audit .ch{display:inline-block;width:13px;height:13px;border:1px solid var(--ws-line);
+  vertical-align:-2px;margin-right:6px}
+.audit .pass{color:var(--grass-700)} .audit .exempt{color:var(--ws-ink-3)}
+.audit .fail{color:var(--red-700)}
+:root[data-theme="dark"] .audit .pass{color:var(--grass-300)}
+:root[data-theme="dark"] .audit .fail{color:var(--red-300)}
+.auditwrap{overflow-x:auto}
+.spec{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:baseline;
+  padding:12px 0;border-bottom:1px solid var(--ws-line)}
+.spec:last-child{border-bottom:0}
+.spec .m{font:500 10.5px/1.5 var(--f-m);color:var(--ws-ink-3)}
+.spec .m b{display:block;color:var(--ws-ink);font:600 9.5px/1.6 var(--f-m);letter-spacing:.14em;
+  text-transform:uppercase}
+.spec .s{min-width:0;overflow:hidden}
+.mo .r{display:grid;grid-template-columns:104px 1fr 54px;gap:12px;align-items:center;
+  padding:9px 0;border-bottom:1px solid var(--ws-line);font:500 10.5px/1 var(--f-m);
+  letter-spacing:.14em;text-transform:uppercase;color:var(--ws-ink-3)}
+.mo .r:last-child{border-bottom:0}
+.mo .bar{height:4px;background:var(--ws-line);position:relative;overflow:hidden}
+.mo .bar i{position:absolute;inset:0 auto 0 0;background:var(--ws-accent)}
+.mo .ms{text-align:right;color:var(--ws-ink);font-variant-numeric:tabular-nums}
+.ctr{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+</style>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════════════════
+   FOUNDATIONS + COMPONENTS — the written reference.
+   Every demo on these two tabs is the real component, rendered from the real
+   CSS. There are no pictures of components anywhere in this document, so it
+   cannot drift from the system it documents, and the contrast audit at the foot
+   of Foundations is computed in the browser out of the same custom properties
+   the stylesheet resolves.
+   ═══════════════════════════════════════════════════════════════════════════ */
+(function(){
+
+/* ── the resolver ─────────────────────────────────────────────────────────
+   Nothing on these two tabs types a hex. Every swatch, every value printed
+   beside it and every contrast figure is read back out of the browser: a probe
+   element inside the theme being documented is given `color: var(--token)` and
+   its resolved colour is what gets drawn and measured. The documentation is
+   therefore subject to the same law as the product — change a token in c-a and
+   this tab changes with it, or it is wrong in a way that shows. */
+const _host = document.createElement('div');
+_host.setAttribute('aria-hidden','true');
+_host.style.cssText = 'position:absolute;left:-9999px;top:0;width:1px;height:1px;overflow:hidden';
+const _paper = document.createElement('div'), _panel = document.createElement('div');
+_paper.className = 't-paper'; _panel.className = 't-panel';
+_host.appendChild(_paper); _host.appendChild(_panel); document.body.appendChild(_host);
+
+const _cache = {};
+function rgbOf(token, theme){
+  const key = (theme || 'paper') + token;
+  if (_cache[key]) return _cache[key];
+  const h = theme === 'panel' ? _panel : _paper;
+  const s = document.createElement('span');
+  s.style.color = 'var(' + token + ')';
+  h.appendChild(s);
+  const m = (getComputedStyle(s).color.match(/-?\d+(\.\d+)?/g) || [0,0,0]).map(Number);
+  h.removeChild(s);
+  return (_cache[key] = [m[0], m[1], m[2]]);
+}
+const _lin = c => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+const _lum = c => 0.2126 * _lin(c[0]) + 0.7152 * _lin(c[1]) + 0.0722 * _lin(c[2]);
+const _cr  = (a, b) => { const x = _lum(a), y = _lum(b), hi = Math.max(x,y), lo = Math.min(x,y);
+  return (hi + 0.05) / (lo + 0.05); };
+const hexOf = (token, theme) => '#' + rgbOf(token, theme).map(n => n.toString(16).padStart(2,'0')).join('').toUpperCase();
+/* the measured ratio between two tokens, printed the way the audit prints it */
+const ratio = (a, b, theme) => _cr(rgbOf(a, theme), rgbOf(b, theme)).toFixed(2) + ':1';
+/* a swatch's own label picks whichever of the two inks it can actually be read
+   in, which is the system's own rule applied to the document */
+const onIt = token => _cr(rgbOf(token), rgbOf('--ink-800')) >= _cr(rgbOf(token), rgbOf('--stock-0'))
+  ? 'var(--ink-800)' : 'var(--stock-0)';
+
+/* ── helpers ──────────────────────────────────────────────────────────────── */
+const demo  = (h, t, c, lab) => `<div><span class="dlab">`
+  + (lab || ((t || 't-paper') === 't-panel' ? 'Night stock' : 'Paper'))
+  + `</span><div class="demo ${t || 't-paper'} ${c || ''}">${h}</div></div>`;
+const twin  = (h, c) => `<div class="twin">${demo(h, 't-paper', c)}${demo(h, 't-panel', c)}</div>`;
+const states = (rows, t) => `<span class="dlab" style="margin-top:12px">Every state · `
+  + ((t || 't-paper') === 't-panel' ? 'night stock' : 'paper') + `</span>`
+  + `<div class="demo stateg ${t || 't-paper'}">`
+  + rows.map(([l, h]) => `<div><span class="lb">${l}</span>${h}</div>`).join('') + `</div>`;
+const kv = rows => rows.map(([a, b]) => `<div class="kv"><span>${a}</span><b>${b}</b></div>`).join('');
+const card = o => `<div class="dcard${o.wide ? ' wide' : ''}"><h3>${o.t}</h3>`
+  + (o.cap ? `<p class="cap">${o.cap}</p>` : '') + o.body + (o.spec ? kv(o.spec) : '') + `</div>`;
+/* a ramp: [step label, token]. The fill, and the ink the step is labelled in,
+   both come out of the stylesheet. */
+const ramp = steps => `<div class="ramp">` + steps.map(([n, tk]) =>
+  `<div style="background:var(${tk})"><span style="color:${onIt(tk)}">${n}</span></div>`).join('') + `</div>`;
+/* a named swatch: [token, role, note]. The hex printed under it is the resolved
+   value, so it cannot disagree with the colour above it. */
+const sw = items => `<div class="swgrid">` + items.map(([tk, nm, note]) =>
+  `<div class="swi"><div class="c" style="background:var(${tk})"></div>`
+  + `<div class="m"><b>${nm}</b><code>${hexOf(tk)}</code>${note ? ` · ${note}` : ''}</div></div>`).join('') + `</div>`;
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   1. FOUNDATIONS
+   ═══════════════════════════════════════════════════════════════════════════ */
+document.getElementById('v-found').innerHTML = `
+ <div class="sechead"><span class="eyebrow">01</span><h2>Foundations</h2></div>
+ <p class="lede">Daylight leads and Instrument supplies the mechanisms. The app is read outdoors in
+   Accra at arm's length, usually by someone in a hurry, so it is built like a printed board — paper
+   ground, enormous typographic hierarchy, generous air, no cards and no shadows. But what it is
+   reporting is a machine delivering power and taking money, so wherever a real quantity appears it
+   is drawn the way an instrument reads it. Signage carries the structure; instrumentation carries
+   the truth. Every value below is decided once here and referenced everywhere else, so no screen
+   ever has to make the same small visual decision twice, and no screen ever types a hex code.</p>
+ <div class="dgrid">
+
+  ${card({ wide:true, t:'The colour law',
+    cap:`Measured off the logo the client supplied: navy #183870 is 29% of the emblem, green #70B818 13%, orange #E88000 9%. The previous design dropped the orange entirely — a third of the mark — so this system restores it with a job. Each colour does one thing and refuses the others, and the refusals are the useful half of the table.`,
+    body:`<table class="law"><thead><tr><th>Value</th><th>Job</th><th>Never</th></tr></thead><tbody>
+      <tr><td><span class="sw" style="background:var(--ink-700)"></span>Navy ${hexOf('--ink-700')}</td>
+        <td>Ink and structure. Headings, figures, rules, the ink on every colour field, the primary action as a solid slab.</td>
+        <td>A coloured button on paper. It is what the board is printed <em>with</em>.</td></tr>
+      <tr><td><span class="sw" style="background:var(--sun-500)"></span>Orange ${hexOf('--sun-500')}</td>
+        <td>Energy and the act that starts it: the live field, the primary actuator, and money as a quantity. At most one orange fill per screen.</td>
+        <td>As text below its 700 step. White never touches it — white on orange measures ${ratio('--stock-0','--sun-500')}.</td></tr>
+      <tr><td><span class="sw" style="background:var(--grass-500)"></span>Green ${hexOf('--grass-500')}</td>
+        <td>Ready. A free bay, a settled payment, a finished charge, a passed check.</td>
+        <td>A screen where nothing is ready. White never touches it — ${ratio('--stock-0','--grass-500')}. It is never a call to action.</td></tr>
+      <tr><td><span class="sw" style="background:var(--red-700)"></span>Red ${hexOf('--red-700')} / ${hexOf('--red-300')}</td>
+        <td>Stop, fault, money owed. The one fill in the system that may be lettered white.</td>
+        <td>Decoration, and never adjacent to an orange field.</td></tr>
+      <tr><td><span class="sw" style="background:var(--yellow-500)"></span>Yellow ${hexOf('--yellow-500')}</td>
+        <td>Caution: an idle fee about to start, a charge that will finish after closing.</td>
+        <td>Anything red or orange already says.</td></tr>
+      <tr><td><span class="sw" style="background:var(--grey-600)"></span>Grey ${hexOf('--grey-600')}</td>
+        <td>Offline, unavailable, past.</td>
+        <td>Carrying a meaning another token already carries.</td></tr></tbody></table>
+      <p class="cap" style="margin:14px 0 0">The one rule that needs enforcing across 21 screens:
+      orange works twice, as the actuator and as money, and on a screen carrying both the button
+      stops being the obvious object. So <code>.has-act</code> goes on any screen with an orange
+      fill, and every money figure on it demotes to ink with the mono unit label carrying the
+      meaning. It is a line of CSS, not a convention — see the Components tab.</p>`,
+    spec:[['Brand fills per screen','1'],['White on a brand fill','never'],['Guard','<code>.has-act</code>']] })}
+
+  ${card({ t:'Navy — the ink ramp',
+    cap:`The dome and the wordmark. 700 is the measured brand value and it letters the words; 800 sets the figures and the headings; 500 sets the labels; 400 is the one drawn grey in the system — every graduation, the medium rule, and the strength a disabled control is drawn at, so a disabled thing looks like structure rather than like a faded word.`,
+    body: ramp([50,100,200,300,400,500,600,700,800,900].map(n => [n, '--ink-' + n]))
+      + sw([['--ink-700','ink-2 · words', ratio('--ink-700','--stock-50') + ' on paper'],
+            ['--ink-800','ink · figures', ratio('--ink-800','--stock-50')],
+            ['--ink-500','ink-3 · labels', ratio('--ink-500','--stock-50')],
+            ['--ink-400','rule-2 · graduations', ratio('--ink-400','--stock-50')]]),
+    spec:[['Brand value','700'],['Figures','800'],['Drawn rule','400']] })}
+
+  ${card({ t:'Sun — energy',
+    cap:`The sun core. 500 is the only step that may be a field; 600 is the pressed field, one step darker and still carrying navy ink at ${ratio('--on-field','--sun-600')}; 700 is the floor for orange lettering. DIRECTION names ${hexOf('--sun-700')} as that floor and it holds — measured, ${ratio('--sun-700','--stock-50')} on the ground — on the condition that an orange figure never lands on the recessed step, where it falls to ${ratio('--sun-700','--stock-100')}. Nothing on the recessed step carries money.`,
+    body: ramp([50,100,200,300,400,500,600,700,800,900].map(n => [n, '--sun-' + n]))
+      + sw([['--sun-500','field-sun · the fill','navy on it ' + ratio('--on-field','--sun-500')],
+            ['--sun-600','pressed','navy ' + ratio('--on-field','--sun-600')],
+            ['--sun-700','money · as a figure', ratio('--sun-700','--stock-50') + ' on paper']]),
+    spec:[['Field','500'],['Pressed','600'],['Lettering floor','700']] })}
+
+  ${card({ t:'Grass — ready',
+    cap:`The rays. Same construction, same discipline. DIRECTION names #4C7E10 as the lettering floor; measured on the paper ground it reaches only 4.45:1, so the 700 step is cut two notches to ${hexOf('--grass-700')} at ${ratio('--grass-700','--stock-50')}. The brand green itself is untouched — it appears where it was always meant to, as a field with navy on it.`,
+    body: ramp([50,100,200,300,400,500,600,700,800,900].map(n => [n, '--grass-' + n]))
+      + sw([['--grass-500','field-grass · the fill','navy on it ' + ratio('--on-field','--grass-500')],
+            ['--grass-600','pressed','navy ' + ratio('--on-field','--grass-600')],
+            ['--grass-700','ready · as a figure', ratio('--grass-700','--stock-50') + ' on paper']]),
+    spec:[['Field','500'],['Pressed','600'],['Lettering floor','700 (cut)']] })}
+
+  ${card({ wide:true, t:'Four surfaces, two strokes, three inks',
+    cap:`Paper is a warm near-neutral — ink diluted into a sheet, not white and not cream. The raised surface steps up to white, where you write; the recessed surface steps down into the sheet, where a track or a press lives. Night is the same plate on dark stock, built from its own values: surfaces rise by getting lighter in ~5% steps and the hairline draws the edge, because a shadow does not read on a dark ground and there are no shadows in this system anyway. There is no fifth surface. A screen that wants one has a nesting problem.`,
+    body: `<div class="twin">
+      <div><div class="eyebrow" style="margin-bottom:8px">Stock · paper</div>
+      ${ramp([0,50,100,200,300].map(n => [n, '--stock-' + n]))}
+      ${sw([['--stock-0','raised','input plate, sheet'],['--stock-50','base','the sheet'],
+            ['--stock-100','recessed','track, press, skeleton'],
+            ['--stock-200','hairline', ratio('--stock-200','--stock-50') + ' · exempt']])}</div>
+      <div><div class="eyebrow" style="margin-bottom:8px">Night · the other stock</div>
+      ${ramp([0,50,100,200,300,400].map(n => [n, '--night-' + n]))}
+      ${sw([['--night-100','raised','+5%'],['--night-50','base','navy at near-black'],
+            ['--night-0','recessed','−5%'],
+            ['--night-200','hairline', ratio('--night-200','--night-50') + ' · exempt']])}</div></div>
+      <p class="cap" style="margin:14px 0 0">The two strokes do different jobs and are audited
+      differently. The <b>hairline</b> only separates — it carries no meaning on its own, so it is
+      exempt from the 3:1 floor and is marked as such in the audit. The <b>drawn rule</b> measures:
+      it bounds a graduated scale and draws every tick, so it clears 3:1 in both themes
+      (${ratio('--rule-2','--paper')} on paper, ${ratio('--rule-2','--paper','panel')} on night).
+      The <b>heavy rule</b> is 2px of full ink and opens a board or closes a total.</p>
+      ${twin(`<div class="lab-i" style="margin-bottom:12px">The three weights</div>
+        <div class="divider"></div><div class="lab" style="padding:8px 0">Hairline 1px · between rows · exempt</div>
+        <div class="divider med"></div><div class="lab" style="padding:8px 0">Drawn rule 1.5px · bounds an instrument · ≥3:1</div>
+        <div class="divider heavy"></div><div class="lab" style="padding:8px 0">Heavy 2px · opens a board, closes a total</div>`)}`,
+    spec:[['Surfaces','base · raised · recessed · overlay'],['Strokes','hairline · drawn rule'],
+          ['Inks','ink · ink-2 · ink-3'],['Dark step','~5%'],['Shadows','none, both themes']] })}
+
+  ${card({ wide:true, t:'Fields — theme-locked, deliberately',
+    cap:`A field is a filled area of brand colour with navy lettered on it, and it is the one place a brand hex appears at full strength. It does not move between day and night: a painted sign does not change colour when the sun goes down, and a driver who learns that orange means energy at noon should not have to relearn it at nine. Every field is bounded by a 1.5px ink rule, so the boundary rather than the fill does the contrast work against whichever ground it sits on — orange on paper is only ${ratio('--field-sun','--stock-50')}, which is exactly why it is never asked to letter a word or draw a thin line.`,
+    body: twin(`<div class="field" style="margin:-18px -18px 0;padding:14px 18px 16px">
+        <div class="row" style="gap:8px;margin-bottom:8px"><span class="lv"></span>
+          <span class="lab-i" style="font-size:10px">Charging</span>
+          <span class="lab-i" style="margin-left:auto;font-size:10px;opacity:.72">Kotoka Airport Hub</span></div>
+        <div class="f-lead">72<span class="u">%</span></div>
+        <div class="frule"></div>
+        <div class="lab-i" style="font-size:9.5px">Navy ink on orange · ${ratio('--on-field','--field-sun')} · identical in both themes</div>
+      </div>
+      <div class="field ready" style="margin:0 -18px -18px;padding:14px 18px 16px;border-bottom:0;border-top:1.5px solid var(--on-field)">
+        <div class="lab-i" style="font-size:9.5px">Navy ink on green · ${ratio('--on-field','--field-grass')} · six bays free</div></div>`),
+    spec:[['--on-field', hexOf('--on-field') + ', both themes'],
+          ['Navy on orange', ratio('--on-field','--field-sun')],
+          ['Navy on green', ratio('--on-field','--field-grass')],
+          ['Navy on yellow', ratio('--on-field','--field-caution')],
+          ['Field boundary','1.5px ink rule']] })}
+
+  ${card({ t:'The signal set, outside the brand',
+    cap:`Red stops and reports a fault or money owed. Yellow cautions. Grey is offline, unavailable or past. None of them ever decorates, and no two of them carry the same meaning on one screen. Each has a figure value cut for its ground and, where it is a fill, an ink chosen for it — red is the only fill in the system that may be lettered white, because it is the only one outside the brand.`,
+    body: twin(`<div class="row" style="flex-wrap:wrap;gap:8px">
+        <span class="flag bad"><i></i>Faulted</span>
+        <span class="flag warn"><i></i>Idle fee in 4 min</span>
+        <span class="flag off"><i></i>Offline</span></div>
+      <div class="group closed" style="margin-top:14px">
+        <div class="fact"><span class="k">Fault</span><span class="v is-stop">Connector lock</span></div>
+        <div class="fact"><span class="k">Caution</span><span class="v is-caution">Closes 21:00</span></div>
+        <div class="fact"><span class="k">Offline</span><span class="v is-off">Last seen 11:04</span></div></div>`),
+    spec:[['Red · paper', hexOf('--stop-fig') + ' · ' + ratio('--stop-fig','--paper')],
+          ['Red · night', hexOf('--stop-fig','panel') + ' · ' + ratio('--stop-fig','--paper','panel')],
+          ['Caution · paper', hexOf('--caution-fig') + ' · ' + ratio('--caution-fig','--paper')],
+          ['Offline · paper', hexOf('--off') + ' · ' + ratio('--off','--paper')]] })}
+
+  ${card({ wide:true, t:'Type — the hierarchy is size, and colour does none of it',
+    cap:`Words in Archivo, a signage grotesque. Every figure that changes and every label in Azeret Mono. The scale is Daylight's and it drops hard — 118 to 38 to 15 — with 26 for a board of figures and nothing else in between, because a middle step is what blurs a ranking. One mega figure per screen answers the one question that screen exists to answer; everything under it is tracked mono caps at 9.5 to 13px doing the labelling, which is what makes the screens line up like a departures board. Figures are tabular by construction and the rule is enforced again on <code>.num</code>, because a kWh value that shifts width as it ticks is a defect, not a quirk.`,
+    body: `<div class="demo t-paper">
+      <div class="spec"><div class="m"><b>Figure · mega</b>Azeret Mono 700<br>118 / 0.8 / −5%<br>tabular</div>
+        <div class="s"><span class="f-mega">72<span class="u">%</span></span></div></div>
+      <div class="spec"><div class="m"><b>Figure · lead</b>Azeret Mono 700<br>38 / 1.0 / −3%</div>
+        <div class="s"><span class="f-lead">GHS 138.40</span></div></div>
+      <div class="spec"><div class="m"><b>Figure · board</b>Azeret Mono 700<br>26 / 1.0 / −3%</div>
+        <div class="s"><span class="f-board">24.8<span class="u"> kWh</span></span></div></div>
+      <div class="spec"><div class="m"><b>Figure · row</b>Azeret Mono 500<br>15 / 1.1</div>
+        <div class="s"><span class="f-row">SPR-ACC-01<span class="u">CCS2</span></span></div></div>
+      <div class="spec"><div class="m"><b>Figure · small</b>Azeret Mono 400<br>12.5 / 1.3</div>
+        <div class="s"><span class="f-sm">14:12 · 36.3 kW · 19/32 A</span></div></div>
+      <div class="spec"><div class="m"><b>Title</b>Archivo 800<br>32 / 1.0 / −3.5%</div>
+        <div class="s"><span class="t-h1">Kotoka Airport Hub</span></div></div>
+      <div class="spec"><div class="m"><b>Name</b>Archivo 700<br>19 / 1.15 / −2%</div>
+        <div class="s"><span class="t-name">Accra Mall</span></div></div>
+      <div class="spec"><div class="m"><b>Body</b>Archivo 400<br>15 / 1.5</div>
+        <div class="s"><span class="t-body">Scan the QR code on the bay to begin. You will not be charged until the car starts drawing power.</span></div></div>
+      <div class="spec"><div class="m"><b>Label</b>Azeret Mono 600<br>10.5 / 1 / +17% caps</div>
+        <div class="s"><span class="lab-i">Cost so far · Bays free · Paying with</span></div></div>
+      <div class="spec"><div class="m"><b>Label · small</b>Azeret Mono 600<br>9.5 / 1.3 / +16% caps</div>
+        <div class="s"><span class="lab">Delivered · Session fee · Idle</span></div></div></div>
+      <p class="cap" style="margin:14px 0 0"><b>The faces, and the fallback.</b> The published
+      artifact fetches Archivo and Azeret Mono from Google Fonts. This sandbox cannot reach them, so
+      the second name in each stack is the locally installed cut and the platform grotesque and
+      monospace close it. The layout depends only on the digits being monospaced and the labels
+      being tracked caps, and both survive the substitution — which is what the screenshots in this
+      document are proof of, because they were taken in the fallback. A mega figure is sized for two
+      or three glyphs; four glyphs belong at the lead rank, not the mega one.</p>`,
+    spec:[['Words','Archivo 400–800'],['Figures &amp; labels','Azeret Mono 400–700'],
+          ['Figure steps','118 · 38 · 26 · 15 · 12.5'],['Label steps','13 · 10.5 · 9.5'],
+          ['Tabular','every figure, enforced twice']] })}
+
+  ${card({ t:'Space, radius, tap',
+    cap:`A 4px base unit binds every padding, margin, gap and every box a finger can hit. Three things are exempt and nothing else is: stroke widths, the type scale, and the harness's fixed 390 × 844 hardware geometry. 9, 13, 15, 18 and 26 are bugs. Radius is the whole affordance system: nothing static has any corner radius at all, and anything round can be pressed — run a thumb down a screen and the round things are exactly the things that respond.`,
+    body: `<div class="demo t-paper"><div class="spacerow">
+        ${[4,8,12,16,20,24,32,40,48,64].map(n => `<div><i style="width:${n}px;height:14px"></i><span>${n}</span></div>`).join('')}
+      </div>
+      <div class="ctr" style="margin-top:18px">
+        <span style="display:flex;align-items:center;justify-content:center;width:104px;height:44px;border:1px solid var(--rule-2)" class="lab">0 · static</span>
+        <span class="btn btn-ink" style="width:132px">Tappable</span>
+        <span class="chip on">Round</span>
+        <span class="flag ok"><i></i>Square</span></div></div>`,
+    spec:[['Base unit','4px'],['Gutter','20px'],['Radius','0 · full'],['Tap floor','44 × 44']] })}
+
+  ${card({ t:'Elevation and motion',
+    cap:`Elevation: there is none, and no shadow token is defined in either theme. Depth is type size, white space and the three ruling weights. Two things move in this system — the graduated fill, because the charge is moving, and the live lamp, because the connection is alive. Everything else uses one of four durations and the same easing, and every one of them is switched off under <code>prefers-reduced-motion</code>.`,
+    body: `<div class="demo t-paper mo" id="mo-doc">
+        ${[['Press','tap feedback',120],['State','chip, toggle',180],['Sheet','sheet, list',240],
+           ['Screen','push',320],['Sweep','the scale fill',900]].map(([n,u,ms]) =>
+          `<div class="r"><em>${n}</em><span class="bar"><i style="width:${(ms/900*100).toFixed(0)}%"></i></span>`
+          + `<span class="ms">${ms}</span></div>`).join('')}</div>
+        <p class="cap" style="margin:12px 0 0">Each bar is drawn to its own duration, so the four
+        are comparable at a glance rather than just listed.</p>`,
+    spec:[['Shadows','none'],['Easing','cubic-bezier(.2,.8,.2,1)'],['Animated','scale fill · live lamp'],
+          ['Reduced motion','all durations → 0']] })}
+
+  ${card({ wide:true, t:'Contrast audit, computed from the tokens',
+    cap:`Measured, not assumed. Every row below is read out of the browser at load: a probe element is given <code>color: var(--token)</code> inside the theme being audited and its resolved value is what the ratio is computed from, so this table cannot drift from the stylesheet — change a token and the figure here changes with it. Text needs 4.5:1. Meaningful graphics — a graduation, a datum, a bay cell, a fill against its track — need 3:1. Hairlines that only separate carry no meaning on their own and are marked exempt rather than quietly omitted, as are the surface steps, whose edges are drawn by a rule. Disabled text is exempt under WCAG 1.4.3 and is nonetheless drawn at the strength of a rule.`,
+    body: `<div class="auditwrap"><table class="audit" id="auditTable"></table></div>` })}
+
+ </div>`;
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   2. COMPONENTS
+   ═══════════════════════════════════════════════════════════════════════════ */
+const sheetDemo = `
+  <div class="row btw" style="margin-bottom:10px"><span class="lab-i">Bottom sheet</span></div>
+  <div style="position:relative;height:150px;border:1px solid var(--rule);overflow:hidden">
+    <div class="pad" style="padding-top:14px"><span class="lab">Content behind</span></div>
+    <div class="sheet" style="position:absolute;max-height:none">
+      <span class="grab"></span>
+      <div class="row btw base"><span class="t-name">Accra Mall</span><span class="flag ok"><i></i>4 free</span></div>
+      <div class="lab" style="margin-top:8px">2.1 km · 7 min</div></div></div>`;
+
+document.getElementById('v-comp').innerHTML = `
+ <div class="sechead"><span class="eyebrow">02</span><h2>Components</h2></div>
+ <p class="lede">Each component is defined once, with every state it can be in, and the class names
+   below are the contract four designers build 21 screens against. Nothing here is a picture: every
+   demo is the live component rendered from the real stylesheet, in both themes, so a change to a
+   token shows up here before it shows up on a screen. Where a component refuses to do something,
+   the refusal is stated — that is usually the part that keeps the system coherent.</p>
+ <div class="dgrid">
+
+  ${card({ wide:true, t:'The device shell',
+    cap:`390 × 844 case, 372 × 826 screen — the harness geometry, so the prototype and the gallery keep working. The case is squared and drawn with a hairline and four registration ticks rather than rendered as a glossy handset: this document is a drawing of a board, and a plastic phone around it would be the only shadow in the system. <code>.body</code> scrolls and its children are pinned with <code>flex-shrink:0</code> — without that line every scrolling screen collapses to nothing. The status bar is <code>.sb</code>, 48px, with <code>.onfield</code> for when it sits on an orange field; the tab bar is 76px, typographic and solid, because a blurred translucent bar reads beautifully over a clean demo and fails over a live map in Accra sunlight.`,
+    body: twin(`<div class="lab-i" style="margin-bottom:10px">Status bar · app bar · nav bar · tab bar</div>
+      <div style="border:1px solid var(--rule)">
+        <div class="sb"><span>14:12</span><span class="island"></span><span class="r"><span>4G</span><span>86%</span></span></div>
+        <div class="appbar"><img data-logo="mark" alt=""><span class="nm">Spero Charge</span></div>
+        <div class="navbar"><span class="ibtn">←</span><span class="ttl">Station details</span><span class="ibtn">☆</span></div>
+        <div class="pad" style="padding-top:14px;padding-bottom:14px"><span class="lab">Body · scrolls</span></div>
+        <div class="tabbar">
+          <span class="tabitem on"><span class="lab">Home</span></span>
+          <span class="tabitem"><span class="live"></span><span class="lab">Charge</span></span>
+          <span class="tabitem"><span class="lab">Wallet</span></span>
+          <span class="tabitem"><span class="lab">Profile</span></span></div></div>
+      ${sheetDemo}`),
+    spec:[['Case','390 × 844 · radius 0'],['Screen','372 × 826'],['Status bar','48px · tabular'],
+          ['Tab bar','76px · solid'],['Sheet','max 74% · 2px ink edge'],
+          ['Load-bearing','<code>.body > * { flex-shrink:0 }</code>']] })}
+
+  ${card({ wide:true, t:'The graduated scale — the signature device',
+    cap:`It replaces every dial and every plain progress bar in the product. A fuel gauge, a multimeter and a pressure gauge all read off graduations against a datum, and so does this: 2% minor ticks, 10% major, a datum at the limit setpoint, numerals at every 20, and the reading labelled at the head of the fill where a needle would be. The setpoint numeral is tinted to match its datum so no second label is needed. Horizontal in a band, vertical when the quantity is the subject of the screen. The track is bounded by a 1.5px drawn rule in both themes, so the boundary rather than the fill carries the contrast against the ground. It takes a percentage and a target and is used on home, station, charger, session and complete — five screens, one instrument. It refuses to be a decorative bar: a scale with no range to read has no business being one.`,
+    body: twin(`<div class="lab-i" style="margin-bottom:6px">Horizontal · in a band</div>
+        ${scaleH(72, 80)}
+        <div class="lab-i" style="margin:18px 0 6px">Vertical · as the subject</div>
+        <div class="row" style="align-items:stretch;gap:16px">${scaleV(72, 80)}
+          <div class="grow" style="display:flex;flex-direction:column;justify-content:space-between">
+            <div><div class="lab">Charge limit</div><div class="f-board" style="margin-top:6px">80<span class="u">%</span></div></div>
+            <div><div class="lab">To limit</div><div class="f-board" style="margin-top:6px">23<span class="u"> min</span></div></div></div></div>`)
+      + states([
+        ['Reading', scaleH(72, 80)],
+        ['Nothing ready · is-idle', scaleH(42, 80, {cls:'is-idle'})],
+        ['Fault · is-bad', scaleH(18, null, {cls:'is-bad', head:'FAULT'})],
+        ['Waiting on the charger · is-pending', scaleH(0, null, {cls:'is-pending'})],
+        ['No datum', scaleH(54, null)],
+        ['At the head of the range', scaleH(96, 80)]]),
+    spec:[['Minor tick','2% · 1px'],['Major tick','10% · 12px'],['Datum','limit setpoint · money'],
+          ['Horizontal','76px tall'],['Vertical','128 × 224'],
+          ['Builders','<code>scaleH(pct, limit, {cls, head, unit})</code> · <code>scaleV(…)</code>'],
+          ['On a field','<code>.on-field</code> — ink on a white plate']] })}
+
+  ${card({ wide:true, t:'The field, and the scale inside it',
+    cap:`The one chromatic object on a screen, and always where the energy is. Inside a field the scale is redrawn in navy ink on a white plate, exactly as the field's lettering is, and like the field it does not change at night. Everything inside <code>.field</code> is repainted in <code>--on-field</code> by a rule that cannot be overridden, so white can never land on orange however a screen is assembled.`,
+    body: twin(`<div class="field" style="margin:-18px -18px -18px;padding:14px 18px 18px">
+        <div class="row" style="gap:8px;margin-bottom:10px"><span class="lv"></span>
+          <span class="lab-i" style="font-size:10px">Charging · bay 03</span></div>
+        <div class="f-lead">72<span class="u">%</span></div>
+        ${scaleH(72, 80, {cls:'on-field'})}</div>`),
+    spec:[['Fills','sun 500 · grass 500 · yellow 500'],['Ink', hexOf('--on-field') + ', locked'],
+          ['Boundary','1.5px ink rule'],['Per screen','one']] })}
+
+  ${card({ wide:true, t:'Board, group, fact, stat line — what this system has instead of cards',
+    cap:`A group is a region bounded by a rule, never a tile. No padding cost, no nesting, and it survives at small sizes where a card's inner content starts to crush. <code>.board</code> is two to four figure cells divided by hairlines and replaces v1's metric tiles; <code>.group</code> opens with the drawn rule and divides its children with hairlines; <code>.fact</code> is a label left, a figure right and nothing around it; <code>.statline</code> carries the secondary telemetry a board cell would over-dignify. A fact is not interactive, so it never flashes on touch — only rows that are buttons, links or marked <code>.tap</code> do.`,
+    body: twin(`<div class="board top flush">
+        <div class="cell lead"><span class="v">24.8<span class="u"> kWh</span></span><span class="k">Delivered</span></div>
+        <div class="cell"><span class="v">36.3<span class="u"> kW</span></span><span class="k">Now</span></div>
+        <div class="cell"><span class="v">23<span class="u"> min</span></span><span class="k">To limit</span></div></div>
+      <div class="ghd"><span class="lab-i">The charge</span><span class="lab r">SPR-ACC-01</span></div>
+      <div class="group closed">
+        <div class="fact"><span class="k">Tariff</span><span class="v">5.50<span class="u">GHS/kWh</span></span></div>
+        <div class="fact"><span class="k">Session fee</span><span class="v">2.00<span class="u">GHS</span></span></div>
+        <div class="fact total"><span class="k">Cost so far</span><span class="v">138.40<span class="u">GHS</span></span></div></div>
+      <div class="statline" style="margin-top:14px">
+        <span>36.3<i>kW</i></span><span>19/32<i>A</i></span><span>242<i>V</i></span><span>41<i>°C</i></span></div>`),
+    spec:[['Board cell','26px figure · 9.5px caps'],['Lead cell','38px'],
+          ['Group','drawn rule top, hairlines between'],['Fact','never interactive']] })}
+
+  ${card({ wide:true, t:'Buttons',
+    cap:`Fully round, because radius means you can press it. The ink slab is the primary action on every screen that is not starting energy — navy is what the board is printed with, so on paper it is a navy block with paper lettering and at night the same block the other way round. The actuator is the orange field and the only orange fill on a screen. There is no hover on a phone, so the pressed state does that whole job and it fires on touch-down. Loading is a graduation sweeping the foot of the button rather than a spinning ring: this product has no circles it did not earn. Disabled is drawn as a dashed rule at rule strength, not as a faded word, because an opacity value is a contrast figure nobody can audit.`,
+    body: twin(`<div class="stack">
+        <button class="btn btn-act wide"><span>Start charging</span><span class="sub">Bay 03</span></button>
+        <button class="btn btn-ink">Find a charger</button>
+        <div class="btnrow"><button class="btn btn-line">Directions</button>
+          <button class="btn btn-stop">Stop</button></div>
+        <div class="row"><button class="btn btn-quiet">Enter ID manually</button>
+          <button class="btn btn-sm btn-line">Resend</button></div></div>`)
+      + states([
+        ['Default', '<button class="btn btn-act">Start charging</button>'],
+        ['Pressed', '<button class="btn btn-act" style="background:var(--field-sun-press);transform:translateY(1px)">Start charging</button>'],
+        ['Focus-visible', '<button class="btn btn-act" style="outline:2px solid var(--on-field);outline-offset:2px">Start charging</button>'],
+        ['Loading', '<button class="btn btn-act is-loading">Starting</button>'],
+        ['Disabled', '<button class="btn btn-act" disabled>Start charging</button>'],
+        ['Ink · default', '<button class="btn btn-ink">Continue</button>'],
+        ['Ink · pressed', '<button class="btn btn-ink" style="background:var(--ink-2);transform:translateY(1px)">Continue</button>'],
+        ['Ink · loading', '<button class="btn btn-ink is-loading">Continue</button>'],
+        ['Line · default', '<button class="btn btn-line">Directions</button>'],
+        ['Line · disabled', '<button class="btn btn-line" disabled>Directions</button>'],
+        ['Stop', '<button class="btn btn-stop">Stop charging</button>'],
+        ['Quiet · disabled', '<button class="btn btn-quiet" disabled>Skip</button>']]),
+    spec:[['Height','52px · small 44px'],['Radius','full'],['Primary','<code>.btn-ink</code>'],
+          ['Actuator','<code>.btn-act</code> · one per screen'],
+          ['States','default · :active · :focus-visible · .is-loading · [disabled]'],
+          ['Loading','3px graduation, not a spinner']] })}
+
+  ${card({ t:'Icon button, split actions, control row',
+    cap:`An icon button is 44 × 44 of target whatever the glyph measures. Its count badge is red, and that is the one deliberate exception to "red means fault or money owed" — a badge is chrome, not content: it sits over a ground we do not control and has to be found in sunlight before it is read. <code>.quiet</code> is the ink version for a count that is only a count. Split actions are two equal text actions divided by a hairline, with the destructive one last and the only red word on the screen.`,
+    body: twin(`<div class="ctr">
+        <span class="ibtn">☆<span class="badge">3</span></span>
+        <span class="ibtn">☰<span class="badge quiet">12</span></span>
+        <span class="ibtn is-disabled">☆<span class="badge">3</span></span></div>
+      <div class="splitact bad" style="margin-top:14px">
+        <button>Directions</button><button>Remove</button></div>
+      <div class="ctrlrow" style="margin-top:18px">
+        <button class="ctrl on"><span class="c">◼</span><span class="lab">Limit</span></button>
+        <button class="ctrl"><span class="c">◷</span><span class="lab">Schedule</span></button>
+        <button class="ctrl"><span class="c">⚑</span><span class="lab">Report</span></button>
+        <button class="ctrl is-disabled"><span class="c">⤓</span><span class="lab">Export</span></button></div>`),
+    spec:[['Icon button','44 × 44'],['Badge','red · chrome exception'],
+          ['Control plate','48px square'],['Split action','44px · hairline divide']] })}
+
+  ${card({ wide:true, t:'Inputs, hints and the OTP group',
+    cap:`An input is a plate ruled into the sheet, not a control pressed onto it — you type into it rather than press it, so it takes no radius. The plate is the raised white surface, because white is the natural "write here" surface on a board and it buys every figure inside it a point of contrast. The rule under it never changes width between states, so nothing shifts as the form is filled in. The OTP group is five real inputs with <code>autocomplete="one-time-code"</code>, so iOS and Android can fill the code without the driver reading the SMS; it fails as a group, because a five-digit code is wrong as a code rather than wrong at digit three. An accepted code is not green — a code is not a thing that is ready, it is a thing that is done — so the group fills with the ink slab and locks.`,
+    body: twin(`<div class="stack">
+        <label class="input"><span class="inpl">Mobile number</span>
+          <span class="inp"><span class="pre">+233</span><input value="24 512 8842" inputmode="tel"></span>
+          <span class="hint">We send a five-digit code by SMS.</span></label>
+        <div class="input"><span class="inpl">Verification code</span>
+          <div class="otp">${[1,2,3,4,5].map((d,i)=>`<input class="digit" inputmode="numeric" autocomplete="one-time-code" maxlength="1" placeholder=" " value="${i<3?d:''}">`).join('')}</div>
+          <span class="hint">Expires in 4:52</span></div></div>`)
+      + states([
+        ['Default', '<span class="inp"><span class="ph">Vehicle nickname</span></span>'],
+        ['Focus', '<span class="inp is-focus">My Atto</span>'],
+        ['Error', '<span class="inp is-error">0241</span><span class="hint bad">Enter nine digits after +233.</span>'],
+        ['Disabled', '<span class="inp is-disabled">+233 24 512 8842</span>'],
+        ['OTP default', `<div class="otp">${[1,2,3].map(()=>'<span class="digit"></span>').join('')}</div>`],
+        ['OTP filled + focus', `<div class="otp"><span class="digit is-filled">4</span><span class="digit is-filled">9</span><span class="digit is-focus"></span></div>`],
+        ['OTP error', `<div class="otp is-error"><span class="digit">4</span><span class="digit">9</span><span class="digit">1</span></div>`],
+        ['OTP accepted', `<div class="otp is-ok"><span class="digit">4</span><span class="digit">9</span><span class="digit">1</span></div>`],
+        ['OTP locked', `<div class="otp is-locked"><span class="digit">4</span><span class="digit">9</span><span class="digit">1</span></div>`]]),
+    spec:[['Height','52px · OTP cell 52 × 60'],['Radius','0'],['Plate','raised surface'],
+          ['Rule','2px, constant width'],['Error','on the group, not the cell'],
+          ['States','.is-focus · .is-error · .is-disabled · .is-ok · .is-locked']] })}
+
+  ${card({ wide:true, t:'Slider, stepper, toggle',
+    cap:`The slider is a real <code>&lt;input type="range"&gt;</code>, so it drags, takes a keyboard and announces itself to a screen reader. It sets the charge limit, which <em>is</em> the datum on the graduated scale, so its filled track carries the money colour and the two agree by construction rather than by a designer remembering. The thumb is round because you press it; the track is a scale, so it is not. The stepper is the coarse adjustment beside the slider's fine one and the only control for a value typed nowhere else — a top-up amount, a limit in 5% steps.`,
+    body: twin(`<div class="sliderhd"><span class="lab">Charge limit</span><b>80%</b></div>
+        <div class="slider"><span class="trk"><i style="width:80%"></i></span>
+          <input type="range" min="50" max="100" step="5" value="80" aria-label="Charge limit"></div>
+        <div class="row" style="margin-top:16px;gap:12px">
+          <div class="stepper"><button aria-label="Less">−</button>
+            <span class="v">50<small>GHS</small></span><button aria-label="More">+</button></div>
+          <span class="grow"></span>
+          <span class="lab">Notify me</span><span class="tog on"><i></i></span></div>`)
+      + states([
+        ['Slider default', '<div class="slider"><span class="trk"><i style="width:80%"></i></span><input type="range" value="80" aria-label="demo"></div>'],
+        ['Slider disabled', '<div class="slider is-disabled"><span class="trk"><i style="width:80%"></i></span><input type="range" value="80" disabled aria-label="demo"></div>'],
+        ['Stepper default', '<div class="stepper"><button>−</button><span class="v">50<small>GHS</small></span><button>+</button></div>'],
+        ['Stepper at limit', '<div class="stepper"><button disabled>−</button><span class="v">10<small>GHS</small></span><button>+</button></div>'],
+        ['Stepper disabled', '<div class="stepper is-disabled"><button>−</button><span class="v">50<small>GHS</small></span><button>+</button></div>'],
+        ['Toggle off', '<span class="tog"><i></i></span>'],
+        ['Toggle on', '<span class="tog on"><i></i></span>'],
+        ['Toggle disabled', '<span class="tog is-disabled"><i></i></span>']]),
+    spec:[['Slider','44px target · 28px thumb'],['Fill','money — and the datum agrees'],
+          ['Stepper','52px · 52px buttons'],['Toggle','48 × 28 of look, 44 × 44 of target']] })}
+
+  ${card({ t:'Chips and flags',
+    cap:`Two shapes doing two jobs, and the shape is the whole distinction: a chip is round because you can press it, a flag is square because it is a reading and pressing it does nothing. A driver can tell which is which with a thumb, in the sun, without reading either. Offline is the one hollow flag, because offline means there is nothing here — which is also why there is no grey field token in the system.`,
+    body: twin(`<div class="ctr"><span class="chip on">Available now</span><span class="chip">Fast only</span>
+        <span class="chip">CCS2</span><span class="chip is-disabled">Covered</span></div>
+      <div class="ctr" style="margin-top:14px"><span class="flag ok"><i></i>4 free</span>
+        <span class="flag live"><i></i>Charging</span><span class="flag warn"><i></i>Idle fee</span>
+        <span class="flag bad"><i></i>Faulted</span><span class="flag off"><i></i>Offline</span></div>`),
+    spec:[['Chip','36px of look, 44px of target'],['Flag','24px · radius 0'],
+          ['Chip on','ink fill'],['Flag off','hollow']] })}
+
+  ${card({ wide:true, t:'List rows — selected, unread, disabled',
+    cap:`No trailing chevron: a ruled row with a clear name already reads as tappable, and twenty-one screens of chevrons is clutter rather than clarity. Selection is a 3px ink rule at the edge and a tick, with no fill — a filled row is a box by another name and a box is the one thing this direction does not do, so the rule says the same thing in the system's own language. Choosing is an action, so it is ink: a green row would say the row is <em>available</em>, which is a different and already-taken meaning. The unread dot is ink for the same reason, and red only when what is unread is money owed.`,
+    body: twin(`<div class="group closed">
+        <button class="lrow tall on"><span class="ic">▣</span><span class="grow">
+          <span class="nm">BYD Atto 3</span><span class="sub">60.5 kWh · default</span></span><span class="tick">✓</span></button>
+        <button class="lrow tall"><span class="ic">▣</span><span class="grow">
+          <span class="nm">Nissan Leaf</span><span class="sub">40.0 kWh</span></span></button>
+        <button class="lrow tall unread"><span class="ic">▲</span><span class="grow">
+          <span class="nm">Charge complete</span><span class="sub">14:12 · Kotoka Airport Hub</span></span><span class="new"></span></button>
+        <button class="lrow tall unread"><span class="ic">▲</span><span class="grow">
+          <span class="nm">Payment failed</span><span class="sub">GHS 138.40 owed</span></span><span class="new bad"></span></button>
+        <div class="lrow tall is-disabled"><span class="ic">▣</span><span class="grow">
+          <span class="nm">Telecel Cash</span><span class="sub">Not available in this region</span></span></div></div>`),
+    spec:[['Height','44px · tall 64px'],['Selected','3px ink rule + tick, no fill'],
+          ['Unread','ink dot · red only for money owed'],
+          ['Interactive','button, link or <code>.tap</code> only']] })}
+
+  ${card({ wide:true, t:'Money, and the one-orange-fill guard',
+    cap:`Label left, derived amount right, hairline above, and the heavy rule plus a board figure for the total. Figures are tabular because a total recomputed when the idle fee lands must not change width. The total is the one money figure allowed to be orange — and on a screen that carries an orange fill even that is taken away: <code>.has-act</code> on <code>.screen</code> demotes every money figure, the charge datum, the setpoint numeral and the slider fill to ink, and the mono unit label carries the meaning instead. The two panels below are the same markup; the right-hand one has the guard on, which is what a receipt looks like when it also has a button.`,
+    body: `<div class="twin">
+        ${demo(`<div class="lab-i" style="margin-bottom:10px">Without an orange fill</div>
+          <div class="money"><span>Energy · 24.8 kWh</span><b class="is-money">136.40</b></div>
+          <div class="money"><span>Session fee</span><b>2.00</b></div>
+          <div class="money warn"><span>Idle · 6 min<small>After a 10-minute grace</small></span><b>3.00</b></div>
+          <div class="money nil"><span>Discount</span><b>0.00</b></div>
+          <div class="money total"><span>Total</span><b>141.40</b></div>`, 't-paper')}
+        <div><span class="dlab">Paper · has-act</span><div class="demo t-paper has-act">
+          <div class="lab-i" style="margin-bottom:10px">With an orange fill on the screen</div>
+          <div class="money"><span>Energy · 24.8 kWh</span><b class="is-money">136.40</b></div>
+          <div class="money"><span>Session fee</span><b>2.00</b></div>
+          <div class="money warn"><span>Idle · 6 min<small>After a 10-minute grace</small></span><b>3.00</b></div>
+          <div class="money nil"><span>Discount</span><b>0.00</b></div>
+          <div class="money total"><span>Total</span><b>141.40</b></div>
+          <button class="btn btn-act" style="margin-top:14px">Pay with MoMo</button></div></div></div>`
+      + states([
+        ['Default', '<div class="money"><span>Energy</span><b>136.40</b></div>'],
+        ['Money tint', '<div class="money"><span>Energy</span><b class="is-money">136.40</b></div>'],
+        ['Idle fee charged · warn', '<div class="money warn"><span>Idle</span><b>3.00</b></div>'],
+        ['Refunded · credit', '<div class="money credit"><span>Refund</span><b>12.00</b></div>'],
+        ['Stated, not charged · nil', '<div class="money nil"><span>Discount</span><b>0.00</b></div>'],
+        ['Still deriving', '<div class="money is-loading"><span>Idle</span><b>0.00</b></div>'],
+        ['Total', '<div class="money total"><span>Total</span><b>141.40</b></div>']], 't-panel'),
+    spec:[['Row figure','15px mono · tabular'],['Total','26px · heavy rule'],
+          ['Tones','warn · credit · nil · is-loading'],
+          ['Guard','<code>.has-act</code> on <code>.screen</code>']] })}
+
+  ${card({ t:'Steps',
+    cap:`A sequence the system is working through, one state per row — the charger answering, the cable latching, the payment hold, the contactor closing. Between pressing start and power flowing there are four things that can fail, and a spinner tells a driver standing in the rain which of them nothing about. No spinning ring here either: the working row is marked with the heavy left rule and a filled marker, which is also what a screen reader hears as the current item.`,
+    body: twin(`<div class="steps">
+        <div class="sl done"><i>✓</i><span><b>Charger answered</b><small>SPR-ACC-01 · 1.2 s</small></span></div>
+        <div class="sl done"><i>✓</i><span><b>Cable latched</b><small>Keep it in the car</small></span></div>
+        <div class="sl now"><i>◷</i><span><b>Authorising payment</b><small>Holding GHS 150.00 on MoMo</small></span></div>
+        <div class="sl wait"><i></i><span><b>Power flowing</b><small>Waiting</small></span></div></div>
+      <div class="steps" style="margin-top:14px">
+        <div class="sl bad"><i>!</i><span><b>Charger did not answer</b><small>Try bay 04, or tap Report</small></span></div></div>`),
+    spec:[['States','done · now · wait · bad'],['Marker','20px square'],['Current','heavy left rule']] })}
+
+  ${card({ t:'Tips',
+    cap:`The block that explains something a first-time EV driver has no reason to know — and in Ghana many drivers are charging an EV for the first time in their lives. It is the one place the product speaks in sentences rather than in labels, so it is set in Archivo and keyed by a rule rather than by a coloured fill, which would make it compete with the field.`,
+    body: twin(`<div class="stack-sm">
+        <div class="tip"><span class="b">i</span><span class="tx">Charging slows above <b>80%</b>. Most drivers set the limit there and leave sooner.</span></div>
+        <div class="tip warn"><span class="b">!</span><span class="tx">The idle fee starts <b>10 minutes</b> after the charge finishes — GHS 0.50 a minute.<span class="act">Remind me</span></span></div>
+        <div class="tip bad"><span class="b">!</span><span class="tx">Your last payment did not go through.<span class="act">Fix payment</span></span></div></div>`),
+    spec:[['Variants','default · ok · warn · bad'],['Key','3px left rule'],['Action','44px minimum']] })}
+
+  ${card({ t:'Bay bank',
+    cap:`The station inventory, drawn as a channel array — the same instrument as the scale, reporting availability instead of charge. A bay in use is hatched as well as uncoloured, so the bank still reads for a driver who cannot separate the green from the grey. The cells are a reading, not a control: the ruled rows under them are how a bay is chosen.`,
+    body: twin(`<div class="bays">
+        <div><i class="free"></i><b>01</b></div><div><i class="free"></i><b>02</b></div>
+        <div><i class="busy"></i><b>03</b></div><div><i class="busy"></i><b>04</b></div>
+        <div><i class="free"></i><b>05</b></div><div><i class="off"></i><b>06</b></div></div>
+      <div class="row" style="margin-top:14px;gap:16px">
+        <span class="lab">3 free</span><span class="lab">2 in use</span><span class="lab">1 offline</span></div>`),
+    spec:[['Cell','32px tall · radius 0'],['In use','hatched + uncoloured'],['Offline','dashed']] })}
+
+  ${card({ wide:true, t:'Plot and markers',
+    cap:`The map is a hairline survey drawn on the ground of the theme, not a tile image: data is expensive in Ghana and a drawn plot survives being offline. The marker is the supplied emblem standing alone with nothing behind it — no disc, no plate, no glow, no filter — on paper only, where its navy dome can be read. On night stock the same geometry carries a graduated crosshair instead, because the alternative would be recolouring the mark, and that is not available. Branch on the stock, never on the mark.`,
+    body: twin(`<div class="plot" style="height:170px">
+        <svg viewBox="0 0 372 170" preserveAspectRatio="none" aria-hidden="true">
+          <g stroke="var(--rule)" stroke-width="1" fill="none">
+            ${[20,50,80,110,140].map(y=>`<path d="M0 ${y}H372"/>`).join('')}
+            ${[40,100,160,220,280,340].map(x=>`<path d="M${x} 0V170"/>`).join('')}</g>
+          <g stroke="var(--rule-2)" stroke-width="1.5" fill="none">
+            <path d="M0 96C60 96 90 50 160 50S280 118 372 118"/></g></svg>
+        <span class="pin" style="left:43%;top:62%"><img data-logo="mark" alt="">
+          <svg class="xh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+            <circle cx="12" cy="12" r="6"/><path d="M12 0v5M12 19v5M0 12h5M19 12h5"/></svg>
+          <span class="stem"></span><span class="cnt">4</span></span>
+        <span class="me" style="left:64%;top:80%"></span>
+        <span class="coord">05°36'N 000°10'W</span>
+        <span class="scalebar"><i></i>500 m</span></div>`),
+    spec:[['Marker','emblem, 32px, unaltered'],['Night','crosshair, never a recoloured mark'],
+          ['Target','44 × 44 around the pin'],['Status','ring colour never recolours the mark']] })}
+
+  ${card({ t:'Avatar',
+    cap:`Initials or a photo, at two sizes, round because it is the tap target for "open my profile". The fill is the measured brand navy in both themes with the paper stock lettered on it at 10.4:1 — a field by another name, which is why it does not flip at night either.`,
+    body: twin(`<div class="ctr">
+        <span class="avatar">TA</span>
+        <span class="avatar lg tap">TA<span class="cam">+</span></span>
+        <span class="avatar is-disabled">—</span></div>`),
+    spec:[['Sizes','40px · 72px'],['Fill','navy 700, both themes'],['Camera','24px, ink']] })}
+
+  ${card({ wide:true, t:'Empty, skeleton, toast',
+    cap:`An empty state names what would be here and offers the one action that fills it; it never apologises and never shows a face. The skeleton is built from the recessed step and the hairline, so it has no colour of its own and cannot drift from the theme. A toast is the ink slab, squared off, because it is not a thing you press — its two lines are separated by size and weight, never by opacity, since an opacity value is a contrast figure nobody can audit. Connections drop mid-session in Accra: every one of these is an answer to that, and none of them is a spinner.`,
+    body: twin(`<div class="empty" style="padding:24px 0">
+        <span class="art">◻</span><h4>No saved stations yet</h4>
+        <p>Save a station from its details screen and it will show up here.</p>
+        <button class="btn btn-line btn-sm" style="margin-top:12px">Find a charger</button></div>
+      <div class="stack-sm" style="margin-top:8px">
+        <div class="skel" style="height:14px;width:60%"></div>
+        <div class="skel" style="height:38px"></div>
+        <div class="toast ok"><span class="ic">✓</span><span><b>Station saved</b><span>Accra Mall · 4 bays free</span></span></div>
+        <div class="toast bad"><span class="ic">!</span><span><b>Connection lost</b><span>Showing the last reading from 14:09</span></span></div></div>`),
+    spec:[['Empty art','72px square outline'],['Skeleton','recessed + hairline'],
+          ['Toast','ink slab · radius 0'],['Never','a spinner as an answer']] })}
+
+ </div>`;
+
+/* the emblem is assigned once at load, before these two tabs exist, so anything
+   this file rendered needs its src set again. The mark is used unaltered and
+   only on paper; on night stock §14's crosshair takes over. */
+if (typeof MARK !== 'undefined'){
+  document.querySelectorAll('#v-found [data-logo="mark"],#v-comp [data-logo="mark"]')
+    .forEach(i => { i.src = MARK; });
+}
+
+/* ── the slider demos have to actually move ───────────────────────────────── */
+document.querySelectorAll('#v-comp .slider input').forEach(r => {
+  const fill = () => {
+    const i = r.closest('.slider').querySelector('.trk i');
+    const min = +r.min || 0, max = +r.max || 100;
+    if (i) i.style.width = ((r.value - min) / (max - min) * 100) + '%';
+    const hd = r.closest('.dcard') && r.closest('.dcard').querySelector('.sliderhd b');
+    if (hd && r.closest('.demo') === r.closest('.demo')) hd.textContent = r.value + '%';
+  };
+  r.addEventListener('input', fill);
+});
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   3. THE CONTRAST AUDIT
+   The same resolver the swatches above use, turned on every pair the product
+   actually puts next to each other. Nothing here is typed: change a token in
+   c-a and these figures change with it, or the verdict column says so.
+   ═══════════════════════════════════════════════════════════════════════════ */
+(function(){
+  const val = (theme, token) => rgbOf(token, theme);
+  const cr  = _cr;
+  const hex = c => '#' + c.map(n => n.toString(16).padStart(2, '0')).join('').toUpperCase();
+
+  /* theme · what the pair is · ink token · ground token · kind */
+  const rows = [
+    ['paper','Figures and headings on the sheet','--ink','--paper','text'],
+    ['paper','Words on the sheet — the brand navy','--ink-2','--paper','text'],
+    ['paper','Labels on the sheet','--ink-3','--paper','text'],
+    ['paper','Labels on the raised plate','--ink-3','--paper-hi','text'],
+    ['paper','Figures on the recessed step','--ink','--paper-lo','text'],
+    ['paper','Money, as a figure','--money','--paper','text'],
+    ['paper','Ready, as a figure','--ready','--paper','text'],
+    ['paper','Fault, as a figure','--stop-fig','--paper','text'],
+    ['paper','Caution, as a figure','--caution-fig','--paper','text'],
+    ['paper','Offline, as a figure','--off','--paper','text'],
+    ['paper','Paper lettering on the ink slab','--paper','--ink','text'],
+    ['paper','White on the stop fill','--on-stop','--stop','text'],
+    ['paper','Graduations and the drawn rule','--rule-2','--paper','graphic'],
+    ['paper','Graduations on the recessed track','--rule-2','--paper-lo','graphic'],
+    ['paper','The scale fill against its track','--ready','--paper-lo','graphic'],
+    ['paper','The datum against the ground','--money','--paper','graphic'],
+    ['paper','Disabled control, at rule strength','--ink-dis','--paper','disabled'],
+    ['paper','Hairline between rows','--rule','--paper','sep'],
+    ['paper','Raised surface against the sheet','--paper-hi','--paper','sep'],
+    ['paper','Recessed surface against the sheet','--paper-lo','--paper','sep'],
+    ['panel','Figures and headings on night stock','--ink','--paper','text'],
+    ['panel','Words on night stock','--ink-2','--paper','text'],
+    ['panel','Labels on night stock','--ink-3','--paper','text'],
+    ['panel','Labels on the raised surface','--ink-3','--paper-hi','text'],
+    ['panel','Money, as a figure','--money','--paper','text'],
+    ['panel','Ready, as a figure','--ready','--paper','text'],
+    ['panel','Fault, as a figure','--stop-fig','--paper','text'],
+    ['panel','Caution, as a figure','--caution-fig','--paper','text'],
+    ['panel','Offline, as a figure','--off','--paper','text'],
+    ['panel','Night stock on the ink slab','--paper','--ink','text'],
+    ['panel','Ink on the stop fill','--on-stop','--stop','text'],
+    ['panel','Graduations and the drawn rule','--rule-2','--paper','graphic'],
+    ['panel','The scale fill against its track','--ready','--paper-lo','graphic'],
+    ['panel','The datum against the ground','--money','--paper','graphic'],
+    ['panel','Disabled control, at rule strength','--ink-dis','--paper','disabled'],
+    ['panel','Hairline between rows','--rule','--paper','sep'],
+    ['panel','Raised surface against night stock','--paper-hi','--paper','sep'],
+    ['paper','Navy ink on the orange field','--on-field','--field-sun','text'],
+    ['paper','Navy ink on the pressed orange field','--on-field','--field-sun-press','text'],
+    ['paper','Navy ink on the green field','--on-field','--field-grass','text'],
+    ['paper','Navy ink on the pressed green field','--on-field','--field-grass-press','text'],
+    ['paper','Navy ink on the caution field','--on-field','--field-caution','text'],
+    ['paper','The orange field against the sheet','--field-sun','--paper','field'],
+    ['panel','The orange field against night stock','--field-sun','--paper','field'],
+    ['paper','The green field against the sheet','--field-grass','--paper','field'],
+    ['panel','The green field against night stock','--field-grass','--paper','field'],
+    ['paper','White plate inside a field','--field-plate','--field-sun','field']
+  ];
+
+  let h = '<thead><tr><th>Stock</th><th>Pair</th><th>Values</th>'
+        + '<th style="text-align:right">Ratio</th><th>Needs</th><th>Verdict</th></tr></thead><tbody>';
+  let fails = 0;
+  rows.forEach(r => {
+    const fg = val(r[0], r[2]), bg = val(r[0], r[3]), v = cr(fg, bg);
+    const need = r[4] === 'text' ? 4.5 : (r[4] === 'graphic' ? 3 : 0);
+    let verdict, cls;
+    if (r[4] === 'sep'){ verdict = 'Separator · exempt, edge drawn by a rule'; cls = 'exempt'; }
+    else if (r[4] === 'disabled'){ verdict = 'Disabled · exempt (1.4.3), at rule strength'; cls = 'exempt'; }
+    else if (r[4] === 'field'){ verdict = 'Boundary carries it · 1.5px ink rule'; cls = 'exempt'; }
+    else if (v >= need){ verdict = 'Pass · ' + need.toFixed(1) + ':1'; cls = 'pass'; }
+    else { verdict = 'FAIL · needs ' + need.toFixed(1) + ':1'; cls = 'fail'; fails++; }
+    h += '<tr><td>' + (r[0] === 'panel' ? 'Night' : 'Paper') + '</td>'
+      + '<td><span class="ch" style="background:' + hex(bg) + '"></span>'
+      + '<span class="ch" style="background:' + hex(fg) + '"></span>' + r[1] + '</td>'
+      + '<td style="white-space:nowrap">' + hex(fg) + ' on ' + hex(bg) + '</td>'
+      + '<td class="fig">' + v.toFixed(2) + ':1</td>'
+      + '<td>' + (need === 0 ? '—' : need.toFixed(1) + ':1') + '</td>'
+      + '<td class="' + cls + '">' + verdict + '</td></tr>';
+  });
+  h += '</tbody>';
+  const t = document.getElementById('auditTable');
+  if (t) t.innerHTML = h + '<caption style="caption-side:bottom;text-align:left;padding-top:12px;'
+    + 'font:500 11.5px/1.5 var(--f-m);color:var(--ws-ink-3)">' + rows.length
+    + ' pairs computed in the browser · ' + (fails ? fails + ' FAILING' : 'none failing')
+    + ' · text 4.5:1, meaningful graphics 3:1</caption>';
+})();
+
+})();
+</script>

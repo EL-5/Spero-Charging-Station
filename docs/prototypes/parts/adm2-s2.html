@@ -1,0 +1,2582 @@
+<style>
+/* ═══════════════════════════════════════════════════════════════════════════
+   SPERO CONTROL v2 · SCREENS 2 — Charging now · Problems · Money · Drivers ·
+   Settings
+
+   Composition only. Colour, rule, figure face, control and block all come from
+   c-a (tokens), c-b (components) and adm2-chrome (.card .tbl .filterbar .st
+   .stale .rbtn .drawer .confirm .refuse .log .secret .review). What is below is
+   the handful of arrangements the chrome does not own: the field's inside, the
+   recommended-total block, a try-this row, and the two columns a table gives up
+   when a record is open beside it.
+
+   WHERE THE ONE ORANGE FILL IS, PER SCREEN
+     Charging now  the live reading — the estate's kW, drawing right now. It is
+                   the only orange on these five screens, so .has-act is on this
+                   root alone and money everywhere is ink with a mono unit.
+     Problems      none. Nothing on it is energy in motion.
+     Money         none. Money is ink, on all four tabs.
+     Drivers       none.
+     Settings      none.
+   The record that opens beside Charging now deliberately carries NO field
+   either: the page behind it already spends the screen's one orange, and a
+   second orange plate 480 px to the right would spend it twice. The charge's
+   own reading is set as an ink figure instead.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* two up inside a block, stacking on a phone */
+.s2-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-5) var(--s-6)}
+.s2-stack{display:flex;flex-direction:column;gap:var(--s-5)}
+.s2-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2)}
+.s2-row .btn{width:auto}
+.s2-gap{height:var(--s-5)}
+
+/* the field's inside: the figure, the graduated scale beside it, then the rule
+   and the dense line of everything else */
+.s2-fhd{display:flex;align-items:center;gap:var(--s-3)}
+.s2-fhd .asat{margin-left:auto}
+.s2-fld{display:flex;align-items:flex-end;gap:var(--s-6);margin-top:var(--s-3)}
+.s2-fld > .fg{flex:none}
+.s2-fld > .fs{flex:1;min-width:200px}
+
+/* ── THE RECOMMENDED TOTAL ──
+   The whole point of the stuck charge. One figure at full size with the verb
+   above it, and the other total named underneath in a sentence that also
+   carries the difference — never two figures side by side at one weight. */
+.s2-bill{display:block;border-top:2px solid var(--ink);padding-top:var(--s-4)}
+.s2-bill > .lab-i{display:block;margin-bottom:var(--s-2)}
+.s2-bill > .f-lead{display:block}
+.s2-alt{display:block;margin-top:var(--s-3);font:400 13px/1.5 var(--f-d);color:var(--ink-2);
+  max-width:60ch}
+.s2-alt b{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+/* the line we are not billing: struck, with the reason beside it */
+.s2-off .v{text-decoration:line-through;text-decoration-thickness:1.5px;color:var(--ink-3)}
+.s2-off .k{color:var(--ink-3)}
+
+/* ── TRY THESE, IN THIS ORDER ──
+   One line each. What the action does goes in the dialog it raises, at the
+   moment it is pressed, not permanently under the button. */
+.s2-try{display:flex;align-items:flex-start;gap:var(--s-4);padding:var(--s-4) 0;
+  border-bottom:1px solid var(--rule)}
+.s2-try:last-child{border-bottom:0}
+.s2-try > .w{flex:1;min-width:0}
+.s2-try > .w > b{display:block;font:700 14px/1.3 var(--f-d);letter-spacing:-.01em;
+  color:var(--ink)}
+.s2-try > .w > span{display:block;margin-top:var(--s-1);font:400 12.5px/1.45 var(--f-d);
+  color:var(--ink-2)}
+.s2-try > .btn{flex:none}
+.s2-try > .n{flex:none;width:20px;height:20px;display:flex;align-items:center;
+  justify-content:center;border:1.5px solid var(--rule-2);font-style:normal;
+  font:600 10px/1 var(--f-m);color:var(--ink-3);margin-top:2px}
+
+/* ── A RECONCILIATION GROUP ──
+   Three counts and three totals, each a line: matched, ours and not theirs,
+   theirs and not ours. */
+.s2-rec{display:block;border-top:1px solid var(--rule-2)}
+.s2-rec > div{display:flex;align-items:baseline;gap:var(--s-3);padding:var(--s-3) 0;
+  border-bottom:1px solid var(--rule)}
+.s2-rec > div:last-child{border-bottom:0}
+.s2-rec .n{flex:none;width:40px;font:700 17px/1 var(--f-m);letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums;color:var(--ink)}
+.s2-rec .k{flex:1;min-width:0;font:500 13px/1.35 var(--f-d);color:var(--ink-2)}
+.s2-rec .v{flex:none;font:500 14px/1.2 var(--f-m);font-variant-numeric:tabular-nums;
+  color:var(--ink)}
+.s2-rec .v .u{font:500 10.5px/1 var(--f-m);letter-spacing:.08em;color:var(--ink-3);
+  margin-left:var(--s-1)}
+/* nothing in this group is a figure worth reading at full ink */
+.s2-rec > div.nil .n,.s2-rec > div.nil .v{color:var(--ink-3)}
+
+/* MEASURED. With the record open the work area is 672 px, and seven columns do
+   not fit in it: the cost column ran under the drawer's edge, which is the one
+   column an operator on the phone is reading. So the two columns the record
+   itself already carries give way instead — the metered energy and the live
+   reading — and the footer total goes with them, because a footer that spans a
+   column the body no longer has is a table drawn one cell short. */
+#shell.dopen #view .c-dim,#shell.dopen #view .c-dim2,
+#shell.dopen #view .tbl tfoot{display:none}
+
+/* ── THE MESSAGE STREAM, IN A 480 px RECORD ──
+   MEASURED. The chrome lays a message out in five columns — gutter, time,
+   direction, name, parameters — which is right across a page and leaves about
+   100 px for the parameters inside the record, where "31.6 kWh · 0.0 kW · 88 %"
+   truncates to "31.6 kW…". The parameters are the half worth reading, so in the
+   record a message takes two lines instead, exactly as it does on a phone: when
+   and what on the first, what it carried underneath. The severity gutter runs
+   the full height of both. */
+.dbody .lg{display:block;position:relative;
+  padding:var(--s-2) var(--s-2) var(--s-2) var(--s-4)}
+.dbody .lg::before{position:absolute;left:0;top:0;bottom:0;margin:0;width:1px}
+.dbody .lg.warn::before,.dbody .lg.bad::before{width:4px}
+.dbody .lg time{margin-right:var(--s-2)}
+.dbody .lg > i{margin-right:var(--s-2)}
+.dbody .lg > span{display:block;white-space:normal;margin-top:var(--s-1);
+  overflow:visible;text-overflow:clip}
+/* two lines a message instead of one, so the cap holds the same few messages */
+.dbody .log{max-height:360px}
+
+/* ── A SITE AS A DRIVER WILL SEE IT ──
+   The Add-a-site form ends on the only thing the form is actually for: the row
+   this site becomes in the driver's app. It is drawn with the app's own
+   vocabulary (.group.closed, .lrow.tall, .f-row) at the width it has on a
+   phone, so what is checked here is what ships. The plate is a quotation from
+   another product, not a card in this one — hence the ruled box and the label
+   above it, and no .card. */
+.s2-prevw{display:grid;grid-template-columns:342px minmax(0,1fr);
+  gap:var(--s-5) var(--s-8);align-items:start}
+.s2-prev{width:342px;max-width:100%;padding:var(--s-4);background:var(--paper-hi);
+  border:1px solid var(--rule-2)}
+.s2-prev .lrow{cursor:default}
+.s2-prev .rdg{flex:none;text-align:right}
+.s2-prev .rdg > .f-row{display:block;font-variant-numeric:tabular-nums}
+.s2-prev .rdg > .lab-sm{display:block;margin-top:var(--s-1)}
+.s2-prev .sub + .sub{margin-top:var(--s-1)}
+
+/* a value Control generates and nobody types into — the bay ID a sticker and a
+   support call are read off. Dotted, because it is an answer, not a field. */
+.s2-ro{display:flex;align-items:center;gap:var(--s-3);min-height:52px;
+  padding:0 var(--s-4);background:var(--paper-lo);
+  border-bottom:2px dotted var(--rule-2);font:500 15px/1.3 var(--f-m);
+  letter-spacing:.02em;color:var(--ink);font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere}
+.s2-ro .btn{margin-left:auto;flex:none}
+
+/* the destination's name above the form's own title, so somebody who arrived
+   mid-wizard still knows which job they are inside */
+.s2-kick{display:block;margin-bottom:var(--s-3)}
+
+/* a site owner's name is a name, and a name is not broken over two lines in a
+   table that has given up two columns to the open record */
+#view .tbl td.c-host,#view .tbl th.c-host{white-space:nowrap}
+
+/* the claim, in the driver's own words */
+.s2-quote{display:block;margin:0;padding:var(--s-3) 0 var(--s-3) var(--s-4);
+  border-left:3px solid var(--rule-2);font:400 14px/1.5 var(--f-d);color:var(--ink);
+  max-width:60ch}
+.s2-quote + .asat{margin-top:var(--s-2)}
+
+@media (max-width:900px){
+  .s2-two{grid-template-columns:minmax(0,1fr)}
+  .s2-prevw{grid-template-columns:minmax(0,1fr)}
+  .s2-prev{width:100%}
+  .s2-fld{flex-direction:column;align-items:stretch;gap:var(--s-4)}
+  .s2-fld > .fs{min-width:0}
+  .s2-try{flex-wrap:wrap}
+  .s2-try > .btn{width:100%}
+}
+</style>
+
+<script>
+/* ═══════ Charging now · Problems · Money · Drivers · Settings ═══════
+   Five screens on window.A. Permissions are never decided here: this file asks
+   can('endCharge' | 'refund' | 'credit' | 'closeDay'), seesPII(), seesTech(),
+   who(driverId) and whoCan(), all of which adm2-app.html owns.
+
+   Every figure derives from c-data.html or c-adm.html. Where the model cannot
+   supply one it is ABSENT rather than approximated — which is why a payout row
+   carries no settlement reference, a claim carries no meter start and stop, and
+   the history is three rows long rather than thirty.
+
+   Event channel: everything in these screens goes through one attribute,
+   data-s2="verb:arg:arg", and one listener. The screens in adm2-s1.html own
+   data-open / data-f / data-rev / data-x on the same document, and two files
+   answering the same attribute would each repaint the other's state.
+   ═══════════════════════════════════════════════════════════════════════════ */
+(function () {
+"use strict";
+window.A = window.A || {};
+
+/* ───────── small helpers ───────── */
+const E = s => String(s == null ? '' : s)
+  .replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const isClock = s => /^\d{1,2}:\d{2}$/.test(String(s));
+const agoMins = s => isClock(s) ? span(s, NOW) : 1440;
+const ago = m => m >= 1440 ? (Math.floor(m / 1440) + ' day' + (m >= 2880 ? 's' : ''))
+  : m >= 60 ? (Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : ''))
+  : (m + ' min');
+const n1 = v => (Math.round(v * 10) / 10).toFixed(1);
+const fig = (v, u) => E(v) + (u ? '<span class="u">' + E(u) + '</span>' : '');
+const cell = (v, u, k, cls) => '<div class="cell ' + (cls || '') + '"><span class="v">' +
+  fig(v, u) + '</span><span class="k">' + E(k) + '</span></div>';
+const fact = (k, v, cls) => '<div class="fact ' + (cls || '') + '"><span class="k">' + E(k) +
+  '</span><span class="v">' + v + '</span></div>';
+const skelRow = w => '<span class="skel" style="display:block;height:14px;width:' + w + '"></span>';
+
+/* ───────── the model, read once per render ───────── */
+const siteOf = id => STATIONS.find(s => s.id === id);
+const myScope = () => { const s = ME().sites; return s === 'all' ? null : s; };
+const inScope = sid => { const s = myScope(); return !s || s.indexOf(sid) >= 0; };
+const sites = () => STATIONS.filter(s => inScope(s.id));
+const oneSite = () => !!myScope();
+const liveMine = () => LIVE.filter(t => inScope(t.s));
+const doneMine = () => DONE_TODAY.filter(x => inScope(x.s));
+const sevWord = s => s === 'critical' ? 'Critical' : s === 'major' ? 'Major' : 'Minor';
+/* A fault raised against a charge IS that charge, and Today already says so in
+   the console's own words. Problems says the same sentence rather than the
+   record's older wording, so two screens cannot describe one event differently.
+   The record itself is never rewritten — only what is read off it. */
+const whatOf = f => {
+  const t = f.tx && LIVE.find(x => x.tx === f.tx);
+  return t ? 'No reading for ' + staleFor(t) + ' min — the charge may have stopped'
+    : f.what;
+};
+const sevTone = s => s === 'critical' ? 'bad' : s === 'major' ? 'warn' : '';
+/* the completed charge a claim points at, found by the reference the driver
+   reads off their receipt — the one handle both records share */
+const sessOf = ref => SESSIONS.find(x => sRef(x) === ref);
+/* a driver's charges today, which is the only history the model holds for
+   everybody; d1's own months are in SESSIONS and are shown in their record */
+const drvToday = id => DONE_TODAY.filter(x => x.d === id);
+const drvLive = id => LIVE.find(t => t.d === id);
+
+/* ───────── prototype state ─────────
+   None of this is product state. S.rev is only ever read when window.REVIEW. */
+const DEF = {charging: 'default', problems: 'default', day: 'default', payouts: 'default',
+  prices: 'default', refunds: 'default', drivers: 'default', people: 'default',
+  history: 'default', sites: 'default', rec: 'auto'};
+/* S.sform is the one piece of screen state that is not a filter: the Add-a-site
+   form, open over the Sites list. {id} is the site being changed, null when it
+   is a new one; {from:'add'} means a technician left the wizard to get here and
+   has to be able to get back to it. */
+const S = {cf: 'all', pf: 'open', df: 'all', hf: 'all', open: null, dtab: 'now',
+  sform: null, stab: 'site', rev: Object.assign({}, DEF)};
+const rv = k => window.REVIEW ? S.rev[k] : DEF[k];
+
+function review(key, opts) {
+  if (!window.REVIEW) return '';
+  return '<div class="review" role="group" aria-label="Review · states">' +
+    '<span class="rl">Review · states</span>' +
+    opts.map(o => '<button type="button" data-s2="rev:' + key + ':' + o[0] + '"' +
+      (S.rev[key] === o[0] ? ' class="on"' : '') + '>' + E(o[1]) + '</button>').join('') +
+    '</div>';
+}
+
+/* Can this person get to that destination? Asked of the rail the app has
+   already built for them, never worked out here: a button that goes nowhere is
+   worse than no button. */
+const canSee = k => !!document.querySelector('#rail .rnav button[data-scr="' + k + '"]');
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   1 · CHARGING NOW — who is plugged in at this minute
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* worst first: a charge with no reading cannot fall below the fold, then the
+   longest-running, because the next thing to go wrong is usually the oldest. */
+const chargeRank = t => t.st === 'stuck' ? 0 : 1;
+function liveRows() {
+  return liveMine().slice().sort((a, b) =>
+    chargeRank(a) - chargeRank(b) || liveMins(b) - liveMins(a));
+}
+
+const CFILTERS = [['all', 'All'], ['stuck', 'No reading'], ['long', 'Over 2 hours']];
+
+A.charging = function () {
+  const st = rv('charging');
+  const all = st === 'none' ? [] : liveRows();
+  const rows = all.filter(t => S.cf === 'all' ? true
+    : S.cf === 'stuck' ? t.st === 'stuck' : liveMins(t) >= 120);
+  const kw = +liveMine().reduce((a, t) => a + t.kw, 0).toFixed(1);
+  const ceiling = sites().reduce((a, s) =>
+    a + baysFor(s).reduce((b, x) => b + x.kw, 0), 0);
+  const stuck = liveMine().filter(t => t.st === 'stuck').length;
+  const bays = sites().reduce((a, s) => a + s.tot, 0);
+
+  const field = '<div class="field bleed" aria-live="polite">' +
+    '<div class="s2-fhd"><span class="lv"></span><span class="lab-i">Drawing now</span>' +
+    '<span class="asat">' + E(NOW) + ' ' + E(TZ) + '</span></div>' +
+    '<div class="s2-fld"><span class="fg f-lead">' + fig(n1(kw), 'kW') + '</span>' +
+    '<span class="fs">' + scaleH(
+      Math.max(0, Math.min(100, Math.round(kw / ceiling * 100))), null,
+      {cls: 'on-field', head: n1(kw) + ' of ' + ceiling + ' kW', unit: ''}) + '</span></div>' +
+    '<div class="frule"></div>' +
+    '<div class="statline"><span>' + all.length + '<i>charges running</i></span>' +
+    '<span>' + stuck + '<i>with no reading</i></span>' +
+    '<span>' + (bays - all.length) + '<i>bays free or closed</i></span></div></div>';
+
+  const body = st === 'loading'
+    ? [0, 1, 2, 3, 4].map(() => '<tr><td>' + skelRow('64px') + '</td><td>' +
+        skelRow('118px') + '</td><td>' + skelRow('104px') + '</td><td class="n c-dim">' +
+        skelRow('56px') + '</td><td class="n c-dim2">' + skelRow('56px') + '</td>' +
+        '<td class="n">' + skelRow('72px') + '</td><td class="act"></td></tr>').join('')
+    : rows.length ? rows.map(t => {
+        const s = siteOf(t.s), quiet = t.st === 'stuck';
+        const q = (t.bay + ' ' + s.n + ' ' + who(t.d) + ' ' + t.tx).toLowerCase();
+        return '<tr class="tap' + (S.open === 'charge:' + t.tx ? ' on' : '') +
+          '" data-q="' + E(q) + '" data-s2="open:charge:' + t.tx + '">' +
+          '<td>Bay ' + t.bay + '<span class="sub">' + E(s.n) + '</span></td>' +
+          '<td>' + E(who(t.d)) + '<span class="sub">since ' + E(t.start) + ' · ' +
+            E(ago(liveMins(t))) + '</span></td>' +
+          '<td><span class="st ' + (quiet ? 'warn' : '') + '">' +
+            (quiet ? 'No reading for ' + staleFor(t) + ' min' : 'Charging') + '</span>' +
+            (quiet ? '<span class="sub">the charge may have stopped</span>' : '') + '</td>' +
+          '<td class="n c-dim">' + fig(n1(t.kwh), 'kWh') + '</td>' +
+          '<td class="n c-dim2">' + fig(n1(t.kw), 'kW') +
+            (quiet ? '<span class="asat">as at ' + E(t.last) + '</span>' : '') + '</td>' +
+          '<td class="n">' + fig(ghsN(liveCost(t)), 'GHS') + '</td>' +
+          '<td class="act"><button type="button" class="rbtn" data-s2="open:charge:' + t.tx +
+          '" aria-label="Open the charge on bay ' + t.bay + ' at ' + E(s.n) + '">' +
+          I.chevR({s: 18}) + '</button></td></tr>';
+      }).join('')
+    : '<tr class="tempty"><td colspan="7"><div class="empty">' +
+      '<h4>No rows match those filters</h4><p>Try clearing the site or the date.</p>' +
+      '<button type="button" class="btn btn-line btn-sm" data-s2="cf:all">Clear the filters' +
+      '</button></div></td></tr>';
+
+  const chips = CFILTERS.map(f => '<button type="button" class="chip' +
+    (S.cf === f[0] ? ' on' : '') + '" data-s2="cf:' + f[0] + '">' + E(f[1]) +
+    '</button>').join('');
+
+  /* nothing live at all is a different screen from a filter that found nothing */
+  const none = '<div class="empty"><h4>Nobody is charging right now</h4>' +
+    '<p>The last charge finished at ' + E(lastEnd()[0]) + ' at ' + E(lastEnd()[1]) + '.</p>' +
+    '<button type="button" class="btn btn-line btn-sm" data-s2="go:' + outCharges()[0] +
+    '">' + E(outCharges()[1]) + '</button></div>';
+
+  return '<div class="scr has-act">' +
+    review('charging', [['default', 'Default'], ['none', 'Nobody is charging'],
+      ['loading', 'Loading']]) +
+    '<div class="sect"><div class="h"><h1>Charging now</h1>' +
+    '<span class="sub">' + E(TODAY) + ' · ' + E(NOW) + ' ' + E(TZ) + '</span></div>' +
+    '<div class="r"><button type="button" class="btn btn-quiet btn-sm" data-s2="go:' +
+    outCharges()[0] + '">' + E(outCharges()[1]) + '</button></div></div>' +
+
+    field +
+
+    (st === 'none' ? '<section class="card lead"><div class="cb">' + none + '</div></section>'
+      : '<section class="card lead"><div class="ch"><h2>Every charge running</h2></div>' +
+        '<div class="cb">' +
+        '<div class="filterbar"><div class="chipset">' + chips + '</div>' +
+        '<span class="srch">' + I.search({s: 18}) +
+        '<input type="search" data-q="1" placeholder="Bay, site or driver" ' +
+        'aria-label="Find a charge"></span><span class="spacer"></span>' +
+        (S.cf === 'all' ? '' : '<span class="count"><b>' + rows.length + '</b> of ' +
+          all.length + ' charges</span>') + '</div>' +
+        '<div class="tblw"><table class="tbl"><thead><tr>' +
+        '<th scope="col">Bay</th><th scope="col">Who is on it</th>' +
+        '<th scope="col">State</th><th scope="col" class="n c-dim">Energy</th>' +
+        '<th scope="col" class="n c-dim2">Drawing</th>' +
+        '<th scope="col" class="n">Cost so far</th>' +
+        '<th scope="col" class="act"><span class="lab-sm">&nbsp;</span></th></tr></thead>' +
+        '<tbody>' + body + '</tbody>' +
+        (st === 'loading' || !rows.length ? '' :
+          '<tfoot><tr><td colspan="5">Running total, every charge</td>' +
+          '<td class="n">' + fig(ghsN(+liveMine().reduce((a, t) => a + liveCost(t), 0)
+            .toFixed(2)), 'GHS') + '</td><td></td></tr></tfoot>') +
+        '</table></div></div></section>') +
+    '</div>';
+};
+
+/* the last charge to finish today, for the screen with nothing on it */
+function lastEnd() {
+  const d = doneMine().slice().sort((a, b) => mAt(b.end) - mAt(a.end))[0];
+  return d ? [d.end, siteOf(d.s).n] : ['—', '—'];
+}
+/* where a person goes from here. Finished charges are money, and an operator
+   has no Money at all, so they are sent to the estate instead. */
+function outCharges() {
+  return canSee('money') ? ['money:day', 'See today\u2019s charges']
+    : ['chargers', 'See the chargers'];
+}
+
+/* ───────── the record: one charge, opened beside the list ─────────
+   §5's four blocks and nothing else. The message log is the second tab; what an
+   action does is in the dialog it raises. */
+function chargeDrawer(tx) {
+  const t = LIVE.find(x => x.tx === tx);
+  if (!t) return;
+  S.open = 'charge:' + tx;
+  const s = siteOf(t.s);
+  openDrawer(who(t.d), 'Bay ' + t.bay + ' — ' + s.n + ' · started ' + t.start);
+  paintCharge(t);
+}
+
+function chargeMode(t) {
+  const r = rv('rec');
+  return r !== 'auto' ? r : (t.st === 'stuck' ? 'stuck' : 'live');
+}
+
+function paintCharge(t) {
+  const body = document.getElementById('dbody'), foot = document.getElementById('dfoot');
+  if (!body) return;
+  const mode = chargeMode(t);
+  const tabs = seesTech() ? '<nav class="tabs" aria-label="Record">' +
+    '<button type="button" data-s2="dtab:now"' + (S.dtab === 'now' ? ' class="on"' : '') +
+    '>This charge</button>' +
+    '<button type="button" data-s2="dtab:log"' + (S.dtab === 'log' ? ' class="on"' : '') +
+    '>Messages</button></nav>' : '';
+
+  body.innerHTML = tabs +
+    review('rec', [['auto', 'As it is'], ['live', 'Drawing normally'],
+      ['stuck', 'No reading'], ['closed', 'Closed by hand'], ['nomsg', 'No messages']]) +
+    (S.dtab === 'log' && seesTech() ? chargeLog(t, mode) : chargeNow(t, mode));
+  /* newest last, so the newest is what the stream is scrolled to — the last
+     line of a stuck charge is the line that says nothing has arrived */
+  const log = body.querySelector('.log');
+  if (log) log.scrollTop = log.scrollHeight;
+  /* no orange in here: the page behind it already carries the screen's one */
+  body.classList.remove('has-act');
+
+  const acts = mode === 'closed' ? '' :
+    '<button type="button" class="btn btn-line btn-sm" data-s2="ask:' + t.tx +
+    '">Ask the charger what it is doing</button>';
+  foot.hidden = !acts;
+  foot.innerHTML = acts;
+}
+
+function chargeNow(t, mode) {
+  const s = siteOf(t.s), d = drv(t.d);
+  const mins = staleFor(t), idleM = idleAccrued(t), diff = +(idleM * IDLE).toFixed(2);
+  const closed = mode === 'closed';
+
+  /* 1 · what it is, and the one figure */
+  let headFig;
+  if (mode === 'stuck') {
+    headFig = '<div class="stale"><span class="lab-sm">No reading for</span>' +
+      '<div class="f-lead" style="margin-top:8px">' + fig(mins, 'min') + '</div>' +
+      '<span class="asat">last reading ' + E(t.last) + ' · ' + n1(t.kw) + ' kW</span></div>';
+  } else if (closed) {
+    headFig = '<div><span class="lab-sm">Ended by hand</span>' +
+      '<div class="f-lead" style="margin-top:8px">' + fig(n1(t.kwh), 'kWh') + '</div>' +
+      '<span class="asat">' + E(NOW) + ' ' + E(TZ) + ' · ' + E(whoCan('endCharge').n) +
+      '</span></div>';
+  } else {
+    headFig = '<div><span class="lab-sm">Drawing now</span>' +
+      '<div class="f-lead" style="margin-top:8px">' + fig(n1(t.kw), 'kW') + '</div>' +
+      '<span class="asat">as at ' + E(t.last) + ' · ' + t.pct + ' % charged</span></div>';
+  }
+
+  /* no total here: every figure for the money is in the one block below it, so
+     the operator reads each of them exactly once */
+  const facts = '<div class="group" style="margin-top:20px">' +
+    fact('Where', E('Bay ' + t.bay + ' · ' + s.n)) +
+    fact('Started', E(t.start) + ' · ' + E(ago(liveMins(t)))) +
+    fact('Energy', fig(n1(t.kwh), 'kWh')) +
+    '</div>';
+
+  /* 2 · the money. On a charge with no reading this is the screen that earns
+     the console: the figure to bill is stated, and the other one is named in
+     the sentence under it together with the difference between them. */
+  let money;
+  if (mode === 'stuck' || closed) {
+    money = '<div class="group">' +
+      fact('Energy', n1(t.kwh) + ' kWh × GHS ' + ghsN(TARIFF) + ' = ' +
+        fig(ghsN(+(t.kwh * TARIFF).toFixed(2)), 'GHS')) +
+      fact('Session fee', fig(ghsN(FEE), 'GHS')) +
+      '<div class="fact s2-off"><span class="k">Idle ' + idleM + ' min</span>' +
+      '<span class="v">' + fig(ghsN(diff), 'GHS') + '</span></div>' +
+      '</div>' +
+      '<p class="hint" style="margin-top:8px">Not billed — we cannot prove the car was ' +
+      'still there after ' + E(t.last) + '.</p>' +
+      '<div class="s2-gap"></div>' +
+      '<div class="s2-bill"><span class="lab-i">' +
+      (closed ? 'Billed to the driver' : 'End it now and bill') + '</span>' +
+      '<span class="f-lead">' + fig(ghsN(closeCost(t)), 'GHS') + '</span>' +
+      '<span class="s2-alt">This is the last reading the meter took, at ' + E(t.last) +
+      '. The driver\u2019s running total is <b>GHS ' + ghsN(liveCost(t)) + '</b> — ' +
+      '<b>GHS ' + ghsN(diff) + '</b> more, for ' + idleM + ' minutes of idle the charger ' +
+      'has not reported.</span></div>';
+  } else {
+    money = '<div class="group">' +
+      fact('Energy', n1(t.kwh) + ' kWh × GHS ' + ghsN(TARIFF) + ' = ' +
+        fig(ghsN(+(t.kwh * TARIFF).toFixed(2)), 'GHS')) +
+      fact('Session fee', fig(ghsN(FEE), 'GHS')) +
+      fact('Running total', fig(ghsN(liveCost(t)), 'GHS'), 'total') +
+      '</div>';
+  }
+
+  /* the wallet, which is what makes a long charge urgent */
+  const wallet = (d && seesPII() && (mode === 'stuck') && d.bal < liveCost(t))
+    ? '<div class="s2-gap"></div><div class="tip warn"><span class="b">' +
+      I.alert({s: 15}) + '</span><span class="tx"><b>' + E(d.first) +
+      '\u2019s wallet holds GHS ' + ghsN(d.bal) + '.</b> This charge is already GHS ' +
+      ghsN(liveCost(t)) + '. Ring them before it is ended.</span></div>' : '';
+
+  /* 3 · what happened */
+  const tl = [];
+  tl.push(['Charge started', t.start, 'done']);
+  if (t.stopDraw) {
+    tl.push(['Last meter reading', t.last + ' · ' + n1(t.kw) + ' kW · ' + n1(t.kwh) + ' kWh',
+      'done']);
+    tl.push(['The free ' + GRACE + ' minutes ended', addMins(t.stopDraw, GRACE) +
+      ' · idle starts at GHS ' + ghsN(IDLE) + ' a minute', 'done']);
+    tl.push([closed ? 'Ended by hand' : 'Nothing for ' + mins + ' minutes',
+      closed ? NOW + ' · billed at the last meter reading'
+        : NOW + ' · no reading, no state, no heartbeat', closed ? 'done' : 'bad']);
+  } else {
+    tl.push(['Charging', t.start + ' · the charger reported it had started', 'done']);
+    tl.push(['Last meter reading', t.last + ' · ' + n1(t.kw) + ' kW · ' + n1(t.kwh) +
+      ' kWh', 'done']);
+    tl.push(['Still running', NOW + ' · ' + t.pct + ' % charged', 'now']);
+  }
+  const timeline = '<div class="steps">' + tl.map(r =>
+    '<div class="sl ' + r[2] + '"><i>' + (r[2] === 'bad' ? '!' : r[2] === 'now' ? '·' : '\u2713') +
+    '</i><span><b>' + E(r[0]) + '</b><small>' + E(r[1]) + '</small></span></div>').join('') +
+    '</div>';
+
+  /* 4 · try these, in this order */
+  const tries = closed ? '' : tryThese(t, mode);
+
+  return headFig + facts +
+    '<div class="s2-gap"></div><span class="lab-sm">' +
+    (mode === 'stuck' || closed ? 'Which total we can prove' : 'The money') + '</span>' +
+    '<div style="height:12px"></div>' + money + wallet +
+    '<div class="s2-gap"></div><span class="lab-sm">What happened</span>' +
+    '<div style="height:12px"></div>' + timeline +
+    (tries ? '<div class="s2-gap"></div><span class="lab-sm">Try these, in this order' +
+      '</span><div style="height:4px"></div>' + tries : '') +
+    (closed ? '<div class="s2-gap"></div><div class="toast ok"><span class="ic">' +
+      I.check({s: 16}) + '</span><span><b>The driver has the receipt</b>' +
+      '<span>Billed GHS ' + ghsN(closeCost(t)) + ' and told why. The charger is marked ' +
+      'for a technician.</span></span></div>' : '');
+}
+
+function tryThese(t, mode) {
+  const rows = [
+    ['Ask the charger what it is doing', 'ask:' + t.tx],
+    ['Stop the charge', 'stop:' + t.tx]
+  ];
+  if (mode === 'stuck') rows.push(['End this charge myself', 'endhand:' + t.tx]);
+  return rows.map((r, i) => '<div class="s2-try"><i class="n">' + (i + 1) + '</i>' +
+    '<span class="w"><b>' + E(r[0]) + '</b></span>' +
+    '<button type="button" class="btn btn-line btn-sm" data-s2="' + r[1] + '">Do it' +
+    '</button></div>').join('');
+}
+
+/* the stream, which lives here and never on a page. Every line is built from
+   what the model holds about this charge — there are no stored messages. */
+function chargeLog(t, mode) {
+  if (mode === 'nomsg')
+    return '<div class="log"><div class="lempty">The message history for this charge is ' +
+      'not available. The meter readings above are from the billing record.</div></div>' +
+      '<p class="hint" style="margin-top:12px">Nothing has been lost: the charge is still ' +
+      'being billed from the readings the gateway accepted.</p>';
+  const u = UNITS.find(x => x.s === t.s && x.bays.indexOf(t.bay) >= 0);
+  const c = u ? CONN(u) : {hbInterval: 300, meterInterval: 60};
+  /* the charge point's own name, when the model holds one for this bay. It is
+     absent rather than guessed at — a site code is not a charger. */
+  const id = u ? u.id + ' · ' : '';
+  const L = [];
+  const line = (at, dir, name, p, cls) => L.push('<div class="lg ' + (cls || '') + '">' +
+    '<time>' + E(at) + '</time><i>' + (dir === 'tx' ? '\u2190' : '\u2192') + '</i>' +
+    '<b>' + E(name) + '</b><span>' + E(p) + '</span></div>');
+  line(t.start, 'rx', 'StartTransaction', id + 'connector ' + t.bay);
+  line(t.start, 'tx', 'StartTransaction.conf', 'Accepted · ' + t.tx);
+  line(t.start, 'rx', 'StatusNotification', 'connector ' + t.bay + ' · Charging');
+  line(t.last, 'rx', 'MeterValues', n1(t.kwh) + ' kWh · ' + n1(t.kw) + ' kW · ' +
+    t.pct + ' % · every ' + c.meterInterval + ' s');
+  if (t.stopDraw) {
+    line(t.last, 'tx', 'MeterValues.conf', 'Accepted');
+    line(NOW, 'rx', 'Nothing since ' + t.last, staleFor(t) + ' min · no MeterValues, no ' +
+      'StatusNotification, no Heartbeat', 'bad');
+  } else {
+    line(t.last, 'rx', 'Heartbeat', 'every ' + c.hbInterval + ' s');
+    line(NOW, 'tx', 'Heartbeat.conf', NOW + ' ' + TZ);
+  }
+  return '<div class="log">' + L.join('') + '</div>' +
+    '<p class="hint" style="margin-top:12px">Newest last. This is what the charger and ' +
+    'Control actually said to each other.</p>';
+}
+
+/* ───────── the three actions ───────── */
+function askCharger(tx) {
+  const t = LIVE.find(x => x.tx === tx), s = siteOf(t.s);
+  confirmOpen('Check this first', 'Ask bay ' + t.bay + ' what it is doing',
+    '<p>The charger is asked to send its state and its meter reading again. Nothing ' +
+    'happens on the forecourt and the driver sees nothing.</p>' +
+    '<p>If it answers, this record updates within seconds. If it does not, the unit has ' +
+    'lost its connection with the charge still open.</p>',
+    '<button type="button" class="btn btn-line btn-sm" data-confirm-close>Not now</button>' +
+    '<button type="button" class="btn btn-ink btn-sm" data-s2="sent:' + t.bay +
+    '">Ask the charger</button>');
+}
+
+function stopCharge(tx) {
+  const t = LIVE.find(x => x.tx === tx);
+  confirmOpen('Check this first', 'Stop the charge on bay ' + t.bay,
+    '<p>' + E(who(t.d)) + ' is billed GHS ' + ghsN(liveCost(t)) + ' for ' + n1(t.kwh) +
+    ' kWh and the cable unlocks. They get a receipt and a notification.</p>' +
+    '<p>Ring them first if you can. A charge stopped without warning is the call we get ' +
+    'back twenty minutes later.</p>',
+    '<button type="button" class="btn btn-line btn-sm" data-confirm-close>Not now</button>' +
+    '<button type="button" class="btn btn-stop btn-sm" data-s2="sent:' + t.bay +
+    '">Stop the charge</button>');
+}
+
+/* §7, verbatim, for an operator. The person named is whoever the model says may
+   end a charge by hand. */
+function endByHand(tx) {
+  const t = LIVE.find(x => x.tx === tx);
+  if (!can('endCharge')) {
+    const p = whoCan('endCharge');
+    return confirmOpen('This one is not yours', 'End the charge on bay ' + t.bay,
+      '<div class="refuse" role="status">' +
+      '<b>Only Operations can end a charge by hand.</b>' +
+      '<p><b>' + E(p.n) + '</b> is signed in. Ring the driver first — ending it bills them ' +
+      'at the last meter reading.</p>' +
+      '<button type="button" class="btn btn-ink btn-sm" data-s2="asked:' + E(p.n) +
+      '">Ask Operations</button></div>',
+      '<button type="button" class="btn btn-line btn-sm" data-confirm-close>Close</button>');
+  }
+  confirmOpen('Check this first', 'End the charge on bay ' + t.bay + ' by hand',
+    '<p>' + E(who(t.d)) + ' is billed <b>GHS ' + ghsN(closeCost(t)) + '</b> — ' + n1(t.kwh) +
+    ' kWh at the last meter reading, taken at ' + E(t.last) + ', and no idle. That is GHS ' +
+    ghsN(+(liveCost(t) - closeCost(t)).toFixed(2)) + ' less than their running total.</p>' +
+    '<p>The bay is marked for a technician, and the driver gets a receipt and is told why.</p>' +
+    '<label class="sel"><span class="inpl">Why it is being ended</span><span class="selb">' +
+    '<select aria-label="Why it is being ended">' +
+    '<option>The car left without the charger noticing</option>' +
+    '<option>The charger lost its connection</option>' +
+    '<option>The charger has faulted</option>' +
+    '<option>Something else</option></select></span></label>',
+    '<button type="button" class="btn btn-line btn-sm" data-confirm-close>Not now</button>' +
+    '<button type="button" class="btn btn-ink btn-sm" data-s2="ended:' + t.tx +
+    '">End it and bill GHS ' + ghsN(closeCost(t)) + '</button>');
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   2 · PROBLEMS — what is broken and who has it
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+const PFILTERS = [['open', 'Everything open'], ['untaken', 'Nobody has taken it'],
+  ['critical', 'Critical'], ['mine', 'Only mine']];
+
+function problemRows() {
+  const rank = s => s === 'critical' ? 0 : s === 'major' ? 1 : 2;
+  return openFaults().filter(f => inScope(f.s)).slice()
+    .sort((a, b) => rank(a.sev) - rank(b.sev) || agoMins(b.since) - agoMins(a.since));
+}
+
+A.problems = function () {
+  const st = rv('problems');
+  const all = st === 'none' ? [] : problemRows();
+  const rows = all.filter(f => S.pf === 'open' ? true
+    : S.pf === 'untaken' ? !f.ack
+    : S.pf === 'critical' ? f.sev === 'critical'
+    : !!f.ack && f.ack.by === ME().n);
+  const nSev = k => all.filter(f => f.sev === k).length;
+  const longest = all.reduce((a, f) => Math.max(a, agoMins(f.since)), 0);
+
+  const body = st === 'loading'
+    ? [0, 1, 2].map(() => '<tr><td>' + skelRow('72px') + '</td><td>' + skelRow('190px') +
+        '</td><td>' + skelRow('130px') + '</td><td class="m">' + skelRow('48px') +
+        '</td><td class="n">' + skelRow('64px') + '</td><td>' + skelRow('104px') +
+        '</td><td class="act"></td></tr>').join('')
+    : rows.length ? rows.map(f => {
+        const s = siteOf(f.s);
+        const q = (f.what + ' ' + s.n + ' ' + (f.code || '') + ' ' +
+          (f.ack ? f.ack.by : '')).toLowerCase();
+        return '<tr class="tap' + (S.open === 'fault:' + f.id ? ' on' : '') + '" data-q="' +
+          E(q) + '" data-s2="open:fault:' + f.id + '">' +
+          '<td><span class="st ' + sevTone(f.sev) + '">' + sevWord(f.sev) + '</span></td>' +
+          '<td>' + E(whatOf(f)) + '</td>' +
+          '<td>' + E(s.n) + '<span class="sub">' +
+            (f.bays.length === s.tot ? f.bays.length + ' bays · the whole site'
+              : 'bay ' + f.bays.join(', ')) + '</span></td>' +
+          '<td class="m">' + E(f.since) + '</td>' +
+          '<td class="n">' + E(ago(agoMins(f.since))) + '</td>' +
+          '<td>' + (f.ack ? E(f.ack.by) + '<span class="sub">' + E(f.ack.at) + '</span>'
+            : '<span class="t-note">Nobody has taken it</span>') + '</td>' +
+          '<td class="act"><button type="button" class="rbtn" data-s2="open:fault:' + f.id +
+          '" aria-label="Open the problem at ' + E(s.n) + '">' + I.chevR({s: 18}) +
+          '</button></td></tr>';
+      }).join('')
+    : '<tr class="tempty"><td colspan="7"><div class="empty">' +
+      '<h4>No rows match those filters</h4><p>Try clearing the site or the date.</p>' +
+      '<button type="button" class="btn btn-line btn-sm" data-s2="pf:open">Clear the ' +
+      'filters</button></div></td></tr>';
+
+  const chips = PFILTERS.map(f => '<button type="button" class="chip' +
+    (S.pf === f[0] ? ' on' : '') + '" data-s2="pf:' + f[0] + '">' + E(f[1]) +
+    '</button>').join('');
+
+  /* the one empty state allowed to feel good, and it still carries a fact */
+  const none = '<div class="empty"><h4>Nothing is broken</h4><p>' +
+    sites().reduce((a, s) => a + s.tot, 0) + ' bays across ' + sites().length +
+    ' sites are answering normally.</p></div>';
+
+  return '<div class="scr">' +
+    review('problems', [['default', 'Default'], ['none', 'Nothing is broken'],
+      ['loading', 'Loading']]) +
+    '<div class="sect"><div class="h"><h1>Problems</h1>' +
+    '<span class="sub">' + E(TODAY) + ' · ' + E(NOW) + ' ' + E(TZ) + '</span></div></div>' +
+
+    (st === 'none' ? '<section class="card lead"><div class="cb">' + none + '</div></section>'
+      /* .plain, because the board draws its own 2 px rule: a block rule and a
+         board rule on the same line is one rule drawn twice */
+      : '<section class="card lead plain"><div class="cb"><div class="board flush top">' +
+        cell(nSev('critical'), '', 'Critical') +
+        cell(nSev('major'), '', 'Major') +
+        cell(nSev('minor'), '', 'Minor') +
+        cell(ago(longest), '', 'Longest open') +
+        '</div>' +
+        '<p class="hint" style="margin-top:16px">Critical — drivers cannot charge at a ' +
+        'site, or money is at risk. Major — one bay is unusable, or a charge is wrong. ' +
+        'Minor — it works, but it should not be like this.</p></div></section>' +
+
+        '<section class="card"><div class="ch"><h2>What is broken</h2></div><div class="cb">' +
+        '<div class="filterbar"><div class="chipset">' + chips + '</div>' +
+        '<span class="srch">' + I.search({s: 18}) +
+        '<input type="search" data-q="1" placeholder="Site, code or person" ' +
+        'aria-label="Find a problem"></span><span class="spacer"></span>' +
+        (S.pf === 'open' ? '' : '<span class="count"><b>' + rows.length + '</b> of ' +
+          all.length + ' open</span>') + '</div>' +
+        '<div class="tblw"><table class="tbl"><thead><tr>' +
+        '<th scope="col">How bad</th><th scope="col">What</th><th scope="col">Where</th>' +
+        '<th scope="col">Since</th><th scope="col" class="n">Open for</th>' +
+        '<th scope="col">Taken by</th>' +
+        '<th scope="col" class="act"><span class="lab-sm">&nbsp;</span></th></tr></thead>' +
+        '<tbody>' + body + '</tbody></table></div></div></section>') +
+    '</div>';
+};
+
+function faultDrawer(id) {
+  const f = FAULTS.find(x => x.id === id);
+  if (!f) return;
+  S.open = 'fault:' + id;
+  const s = siteOf(f.s);
+  openDrawer(whatOf(f), s.n + ' · ' + (f.bays.length === s.tot ? 'the whole site'
+    : 'bay ' + f.bays.join(', ')) + ' · since ' + f.since);
+  const body = document.getElementById('dbody'), foot = document.getElementById('dfoot');
+  const t = f.tx && LIVE.find(x => x.tx === f.tx);
+  /* the alert we actually sent, with its delivery — an alert nobody can prove
+     was delivered is not an alert */
+  const sent = AUDIT.find(a => a.target === f.id);
+
+  body.classList.remove('has-act');
+  body.innerHTML =
+    '<div><span class="lab-sm">How bad</span>' +
+    '<div style="margin-top:8px"><span class="st ' + sevTone(f.sev) + '">' + sevWord(f.sev) +
+    '</span></div>' +
+    '<p class="hint" style="margin-top:8px">' +
+    (f.sev === 'critical' ? 'Drivers cannot charge at this site.'
+      : f.sev === 'major' ? 'One bay is unusable, or a charge is wrong.'
+      : 'It works, but it should not be like this.') + '</p></div>' +
+
+    '<div class="group" style="margin-top:20px">' +
+    fact('Where', E(s.n + ' · ' + (f.bays.length === s.tot ? f.bays.length + ' bays'
+      : 'bay ' + f.bays.join(', ')))) +
+    fact('Since', E(f.since) + ' · ' + E(ago(agoMins(f.since)))) +
+    fact('Taken by', f.ack ? E(f.ack.by) + ' · ' + E(f.ack.at) : 'Nobody has taken it') +
+    (seesTech() && f.code ? fact('Charger\u2019s own code', E(f.code)) : '') +
+    '</div>' +
+
+    (f.infer ? '<div class="s2-gap"></div><span class="lab-sm">What we think happened' +
+      '</span><div style="height:12px"></div><div class="tip"><span class="b">' +
+      I.info({s: 15}) + '</span><span class="tx">' + E(f.infer) + '</span></div>' : '') +
+
+    (t ? '<div class="s2-gap"></div><span class="lab-sm">The charge on this bay</span>' +
+      '<div style="height:12px"></div><div class="group">' +
+      fact(seesPII() ? 'Driver' : 'Account', E(who(t.d))) +
+      fact('Energy', fig(n1(t.kwh), 'kWh')) +
+      fact('Running total', fig(ghsN(liveCost(t)), 'GHS')) + '</div>' +
+      /* a technician has Problems but no Charging now, so the way through to
+         the charge is only drawn for somebody who can open it */
+      (canSee('charging') ? '<div class="s2-row" style="margin-top:16px">' +
+        '<button type="button" class="btn btn-line btn-sm" data-s2="opencharge:' + t.tx +
+        '">Open the charge</button></div>' : '') : '') +
+
+    (sent ? '<div class="s2-gap"></div><span class="lab-sm">Who was told</span>' +
+      '<div style="height:12px"></div><div class="group">' +
+      fact('When', E(sent.at.replace(/^.*\s/, ''))) +
+      fact('How', E(sent.ref)) + '</div>' : '');
+
+  foot.hidden = false;
+  foot.innerHTML = '<button type="button" class="btn ' +
+    (f.ack ? 'btn-ink' : 'btn-ink') + ' btn-sm" data-s2="take:' + f.id + '">' +
+    (f.ack ? 'Mark it fixed' : 'I\u2019ll handle this') + '</button>';
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   3 · MONEY — Today · Payouts · Prices · Refunds
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+A.money = function (tab) {
+  tab = tab || 'day';
+  const head = (sub, right) => '<div class="sect"><div class="h"><h1>Money</h1>' +
+    '<span class="sub">' + sub + '</span></div>' + (right || '') + '</div>';
+  const bar = '<nav class="tabs" aria-label="Views">' +
+    [['day', 'Today'], ['payouts', 'Payouts'], ['prices', 'Prices'],
+     ['refunds', 'Refunds']].map(t => '<button type="button" data-tab="' + t[0] + '"' +
+      (tab === t[0] ? ' class="on"' : '') + '>' + t[1] + '</button>').join('') + '</nav>';
+  return tab === 'payouts' ? moneyPayouts(head, bar)
+    : tab === 'prices' ? moneyPrices(head, bar)
+    : tab === 'refunds' ? moneyRefunds(head, bar)
+    : moneyDay(head, bar);
+};
+
+/* ── Today — what we billed ── */
+function moneyDay(head, bar) {
+  const st = rv('day');
+  const done = doneMine(), live = liveMine();
+  const billed = +done.reduce((a, x) => a + sAmt(x), 0).toFixed(2);
+  const energy = +done.reduce((a, x) => a + sEnergy(x), 0).toFixed(2);
+  const fees = +(done.length * FEE).toFixed(2);
+  const idle = +done.reduce((a, x) => a + sIdle(x), 0).toFixed(2);
+  const kwh = +done.reduce((a, x) => a + x.kwh, 0).toFixed(1);
+  const accr = +live.reduce((a, t) => a + liveCost(t), 0).toFixed(2);
+  const avg = done.length ? +(billed / done.length).toFixed(2) : 0;
+
+  const rows = sites().map(s => {
+    const d = done.filter(x => x.s === s.id), m = SITE_META[s.id];
+    const e = +d.reduce((a, x) => a + sEnergy(x), 0).toFixed(2);
+    return {s: s, m: m, n: d.length, kwh: +d.reduce((a, x) => a + x.kwh, 0).toFixed(1),
+      e: e, f: +(d.length * FEE).toFixed(2),
+      i: +d.reduce((a, x) => a + sIdle(x), 0).toFixed(2),
+      t: +d.reduce((a, x) => a + sAmt(x), 0).toFixed(2),
+      cut: +(e * m.share).toFixed(2)};
+  }).sort((a, b) => b.t - a.t);
+
+  const body = st === 'loading'
+    ? [0, 1, 2, 3].map(() => '<tr><td>' + skelRow('140px') + '</td>' +
+        ['48px', '64px', '80px', '64px', '56px', '80px', '80px'].map(w =>
+          '<td class="n">' + skelRow(w) + '</td>').join('') + '</tr>').join('')
+    : rows.map(r => '<tr>' +
+        '<td>' + E(r.s.n) + '<span class="sub">' +
+          (r.m.host ? E(r.m.host.toUpperCase()) + ' takes ' + Math.round(r.m.share * 100) + '%'
+            : 'Ours') + '</span></td>' +
+        '<td class="n">' + r.n + '</td>' +
+        '<td class="n">' + fig(n1(r.kwh), 'kWh') + '</td>' +
+        '<td class="n">' + fig(ghsN(r.e), 'GHS') + '</td>' +
+        '<td class="n c-dim">' + fig(ghsN(r.f), 'GHS') + '</td>' +
+        '<td class="n c-dim">' + (r.i ? fig(ghsN(r.i), 'GHS')
+          : '<span class="hollow">—</span>') + '</td>' +
+        '<td class="n">' + fig(ghsN(r.t), 'GHS') + '</td>' +
+        '<td class="n">' + (r.cut ? fig(ghsN(r.cut), 'GHS')
+          : '<span class="hollow">—</span>') + '</td></tr>').join('');
+
+  return '<div class="scr">' +
+    review('day', [['default', 'Default'], ['loading', 'Loading']]) +
+    head(E(TODAY) + ' · up to ' + E(NOW) + ' ' + E(TZ)) + bar +
+
+    '<section class="card lead plain"><div class="cb"><div class="board flush top">' +
+    cell(ghsN(billed), 'GHS', 'Billed today') +
+    cell(ghsN(accr), 'GHS', 'Accruing on ' + live.length + ' live charges') +
+    cell(n1(kwh), 'kWh', 'Metered and billed') +
+    cell(ghsN(avg), 'GHS', 'Average per charge') +
+    '</div></div></section>' +
+
+    '<section class="card"><div class="ch"><h2>How the day splits</h2></div>' +
+    '<div class="cb"><div class="group">' +
+    fact('Energy', n1(kwh) + ' kWh × GHS ' + ghsN(TARIFF) + ' = ' + fig(ghsN(energy), 'GHS')) +
+    fact('Session fees', done.length + ' × GHS ' + ghsN(FEE) + ' = ' + fig(ghsN(fees), 'GHS')) +
+    fact('Idle fees', fig(ghsN(idle), 'GHS')) +
+    fact('Billed today', fig(ghsN(billed), 'GHS'), 'total') +
+    '</div></div></section>' +
+
+    '<section class="card"><div class="ch"><h2>What each site billed</h2>' +
+    '<div class="a"><button type="button" class="btn btn-quiet btn-sm" ' +
+    'data-s2="csv:today">Download as CSV</button></div></div><div class="cb">' +
+    '<div class="tblw"><table class="tbl nofilter"><thead><tr>' +
+    '<th scope="col">Site</th><th scope="col" class="n">Charges</th>' +
+    '<th scope="col" class="n">Metered</th><th scope="col" class="n">Energy</th>' +
+    '<th scope="col" class="n c-dim">Fees</th><th scope="col" class="n c-dim">Idle</th>' +
+    '<th scope="col" class="n">Total</th>' +
+    '<th scope="col" class="n">The site owner\u2019s cut</th></tr></thead>' +
+    '<tbody>' + body + '</tbody>' +
+    (st === 'loading' ? '' : '<tfoot><tr><td>Every site</td>' +
+      '<td class="n">' + done.length + '</td>' +
+      '<td class="n">' + fig(n1(kwh), 'kWh') + '</td>' +
+      '<td class="n">' + fig(ghsN(energy), 'GHS') + '</td>' +
+      '<td class="n c-dim">' + fig(ghsN(fees), 'GHS') + '</td>' +
+      '<td class="n c-dim">' + fig(ghsN(idle), 'GHS') + '</td>' +
+      '<td class="n">' + fig(ghsN(billed), 'GHS') + '</td>' +
+      '<td class="n">' + fig(ghsN(+rows.reduce((a, r) => a + r.cut, 0).toFixed(2)), 'GHS') +
+      '</td></tr></tfoot>') +
+    '</table></div></div></section>' +
+    '</div>';
+}
+
+/* ── Payouts — what MoMo paid us ── */
+function moneyPayouts(head, bar) {
+  const st = rv('payouts');
+
+  /* a person who holds one site is owed a share, not a settlement: they get
+     what their own site earned and what their cut of it is, and nothing about
+     Spero's payment channels or the fees Spero pays on them */
+  if (oneSite()) {
+    const s = sites()[0], m = SITE_META[s.id];
+    const d = doneMine().filter(x => x.s === s.id);
+    const e = +d.reduce((a, x) => a + sEnergy(x), 0).toFixed(2);
+    const cut = +(e * m.share).toFixed(2);
+    return '<div class="scr">' + head(E(s.n) + ' · ' + E(TODAY)) + bar +
+      '<section class="card lead plain"><div class="cb"><div class="board flush top">' +
+      /* energy billed is the first line of the working below, so it is not also
+         a headline: the board carries what was sold and what is owed */
+      cell(d.length, '', 'Charges today') +
+      cell(n1(+d.reduce((a, x) => a + x.kwh, 0).toFixed(1)), 'kWh', 'Metered') +
+      cell(ghsN(cut), 'GHS', 'Your cut at ' + Math.round(m.share * 100) + '%') +
+      '</div></div></section>' +
+      '<section class="card"><div class="ch"><h2>How your cut is worked out</h2></div>' +
+      '<div class="cb"><div class="group">' +
+      fact('Energy billed at ' + E(s.n), fig(ghsN(e), 'GHS')) +
+      fact(E(m.host || s.n) + ' takes', Math.round(m.share * 100) + '%') +
+      fact('Your cut today', fig(ghsN(cut), 'GHS'), 'total') + '</div>' +
+      '<p style="margin-top:16px">The session fee is Spero\u2019s and is not shared. ' +
+      'Idle fees are not shared.</p></div></section>' +
+      '</div>';
+  }
+
+  /* newest day first, and the biggest payment first within a day — a string
+     compare on "13 Sep" is not a date, and it put a two-charge card settlement
+     above nineteen charges of MoMo money */
+  const dayN = r => parseInt(r.dd, 10);
+  const rows = SETTLE.slice().sort((a, b) => dayN(b) - dayN(a) || b.billed - a.billed);
+  const closed = AUDIT.find(a => a.what === 'Day closed');
+  /* the headline is the DAY, every channel together: one channel's figure is
+     not what was paid in, and which channel leads is an accident of sorting */
+  const lastDay = rows.filter(r => dayN(r) === dayN(rows[0]));
+  const dIn = +lastDay.reduce((a, r) => a + r.received, 0).toFixed(2);
+  const dKept = +lastDay.reduce((a, r) => a + feeOf(r), 0).toFixed(2);
+  const dDiff = +lastDay.reduce((a, r) => a + diffOf(r), 0).toFixed(2);
+  const dN = lastDay.reduce((a, r) => a + r.n, 0);
+  const body = st === 'empty' ? '' : st === 'loading'
+    ? [0, 1, 2].map(() => '<tr><td class="m">' + skelRow('56px') + '</td><td>' +
+        skelRow('88px') + '</td>' + ['40px', '80px', '64px', '80px'].map(w =>
+          '<td class="n">' + skelRow(w) + '</td>').join('') + '<td>' + skelRow('96px') +
+        '</td><td class="act"></td></tr>').join('')
+    : rows.map((r, i) => {
+        const d = diffOf(r);
+        return '<tr class="tap' + (S.open === 'pay:' + i ? ' on' : '') +
+          '" data-s2="open:pay:' + i + '" data-q="' + E((r.dd + ' ' + r.ch).toLowerCase()) +
+          '">' +
+          '<td>' + E(r.dd) + '</td>' +
+          '<td>' + E(r.ch) + '</td>' +
+          '<td class="n">' + r.n + '</td>' +
+          '<td class="n">' + fig(ghsN(r.billed), 'GHS') + '</td>' +
+          '<td class="n c-dim">' + fig(ghsN(feeOf(r)), 'GHS') + '</td>' +
+          '<td class="n">' + fig(ghsN(r.received), 'GHS') + '</td>' +
+          '<td><span class="st ' + (d === 0 ? 'ok' : 'warn') + '">' +
+            (d === 0 ? 'Yes · to the pesewa'
+              : 'No · GHS ' + ghsN(Math.abs(d)) + (d < 0 ? ' short' : ' over')) + '</span>' +
+            '<span class="sub">closed ' + E(r.at) + '</span></td>' +
+          '<td class="act"><button type="button" class="rbtn" data-s2="open:pay:' + i +
+          '" aria-label="Open the payout of ' + E(r.dd) + '">' + I.chevR({s: 18}) +
+          '</button></td></tr>';
+      }).join('');
+
+  const empty = '<div class="empty"><h4>No payouts yet</h4>' +
+    '<p>MTN settles the day before, usually by 09:30.</p></div>';
+
+  const top = rows[0];
+  return '<div class="scr">' +
+    review('payouts', [['default', 'Default'], ['loading', 'Loading'],
+      ['empty', 'Nothing settled yet']]) +
+    head(E(top.dd) + ' · the last day settled') + bar +
+
+    '<section class="card lead plain"><div class="cb"><div class="board flush top">' +
+    cell(ghsN(dIn), 'GHS', 'Paid in on ' + top.dd) +
+    cell(ghsN(dKept), 'GHS', 'They kept') +
+    /* a minus sign in front of money is a thing to work out; the words say it */
+    cell(ghsN(Math.abs(dDiff)), 'GHS',
+      dDiff === 0 ? 'Difference' : dDiff < 0 ? 'Short by' : 'Over by') +
+    cell(dN, '', 'Charges settled') +
+    '</div></div></section>' +
+
+    '<section class="card"><div class="ch"><h2>Every payout</h2>' +
+    '<div class="a"><button type="button" class="btn btn-quiet btn-sm" ' +
+    'data-s2="csv:payouts">Download as CSV</button></div></div><div class="cb">' +
+    (st === 'empty' ? empty :
+      '<div class="tblw"><table class="tbl nofilter"><thead><tr>' +
+      '<th scope="col">Day</th><th scope="col">Paid by</th>' +
+      '<th scope="col" class="n">Charges</th><th scope="col" class="n">We billed</th>' +
+      '<th scope="col" class="n c-dim">They kept</th>' +
+      '<th scope="col" class="n">They paid us</th><th scope="col">Does it match?</th>' +
+      '<th scope="col" class="act"><span class="lab-sm">&nbsp;</span></th></tr></thead>' +
+      '<tbody>' + body + '</tbody></table></div>') +
+    '</div></section>' +
+
+    '<section class="card"><div class="ch"><h2>Close the day</h2></div><div class="cb">' +
+    (can('closeDay')
+      ? '<p>Closing a day locks every match on it with your name and the minute. Only the ' +
+        'Owner can open it again.</p><div class="s2-row" style="margin-top:16px">' +
+        '<button type="button" class="btn btn-ink btn-sm" data-s2="closeday">Close ' +
+        E(top.dd) + '</button></div>'
+      : '<div class="refuse" role="status">' +
+        '<b>Closing a day is Finance\u2019s.</b>' +
+        '<p><b>' + E(whoCan('closeDay').n) + '</b> last closed ' +
+        E(String(closed.target).split(' · ')[0]) + ' at ' +
+        E(closed.at.slice(-8, -3)) + '.</p></div>') +
+    '</div></section>' +
+    '</div>';
+}
+
+function payoutDrawer(i) {
+  const r = SETTLE.slice().sort((a, b) => a.dd < b.dd ? 1 : -1)[i];
+  if (!r) return;
+  S.open = 'pay:' + i;
+  openDrawer(r.ch + ' · ' + r.dd, r.n + ' charges · GHS ' + ghsN(r.received) + ' paid in');
+  const body = document.getElementById('dbody'), foot = document.getElementById('dfoot');
+  const d = diffOf(r);
+  body.classList.remove('has-act');
+  body.innerHTML =
+    '<div><span class="lab-sm">They paid us</span>' +
+    '<div class="f-lead" style="margin-top:8px">' + fig(ghsN(r.received), 'GHS') + '</div>' +
+    '<span class="asat">' + E(r.at) + ' · ' + E(r.dd) + '</span></div>' +
+
+    '<div class="group" style="margin-top:20px">' +
+    fact('We billed', fig(ghsN(r.billed), 'GHS')) +
+    fact(E(r.ch) + ' kept', fig(ghsN(feeOf(r)), 'GHS')) +
+    fact('So we expected', fig(ghsN(expect(r)), 'GHS')) +
+    fact(d === 0 ? 'Difference' : d < 0 ? 'Short by' : 'Over by',
+      fig(ghsN(Math.abs(d)), 'GHS'), 'total') + '</div>' +
+
+    '<div class="s2-gap"></div><span class="lab-sm">Does it match?</span>' +
+    '<div style="height:12px"></div>' +
+    '<div class="s2-rec">' +
+    '<div><span class="n">' + r.n + '</span><span class="k">Matched, charge to payment' +
+    '</span><span class="v">' + fig(ghsN(r.received), 'GHS') + '</span></div>' +
+    '<div class="nil"><span class="n">0</span>' +
+    '<span class="k">Charges we have, that they did not pay for</span>' +
+    '<span class="v">' + fig(ghsN(0), 'GHS') + '</span></div>' +
+    '<div class="nil"><span class="n">0</span>' +
+    '<span class="k">Payments they made, that we have no charge for</span>' +
+    '<span class="v">' + fig(ghsN(0), 'GHS') + '</span></div>' +
+    '</div>' +
+    '<p class="hint" style="margin-top:12px">Matched on the payment reference first, then ' +
+    'on the amount and the minute.</p>' +
+    /* every charge matched and the total is still short: the gap is what they
+       kept, not a missing payment, and saying so is the whole job of this panel */
+    (d === 0 ? '' : '<div style="height:16px"></div><div class="tip warn">' +
+      '<span class="b">' + I.alert({s: 15}) + '</span><span class="tx"><b>Every charge ' +
+      'matched and the money is still GHS ' + ghsN(Math.abs(d)) + ' ' +
+      (d < 0 ? 'short' : 'over') + '.</b> They kept more than the ' +
+      Math.round(MOMO_FEE * 100) + ' per cent we work to. Ask ' + E(r.ch) +
+      ' what the rate on this day was before the day is closed.</span></div>') +
+
+    '<div class="s2-gap"></div><div class="s2-row">' +
+    '<button type="button" class="btn btn-line btn-sm" data-s2="import">Import a new ' +
+    'statement</button></div>';
+  foot.hidden = true;
+  foot.innerHTML = '';
+}
+
+/* ── Prices — what a driver pays ── */
+function moneyPrices(head, bar) {
+  const bays = sites().reduce((a, s) => a + s.tot, 0);
+  const live = liveMine().length;
+  const since = SITE_META[sites()[0].id].since;
+  return '<div class="scr">' +
+    head(bays + ' bays at ' + sites().length + ' site' + (sites().length === 1 ? '' : 's')) +
+    bar +
+
+    '<section class="card lead plain"><div class="ch"><h2>What a driver pays</h2>' +
+    /* who published it is a staff name, and the one person in this model who is
+       both staff and a driver is the signed-in one — so a site host, who may
+       never see a driver's name, is shown the date and not the person */
+    '<div class="a"><span class="lab-sm">Published ' + E(since) +
+    (seesPII() ? ' · ' + E(TEAM[0].n) : '') + '</span></div></div>' +
+    '<div class="cb"><div class="group">' +
+    fact('Energy', ghsN(TARIFF) + '<span class="u">GHS / kWh</span>') +
+    fact('Session fee', ghsN(FEE) + '<span class="u">GHS</span>') +
+    fact('Idle fee', ghsN(IDLE) + '<span class="u">GHS / min after ' + GRACE +
+      ' min</span>') +
+    '</div>' +
+    '<p style="margin-top:16px">A driver is told this before they start, and is billed ' +
+    'on the price that was live when they plugged in.</p></div></section>' +
+
+    '<section class="card"><div class="ch"><h2>Price lists</h2></div><div class="cb">' +
+    '<div class="tblw"><table class="tbl nofilter"><thead><tr>' +
+    '<th scope="col">Name</th><th scope="col" class="n">Per kWh</th>' +
+    '<th scope="col" class="n">Session fee</th><th scope="col" class="n">Idle</th>' +
+    '<th scope="col" class="n">Free minutes</th><th scope="col" class="n">Bays</th>' +
+    '<th scope="col">State</th></tr></thead><tbody>' +
+    '<tr><td>Standard<span class="sub">every bay</span></td>' +
+    '<td class="n">' + fig(ghsN(TARIFF), 'GHS') + '</td>' +
+    '<td class="n">' + fig(ghsN(FEE), 'GHS') + '</td>' +
+    '<td class="n">' + fig(ghsN(IDLE), 'GHS') + '</td>' +
+    '<td class="n">' + fig(GRACE, 'min') + '</td>' +
+    '<td class="n">' + bays + '</td>' +
+    '<td><span class="st ok">Published ' + E(since) + '</span></td></tr>' +
+    '</tbody></table></div></div></section>' +
+
+    '<section class="card"><div class="ch"><h2>Changing the price</h2></div>' +
+    '<div class="cb">' +
+    '<p>A published price is never edited. A new one is made, and it takes effect at a ' +
+    'time you set. ' + live + ' charge' + (live === 1 ? '' : 's') + ' running now would ' +
+    'finish on GHS ' + ghsN(TARIFF) + ' per kWh.</p>' +
+    '<div class="s2-row" style="margin-top:16px">' +
+    '<button type="button" class="btn btn-ink btn-sm" data-s2="newprice">New price list' +
+    '</button></div></div></section>' +
+    '</div>';
+}
+
+/* ── Refunds — decide whether to give money back ── */
+function moneyRefunds(head, bar) {
+  const st = rv('refunds');
+  const all = st === 'none' ? [] : DISPUTES.filter(d => inScope(d.s));
+  const total = +all.reduce((a, d) => a + d.amt, 0).toFixed(2);
+  const oldest = all.reduce((a, d) => Math.max(a, d.age), 0);
+
+  const body = st === 'loading'
+    ? [0, 1].map(() => '<tr><td class="m">' + skelRow('104px') + '</td><td>' +
+        skelRow('128px') + '</td><td>' + skelRow('120px') + '</td><td>' + skelRow('190px') +
+        '</td><td class="n">' + skelRow('72px') + '</td><td class="n">' + skelRow('48px') +
+        '</td><td class="act"></td></tr>').join('')
+    : all.length ? all.map(d => {
+        const s = siteOf(d.s);
+        return '<tr class="tap' + (S.open === 'claim:' + d.id ? ' on' : '') +
+          '" data-s2="open:claim:' + d.id + '" data-q="' +
+          E((who(d.d) + ' ' + d.ref + ' ' + s.n).toLowerCase()) + '">' +
+          '<td>' + E(d.opened) + '</td>' +
+          '<td>' + E(who(d.d)) + '</td>' +
+          '<td>' + E(s.n) + '<span class="sub">bay ' + d.bay + '</span></td>' +
+          '<td>' + E(d.claim) + '</td>' +
+          '<td class="n">' + fig(ghsN(d.amt), 'GHS') + '</td>' +
+          '<td class="n">' + E(ago(d.age * 60)) + '</td>' +
+          '<td class="act"><button type="button" class="rbtn" data-s2="open:claim:' + d.id +
+          '" aria-label="Open the claim of GHS ' + ghsN(d.amt) + '">' + I.chevR({s: 18}) +
+          '</button></td></tr>';
+      }).join('')
+    : '';
+
+  const empty = '<div class="empty"><h4>No open claims</h4>' +
+    '<p>A claim opens when a driver disputes a charge in the app.</p></div>';
+
+  return '<div class="scr">' +
+    review('refunds', [['default', 'Default'], ['none', 'Nothing open'],
+      ['loading', 'Loading']]) +
+    head(all.length + ' open · oldest ' + (oldest ? ago(oldest * 60) : '—')) + bar +
+
+    '<section class="card lead plain"><div class="cb"><div class="board flush top">' +
+    cell(all.length, '', 'Claims open') +
+    cell(ghsN(total), 'GHS', 'Claimed') +
+    cell(oldest ? ago(oldest * 60) : '—', '', 'Oldest') +
+    /* the limit is the cell a claim's own record restates, so it is the one
+       that gives way when the record is open */
+    cell(can('refund') >= 1e9 ? 'Any' : can('refund') < 1 ? 'None' : ghsN(can('refund')),
+      can('refund') >= 1e9 || can('refund') < 1 ? '' : 'GHS', 'You can decide up to',
+      'c-dim') +
+    '</div></div></section>' +
+
+    '<section class="card"><div class="ch"><h2>Open claims</h2></div><div class="cb">' +
+    (all.length || st === 'loading'
+      ? '<div class="tblw"><table class="tbl nofilter"><thead><tr>' +
+        '<th scope="col">Opened</th><th scope="col">Driver</th><th scope="col">Where</th>' +
+        '<th scope="col">What they say</th><th scope="col" class="n">Amount</th>' +
+        '<th scope="col" class="n">Open for</th>' +
+        '<th scope="col" class="act"><span class="lab-sm">&nbsp;</span></th></tr></thead>' +
+        '<tbody>' + body + '</tbody></table></div>'
+      : empty) +
+    '</div></section>' +
+    '</div>';
+}
+
+function claimDrawer(id) {
+  const d = DISPUTES.find(x => x.id === id);
+  if (!d) return;
+  S.open = 'claim:' + id;
+  const s = siteOf(d.s), x = sessOf(d.ref);
+  openDrawer(who(d.d), 'GHS ' + ghsN(d.amt) + ' · ' + s.n + ' · bay ' + d.bay);
+  const body = document.getElementById('dbody'), foot = document.getElementById('dfoot');
+  const open = FAULTS.filter(f => f.s === d.s && f.bays.indexOf(d.bay) >= 0 &&
+    (f.st === 'open' || f.st === 'ack'));
+
+  body.classList.remove('has-act');
+  body.innerHTML =
+    '<div><span class="lab-sm">They want back</span>' +
+    '<div class="f-lead" style="margin-top:8px">' + fig(ghsN(d.amt), 'GHS') + '</div>' +
+    '<span class="asat">opened ' + E(d.opened) + ' · ' + E(ago(d.age * 60)) +
+    ' ago</span></div>' +
+
+    '<div class="s2-gap"></div><span class="lab-sm">What they say</span>' +
+    '<div style="height:12px"></div>' +
+    '<blockquote class="s2-quote">' + E(d.claim) + '</blockquote>' +
+    '<span class="asat">' + E(d.ref) + ' · in the app</span>' +
+
+    '<div class="s2-gap"></div><span class="lab-sm">What our record says</span>' +
+    '<div style="height:12px"></div>' +
+    (x ? '<div class="group">' +
+      fact('Charge', E(sStart(x)) + ' \u2192 ' + E(x.end) + ' · ' + x.mins + ' min') +
+      fact('Metered', fig(n1(x.kwh), 'kWh')) +
+      fact('Energy', fig(ghsN(sEnergy(x)), 'GHS')) +
+      fact('Session fee', fig(ghsN(FEE), 'GHS')) +
+      (sIdle(x) ? fact('Idle ' + x.idle + ' min', fig(ghsN(sIdle(x)), 'GHS')) : '') +
+      fact('Billed', fig(ghsN(sAmt(x)), 'GHS'), 'total') + '</div>' +
+      '<div style="height:12px"></div><div class="tip warn"><span class="b">' +
+      I.alert({s: 15}) + '</span><span class="tx"><b>The record and the claim do not ' +
+      'agree.</b> The meter moved ' + n1(x.kwh) + ' kWh between ' + E(sStart(x)) + ' and ' +
+      E(x.end) + ', so a charge did happen on bay ' + d.bay + ' that evening.</span></div>'
+      : '<p class="hint">The charge this claim points at is not in our records.</p>') +
+
+    '<div class="s2-gap"></div><span class="lab-sm">This bay\u2019s problems</span>' +
+    '<div style="height:12px"></div>' +
+    (open.length ? '<div class="group">' + open.map(f =>
+        fact(sevWord(f.sev), E(whatOf(f)) + ' · since ' + E(f.since))).join('') + '</div>'
+      : '<p class="hint">Bay ' + d.bay + ' at ' + E(s.n) +
+        ' has never reported a problem. Nothing to show.</p>') +
+
+    '<div class="s2-gap"></div><span class="lab-sm">Decide</span>' +
+    '<div style="height:4px"></div>' +
+    '<div class="s2-try"><span class="w"><b>Refund in full</b>' +
+    '<span>GHS ' + ghsN(d.amt) + ' to the wallet</span></span>' +
+    '<button type="button" class="btn btn-line btn-sm" data-s2="refund:' + d.id +
+    ':full">Choose</button></div>' +
+    '<div class="s2-try"><span class="w"><b>Refund part of it</b>' +
+    '<span>Some of GHS ' + ghsN(d.amt) + ' to the wallet</span></span>' +
+    '<button type="button" class="btn btn-line btn-sm" data-s2="refund:' + d.id +
+    ':part">Choose</button></div>' +
+    '<div class="s2-try"><span class="w"><b>Decline it</b>' +
+    '<span>Nothing is refunded and the driver is told why</span></span>' +
+    '<button type="button" class="btn btn-line btn-sm" data-s2="refund:' + d.id +
+    ':no">Choose</button></div>';
+
+  foot.hidden = true;
+  foot.innerHTML = '';
+}
+
+/* the refund decision, and the three ways it is refused.
+   A limit is never a disabled button: the sentence names the person who decides
+   and the button sends it to them. */
+function refundGo(id, how) {
+  const d = DISPUTES.find(x => x.id === id);
+  if (!d) return;
+  const amt = d.amt, lim = can('refund'), p = whoCan('refund');
+  const SECOND = can('refund');            /* a role's own limit; above it, one more person decides */
+
+  if (how === 'no') {
+    return confirmOpen('Check this first', 'Decline this claim',
+      '<p>' + E(who(d.d)) + ' is told the charge stands, with the meter readings behind ' +
+      'it. Nothing leaves Spero.</p>' +
+      '<label class="sel"><span class="inpl">What the driver is told</span>' +
+      '<span class="selb"><select aria-label="What the driver is told">' +
+      '<option>The meter shows the charge did happen</option>' +
+      '<option>The charge was started on their own account</option>' +
+      '<option>Something else — write it</option></select></span></label>',
+      '<button type="button" class="btn btn-line btn-sm" data-confirm-close>Not now' +
+      '</button><button type="button" class="btn btn-ink btn-sm" data-s2="decided:' + id +
+      ':no">Decline and tell them</button>');
+  }
+
+  if (lim < 1) {
+    return confirmOpen('This one is not yours', 'Refund GHS ' + ghsN(amt),
+      '<div class="refuse" role="status">' +
+      '<b>Only Finance can decide a refund.</b>' +
+      '<p><b>' + E(p.n) + '</b> (' + E(roleWord(p.role)) + ') decides this one.</p>' +
+      '<button type="button" class="btn btn-ink btn-sm" data-s2="sentto:' + E(p.n) +
+      '">Ask Finance</button></div>',
+      '<button type="button" class="btn btn-line btn-sm" data-confirm-close>Close</button>');
+  }
+
+  /* above your own limit: recommend it, and the person who decides is named */
+  if (amt > lim) {
+    return confirmOpen('This one is not yours', 'Refund GHS ' + ghsN(amt),
+      '<div class="refuse" role="status">' +
+      '<b>GHS ' + ghsN(amt) + ' is above your limit of GHS ' + ghsN(lim) + '.</b>' +
+      '<p>Recommend it and <b>' + E(p.n) + '</b> (' + E(roleWord(p.role)) +
+      ') decides.</p>' +
+      '<button type="button" class="btn btn-ink btn-sm" data-s2="sentto:' + E(p.n) +
+      '">Recommend a refund</button></div>',
+      '<button type="button" class="btn btn-line btn-sm" data-confirm-close>Close</button>');
+  }
+
+  /* within your limit but big enough to need a second pair of hands. Whoever
+     took the call does not approve it alone. */
+  if (amt > SECOND) {
+    const other = lim >= 1e9 ? TEAM.find(z => z.role === 'owner') : p;
+    return confirmOpen('Needs a second person', 'Refund GHS ' + ghsN(amt),
+      '<div class="refuse" role="status">' +
+      '<b>GHS ' + ghsN(amt) + ' needs a second person.</b>' +
+      '<p><b>' + E(other.n) + '</b> (' + E(roleWord(other.role)) + ') or the Owner must ' +
+      'approve it within 30 minutes, in their own session.</p>' +
+      '<button type="button" class="btn btn-ink btn-sm" data-s2="sentto:' + E(other.n) +
+      '">Send for approval</button></div>' +
+      '<p>A wallet credit is instant. A MoMo reversal takes up to 3 working days and the ' +
+      'fee MTN kept is not returned.</p>',
+      '<button type="button" class="btn btn-line btn-sm" data-confirm-close>Close</button>');
+  }
+
+  confirmOpen('Check this first', 'Refund GHS ' + ghsN(amt),
+    '<p>GHS ' + ghsN(amt) + ' goes into ' + E(who(d.d)) + '\u2019s wallet now, and they ' +
+    'are told why. The original charge is not changed — the refund is a new row pointing ' +
+    'at it.</p>' +
+    '<p>A wallet credit is instant. A MoMo reversal takes up to 3 working days and the fee ' +
+    'MTN kept is not returned.</p>',
+    '<button type="button" class="btn btn-line btn-sm" data-confirm-close>Not now</button>' +
+    '<button type="button" class="btn btn-ink btn-sm" data-s2="decided:' + id +
+    ':yes">Refund GHS ' + ghsN(amt) + '</button>');
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   4 · DRIVERS — accounts, wallets, receipts
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+const DFILTERS = [['all', 'All'], ['live', 'Charging now'], ['low', 'Wallet under GHS 20']];
+
+A.drivers = function () {
+  const st = rv('drivers');
+  const all = DRIVERS.slice().sort((a, b) => {
+    const la = drvToday(a.id).length, lb = drvToday(b.id).length;
+    return (drvLive(b.id) ? 1 : 0) - (drvLive(a.id) ? 1 : 0) || lb - la;
+  });
+  const rows = st === 'nomatch' ? [] : all.filter(d => S.df === 'all' ? true
+    : S.df === 'live' ? !!drvLive(d.id) : d.bal < 20);
+  const low = DRIVERS.filter(d => d.bal < 20).length;
+  const held = +DRIVERS.reduce((a, d) => a + d.bal, 0).toFixed(2);
+
+  const body = st === 'loading'
+    ? [0, 1, 2, 3, 4].map(() => '<tr><td>' + skelRow('128px') + '</td><td class="m">' +
+        skelRow('128px') + '</td><td class="n">' + skelRow('72px') + '</td>' +
+        '<td class="n">' + skelRow('40px') + '</td><td class="n">' + skelRow('72px') +
+        '</td><td>' + skelRow('104px') + '</td><td class="act"></td></tr>').join('')
+    : rows.length ? rows.map(d => {
+        const t = drvLive(d.id), day = drvToday(d.id);
+        const spend = +day.reduce((a, x) => a + sAmt(x), 0).toFixed(2);
+        const last = day.slice().sort((a, b) => mAt(b.end) - mAt(a.end))[0];
+        return '<tr class="tap' + (S.open === 'drv:' + d.id ? ' on' : '') +
+          '" data-s2="open:drv:' + d.id + '" data-q="' +
+          E((who(d.id) + ' ' + d.msisdn + ' ' + d.pay).toLowerCase()) + '">' +
+          '<td>' + E(who(d.id)) + '<span class="sub">since ' + E(d.since) + '</span></td>' +
+          '<td class="m c-dim">' + (seesPII() ? E(d.msisdn) : '<span class="t-note">—</span>') +
+          '</td>' +
+          '<td class="n">' + fig(ghsN(d.bal), 'GHS') +
+            (d.bal < 20 ? '<span class="asat">low</span>' : '') + '</td>' +
+          '<td class="n">' + (day.length || '<span class="hollow">—</span>') + '</td>' +
+          '<td class="n">' + (spend ? fig(ghsN(spend), 'GHS')
+            : '<span class="hollow">—</span>') + '</td>' +
+          /* every driver in the model happens to be charging right now, so the
+             column carries where rather than whether — the thing that differs */
+          '<td>' + (t ? '<span class="st">Charging now</span><span class="sub">bay ' +
+              t.bay + ' · ' + E(siteOf(t.s).n) + '</span>'
+            : last ? 'Finished ' + E(last.end) + '<span class="sub">' +
+              E(siteOf(last.s).n) + '</span>'
+            : '<span class="t-note">Nothing today</span>') + '</td>' +
+          '<td class="act"><button type="button" class="rbtn" data-s2="open:drv:' + d.id +
+          '" aria-label="Open the account of ' + E(who(d.id)) + '">' + I.chevR({s: 18}) +
+          '</button></td></tr>';
+      }).join('')
+    : '<tr class="tempty"><td colspan="7"><div class="empty">' +
+      (S.df === 'all'
+        ? '<h4>No driver matches that</h4>' +
+          '<p>Search the last four digits of the phone number, or the full number.</p>'
+        : '<h4>No rows match those filters</h4><p>Try clearing the site or the date.</p>') +
+      '<button type="button" class="btn btn-line btn-sm" data-s2="df:all">Clear the ' +
+      'filters</button></div></td></tr>';
+
+  const chips = DFILTERS.map(f => '<button type="button" class="chip' +
+    (S.df === f[0] ? ' on' : '') + '" data-s2="df:' + f[0] + '">' + E(f[1]) +
+    '</button>').join('');
+
+  return '<div class="scr">' +
+    review('drivers', [['default', 'Default'], ['nomatch', 'Nothing matches'],
+      ['loading', 'Loading']]) +
+    /* the count of accounts is stated once, on the board below; the sub-line
+       carries the day, so no screen states one number twice */
+    '<div class="sect"><div class="h"><h1>Drivers</h1>' +
+    '<span class="sub">' + E(TODAY) + ' · ' + E(NOW) + ' ' + E(TZ) + '</span></div></div>' +
+
+    '<section class="card lead plain"><div class="cb"><div class="board flush top">' +
+    cell(DRIVERS.length, '', 'Accounts') +
+    cell(LIVE.length, '', 'Charging now') +
+    cell(low, '', 'Wallets under GHS 20') +
+    cell(ghsN(held), 'GHS', 'Held in wallets') +
+    '</div></div></section>' +
+
+    '<section class="card"><div class="ch"><h2>Find a driver</h2></div><div class="cb">' +
+    '<div class="filterbar"><div class="chipset">' + chips + '</div>' +
+    '<span class="srch">' + I.search({s: 18}) +
+    '<input type="search" data-q="1" placeholder="Name or number" ' +
+    'aria-label="Find a driver"></span><span class="spacer"></span>' +
+    (S.df === 'all' ? '' : '<span class="count"><b>' + rows.length + '</b> of ' +
+      DRIVERS.length + ' accounts</span>') + '</div>' +
+    '<div class="tblw"><table class="tbl"><thead><tr>' +
+    '<th scope="col">Driver</th><th scope="col" class="c-dim">Number</th>' +
+    '<th scope="col" class="n">Wallet</th><th scope="col" class="n">Charges today</th>' +
+    '<th scope="col" class="n">Billed today</th><th scope="col">Last charge</th>' +
+    '<th scope="col" class="act"><span class="lab-sm">&nbsp;</span></th></tr></thead>' +
+    '<tbody>' + body + '</tbody></table></div></div></section>' +
+    '</div>';
+};
+
+function driverDrawer(id, tab) {
+  const d = drv(id);
+  if (!d) return;
+  /* switching a tab inside the record must not re-open the drawer: openDrawer
+     re-reads the element focus goes back to, and by then that element is the
+     tab button this repaint is about to destroy — so Escape would leave the
+     keyboard on a hidden close button instead of on the row */
+  const already = S.open === 'drv:' + id &&
+    document.getElementById('shell').classList.contains('dopen');
+  S.open = 'drv:' + id;
+  S.dtab = tab || (S.dtab === 'wallet' ? 'wallet' : 'now');
+  if (!already) openDrawer(who(id), (seesPII() ? d.msisdn + ' · ' : '') + 'since ' + d.since);
+  const body = document.getElementById('dbody'), foot = document.getElementById('dfoot');
+  body.classList.remove('has-act');
+  body.innerHTML = '<nav class="tabs" aria-label="Record">' +
+    '<button type="button" data-s2="dtab:now"' + (S.dtab === 'now' ? ' class="on"' : '') +
+    '>The account</button>' +
+    '<button type="button" data-s2="dtab:wallet"' +
+    (S.dtab === 'wallet' ? ' class="on"' : '') + '>Wallet</button></nav>' +
+    (S.dtab === 'wallet' ? driverWallet(d) : driverNow(d));
+
+  foot.hidden = false;
+  foot.innerHTML =
+    '<button type="button" class="btn btn-line btn-sm" data-s2="receipt:' + d.id +
+    '">Send a receipt again</button>' +
+    '<button type="button" class="btn btn-line btn-sm" data-s2="credit:' + d.id +
+    '">Put money in the wallet</button>';
+}
+
+function driverNow(d) {
+  const t = drvLive(d.id), day = drvToday(d.id);
+  const spend = +day.reduce((a, x) => a + sAmt(x), 0).toFixed(2);
+  /* d1 is the account the driver app itself runs on, so the model holds their
+     whole history; for everybody else it holds today, and today is what shows */
+  const m = d.id === 'd1' ? month() : null;
+  const car = d.id === 'd1' ? veh() : null;
+
+  return '<div><span class="lab-sm">In the wallet</span>' +
+    '<div class="f-lead" style="margin-top:8px">' + fig(ghsN(d.bal), 'GHS') + '</div>' +
+    '<span class="asat">' + E(d.pay) + '</span></div>' +
+
+    (d.bal < 20 ? '<div style="height:16px"></div><div class="tip warn"><span class="b">' +
+      I.alert({s: 15}) + '</span><span class="tx"><b>This wallet is low.</b> A charge ' +
+      'will not start below the session fee of GHS ' + ghsN(FEE) + '.</span></div>' : '') +
+
+    '<div class="group" style="margin-top:20px">' +
+    (seesPII() ? fact('Number', E(d.msisdn)) : '') +
+    fact('Pays with', E(d.pay)) +
+    fact('With us since', E(d.since)) +
+    fact('Charges today', day.length + (spend ? ' · GHS ' + ghsN(spend) : '')) +
+    (m ? fact('All time', m.n + ' charges · ' + n1(m.kwh) + ' kWh · GHS ' +
+      ghsN(m.amt)) : '') +
+    (car ? fact('Car', E(car.nick + ' · ' + car.c + ' · ' + car.plate)) : '') +
+    '</div>' +
+
+    (t ? '<div class="s2-gap"></div><span class="lab-sm">Charging right now</span>' +
+      '<div style="height:12px"></div><div class="group">' +
+      fact('Where', 'Bay ' + t.bay + ' · ' + E(siteOf(t.s).n)) +
+      fact('Energy', fig(n1(t.kwh), 'kWh')) +
+      fact('Running total', fig(ghsN(liveCost(t)), 'GHS')) + '</div>' +
+      (canSee('charging') ? '<div class="s2-row" style="margin-top:16px">' +
+        '<button type="button" class="btn btn-line btn-sm" data-s2="opencharge:' + t.tx +
+        '">Open the charge</button></div>' : '') : '') +
+
+    /* the claim this driver has open, decided from here. An operator has no
+       Money in their rail and still takes the call about it, so the decision
+       sits on the record of the person who is on the phone. */
+    claimBlock(d) +
+
+    '<div class="s2-gap"></div><span class="lab-sm">The account</span>' +
+    '<div style="height:4px"></div>' +
+    '<div class="s2-try"><span class="w"><b>Stop this driver charging</b>' +
+    '<span>No new charge can be started on this account</span></span>' +
+    '<button type="button" class="btn btn-line btn-sm" data-s2="block:' + d.id +
+    '">Do it</button></div>';
+}
+
+function claimBlock(d) {
+  const c = DISPUTES.find(x => x.d === d.id);
+  if (!c) return '';
+  const s = siteOf(c.s);
+  return '<div class="s2-gap"></div><span class="lab-sm">A claim they have open</span>' +
+    '<div style="height:12px"></div>' +
+    '<div class="group">' +
+    fact('What they say', E(c.claim)) +
+    fact('Where', E(s.n) + ' · bay ' + c.bay) +
+    fact('Open for', E(ago(c.age * 60))) +
+    fact('They want back', fig(ghsN(c.amt), 'GHS'), 'total') +
+    '</div>' +
+    '<div style="height:4px"></div>' +
+    '<div class="s2-try"><span class="w"><b>Refund in full</b>' +
+    '<span>GHS ' + ghsN(c.amt) + ' to the wallet</span></span>' +
+    '<button type="button" class="btn btn-line btn-sm" data-s2="refund:' + c.id +
+    ':full">Choose</button></div>' +
+    '<div class="s2-try"><span class="w"><b>Decline it</b>' +
+    '<span>Nothing is refunded and they are told why</span></span>' +
+    '<button type="button" class="btn btn-line btn-sm" data-s2="refund:' + c.id +
+    ':no">Choose</button></div>';
+}
+
+/* the ledger, reconstructed backwards from the balance we hold: a balance that
+   cannot be rebuilt from its own movements is a defect, so it is rebuilt here */
+function driverWallet(d) {
+  const rows = (d.id === 'd1'
+    ? SESSIONS.map(x => ({w: 'Charge', ref: sRef(x), out: sAmt(x), when: x.dd + ' ' + x.end}))
+    : drvToday(d.id).slice().sort((a, b) => mAt(b.end) - mAt(a.end))
+        .map(x => ({w: 'Charge', ref: sRef(x), out: sAmt(x), when: TODAY + ' ' + x.end})));
+  /* what was put in to pay for them. The balance is what it is, so the money
+     that arrived is the balance plus everything spent since the account opened. */
+  const spent = +rows.reduce((a, r) => a + r.out, 0).toFixed(2);
+  rows.push({w: 'Top-ups', ref: d.pay, in: +(d.bal + spent).toFixed(2), when: d.since});
+
+  let bal = d.bal;
+  const out = rows.map(r => {
+    const after = bal;
+    bal = +(bal + (r.out || 0) - (r.in || 0)).toFixed(2);
+    return '<tr><td class="m">' + E(r.when) + '</td><td>' + E(r.w) +
+      '<span class="sub">' + E(r.ref) + '</span></td>' +
+      '<td class="n">' + (r.in ? fig(ghsN(r.in), 'GHS') : '<span class="hollow">—</span>') +
+      '</td>' +
+      '<td class="n">' + (r.out ? fig(ghsN(r.out), 'GHS')
+        : '<span class="hollow">—</span>') + '</td>' +
+      '<td class="n">' + fig(ghsN(after), 'GHS') + '</td></tr>';
+  }).join('');
+
+  return '<div><span class="lab-sm">In the wallet now</span>' +
+    '<div class="f-lead" style="margin-top:8px">' + fig(ghsN(d.bal), 'GHS') + '</div>' +
+    '<span class="asat">' + rows.length + ' movements</span></div>' +
+    '<div class="s2-gap"></div>' +
+    '<div class="tblw"><table class="tbl nofilter"><thead><tr>' +
+    '<th scope="col">When</th><th scope="col">What</th><th scope="col" class="n">In</th>' +
+    '<th scope="col" class="n">Out</th><th scope="col" class="n">Balance after</th>' +
+    '</tr></thead><tbody>' + out + '</tbody></table></div>' +
+    '<p class="hint" style="margin-top:12px">Newest first. Every row ties to a charge or a ' +
+    'payment.</p>';
+}
+
+/* §7: an operator may not stop a driver charging, and the sentence says who may
+   and what they can do instead. The set the model gives for "Operations and
+   Finance" is everyone whose wallet credit runs past an operator's. */
+function blockDriver(id) {
+  const d = drv(id);
+  if (can('credit') < 500) {
+    return confirmOpen('This one is not yours', 'Stop ' + who(id) + ' charging',
+      '<div class="refuse" role="status">' +
+      '<b>Only Operations and Finance can stop a driver charging.</b>' +
+      '<p>You can leave a note on the account instead.</p>' +
+      '<button type="button" class="btn btn-ink btn-sm" data-s2="noted:' + d.id +
+      '">Add a note</button></div>',
+      '<button type="button" class="btn btn-line btn-sm" data-confirm-close>Close</button>');
+  }
+  confirmOpen('Check this first', 'Stop ' + who(id) + ' charging',
+    '<p>No new charge can be started on this account. A charge already running is not ' +
+    'cut off. The wallet keeps its GHS ' + ghsN(d.bal) + '.</p>' +
+    '<p>They are told, and they can still ring support.</p>' +
+    '<label class="sel"><span class="inpl">Why</span><span class="selb">' +
+    '<select aria-label="Why"><option>The payment keeps failing</option>' +
+    '<option>The account is being used by somebody else</option>' +
+    '<option>They asked us to</option></select></span></label>',
+    '<button type="button" class="btn btn-line btn-sm" data-confirm-close>Not now</button>' +
+    '<button type="button" class="btn btn-stop btn-sm" data-s2="blocked:' + d.id +
+    '">Stop them charging</button>');
+}
+
+function creditWallet(id) {
+  const d = drv(id), lim = can('credit');
+  if (lim < 1) {
+    const p = whoCan('credit');
+    return confirmOpen('This one is not yours', 'Put money in ' + who(id) + '\u2019s wallet',
+      '<div class="refuse" role="status">' +
+      '<b>Only Finance can put money in a wallet.</b>' +
+      '<p><b>' + E(p.n) + '</b> (' + E(roleWord(p.role)) + ') decides this one.</p>' +
+      '<button type="button" class="btn btn-ink btn-sm" data-s2="sentto:' + E(p.n) +
+      '">Ask Finance</button></div>',
+      '<button type="button" class="btn btn-line btn-sm" data-confirm-close>Close</button>');
+  }
+  confirmOpen('Check this first', 'Put money in ' + who(id) + '\u2019s wallet',
+    '<p>The wallet holds GHS ' + ghsN(d.bal) + ' now. A credit is instant and the driver ' +
+    'is told.</p>' +
+    '<p>Every credit needs a charge or a claim behind it' +
+    (lim >= 1e9 ? '.' : ', and yours stops at GHS ' + ghsN(lim) + '.') + '</p>' +
+    '<div class="input"><label class="inpl" for="s2-cr">How much</label>' +
+    '<span class="inp"><span class="pre">GHS</span>' +
+    '<input id="s2-cr" type="text" inputmode="decimal" value="' +
+    ghsN(Math.min(lim, 50)) + '"></span></div>',
+    '<button type="button" class="btn btn-line btn-sm" data-confirm-close>Not now</button>' +
+    '<button type="button" class="btn btn-ink btn-sm" data-s2="credited:' + d.id +
+    '">Put it in the wallet</button>');
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   5 · SETTINGS — Sites · People · History
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+A.settings = function (tab) {
+  tab = tab || 'sites';
+  /* the form is open over the Sites tab, not beside People: leaving the tab
+     closes it, so nobody comes back half an hour later to a half-typed site */
+  if (tab !== 'sites') S.sform = null;
+  if (tab === 'sites' && S.sform) return siteForm(S.sform);
+  const bar = '<nav class="tabs" aria-label="Views">' +
+    [['sites', 'Sites'], ['people', 'People'], ['history', 'History']].map(t =>
+      '<button type="button" data-tab="' + t[0] + '"' + (tab === t[0] ? ' class="on"' : '') +
+      '>' + t[1] + '</button>').join('') + '</nav>';
+  return tab === 'history' ? settingsHistory(bar)
+    : tab === 'people' ? settingsPeople(bar) : settingsSites(bar);
+};
+
+/* ───────── a site: the driver's half and the commercial half ─────────
+   STATIONS holds what a driver sees — the name, the address, the bays, the
+   ceiling, the hours. SITE_META holds the deal — who hosts it and what they
+   take. Neither is a site on its own, and this screen is the only place the
+   two are shown as one record. */
+const meta = s => SITE_META[s.id] || {host: null, share: 0, since: null};
+const offSince = s => (openFaults().find(f => f.s === s.id && f.sev === 'critical')
+  || {}).since || null;
+const billedAt = s => +DONE_TODAY.filter(x => x.s === s.id)
+  .reduce((a, x) => a + sAmt(x), 0).toFixed(2);
+const cutAt = s => +(billedAt(s) * meta(s).share).toFixed(2);
+const pct = v => Math.round(v * 100) + '%';
+
+/* §7 gives Owner and Operations a site; nobody else. The model holds no
+   "sites" permission and this file may not invent one, so it is read off the
+   one thing only Operations can do — send a charger a command — plus the
+   Owner, who can do everything. Technician, Operator, Finance and a site host
+   all read a site and none of them changes one. */
+const canSite = () => can('command') || ME().role === 'owner';
+
+/* every refusal on this screen names the same person, because the same person
+   can always do it: whoever in TEAM commands chargers */
+function siteRefuse(title, verb, extra, tell) {
+  const p = whoCan('command');
+  confirmOpen('This one is not yours', title,
+    '<div class="refuse" role="status">' +
+    '<b>Only Operations and the Owner can ' + E(verb) + '.</b>' +
+    '<p><b>' + E(p.n) + '</b> (' + E(roleWord(p.role)) + ') is signed in. ' +
+    E(tell || 'Tell them the site and what has changed, and they will do it.') + '</p>' +
+    '<button type="button" class="btn btn-ink btn-sm" data-s2="sentto:' + E(p.n) +
+    '">Ask Operations</button></div>',
+    (extra || '') +
+    '<button type="button" class="btn btn-line btn-sm" data-confirm-close>Close</button>');
+}
+
+function siteRows() {
+  return sites().slice().sort((a, b) =>
+    (a.st === 'idle' ? 0 : 1) - (b.st === 'idle' ? 0 : 1) || b.tot - a.tot);
+}
+
+function settingsSites(bar) {
+  const st = rv('sites');
+  /* "no site yet" is the whole console, not a filtered list: the board goes to
+     nothing with the table, or the screen would claim 23 bays it cannot show */
+  const all = st === 'none' ? [] : siteRows();
+  const rows = all;
+  const tech = seesTech();
+  const commercial = canSee('money');
+  /* the columns the record already carries give way when it opens, rather than
+     the table running under the drawer's edge */
+  const cols = 6 + (tech ? 1 : 0);
+
+  const body = st === 'loading'
+    ? [0, 1, 2, 3].map(() => '<tr><td>' + skelRow('150px') + '</td><td class="n">' +
+        skelRow('40px') + '</td>' + (tech ? '<td class="n c-dim2">' + skelRow('56px') +
+        '</td>' : '') + '<td class="c-dim">' + skelRow('104px') + '</td><td>' +
+        skelRow('96px') + '</td><td class="n">' + skelRow('40px') + '</td><td>' +
+        skelRow('88px') + '</td><td class="act"></td></tr>').join('')
+    : rows.length ? rows.map(s => {
+        const m = meta(s), off = s.st === 'idle', free = freeBays(s);
+        /* NOT .stale. A site that is not answering still has the bays, the
+           ceiling, the hours and the deal it had this morning — those are
+           facts about the site, not readings off it. The one figure we cannot
+           see is how many bays are free, and the lamp beside it says so. */
+        return '<tr class="tap' +
+          (S.open === 'site:' + s.id ? ' on' : '') + '" data-s2="open:site:' + s.id +
+          '" data-q="' + E((s.n + ' ' + s.a + ' ' + s.code + ' ' +
+            (m.host || 'ours')).toLowerCase()) + '">' +
+          '<td>' + E(s.n) + '<span class="sub">' + E(s.a) + '</span></td>' +
+          '<td class="n">' + s.tot + '<span class="sub">' +
+            (off ? 'none answering' : free + ' free') + '</span></td>' +
+          (tech ? '<td class="n c-dim2">' + fig(s.kw, 'kW') + '</td>' : '') +
+          '<td class="c-dim">' + E(s.open) + '</td>' +
+          '<td class="c-host">' + (m.host ? E(m.host)
+            : '<span class="t-note">Ours</span>') + '</td>' +
+          '<td class="n">' + (m.share ? pct(m.share)
+            : '<span class="hollow">—</span>') + '</td>' +
+          '<td>' + (off
+            ? '<span class="st bad">Not answering</span>' +
+              (offSince(s) ? '<span class="sub">since ' + E(offSince(s)) + '</span>' : '')
+            : '<span class="st ok">Answering</span>') + '</td>' +
+          '<td class="act"><button type="button" class="rbtn" data-s2="open:site:' + s.id +
+          '" aria-label="Open ' + E(s.n) + '">' + I.chevR({s: 18}) + '</button></td></tr>';
+      }).join('')
+    /* the state the client was actually in: a console with no site in it. The
+       way out of it is the only thing on the screen. */
+    : '<tr class="tempty"><td colspan="' + (cols + 1) + '"><div class="empty">' +
+      '<h4>No site yet</h4><p>A charger has to stand somewhere. Add the first site, ' +
+      'then add a charger to it.</p>' +
+      '<button type="button" class="btn btn-ink btn-sm" data-s2="newsite">Add a site' +
+      '</button></div></td></tr>';
+
+  const totBays = all.reduce((a, s) => a + s.tot, 0);
+  const free = all.reduce((a, s) => a + freeBays(s), 0);
+  const offB = all.reduce((a, s) => a + offBays(s), 0);
+  const cut = +all.reduce((a, s) => a + cutAt(s), 0).toFixed(2);
+
+  return '<div class="scr">' +
+    review('sites', [['default', 'Default'], ['none', 'No site yet'],
+      ['loading', 'Loading']]) +
+    '<div class="sect"><div class="h"><h1>Settings</h1>' +
+    '<span class="sub">' + all.length + ' site' + (all.length === 1 ? '' : 's') + ' · ' +
+    totBays + ' bays</span></div>' +
+    '<div class="r"><button type="button" class="btn btn-ink btn-sm" data-s2="newsite">' +
+    'Add a site</button></div></div>' + bar +
+
+    '<section class="card lead plain"><div class="cb"><div class="board flush top">' +
+    cell(all.length, '', 'Sites') +
+    cell(totBays, '', 'Bays') +
+    cell(free, '', 'Bays free') +
+    /* money is ink here, with the unit in the mono face, and it is the only
+       figure on this screen a site owner's accountant would ask for */
+    (commercial ? cell(ghsN(cut), 'GHS', 'Site owners\u2019 cut today')
+      : cell(offB, '', 'Not answering')) +
+    '</div></div></section>' +
+
+    '<section class="card"><div class="ch"><h2>Every site</h2></div><div class="cb">' +
+    '<div class="filterbar"><span class="srch">' + I.search({s: 18}) +
+    '<input type="search" data-q="1" placeholder="Site or site owner" ' +
+    'aria-label="Find a site"></span><span class="spacer"></span>' +
+    (all.length ? '<span class="count"><b>' + all.length + '</b> site' +
+      (all.length === 1 ? '' : 's') + '</span>' : '') + '</div>' +
+    '<div class="tblw"><table class="tbl"><thead><tr>' +
+    '<th scope="col">Site</th><th scope="col" class="n">Bays</th>' +
+    (tech ? '<th scope="col" class="n c-dim2">Most power</th>' : '') +
+    '<th scope="col" class="c-dim">Open</th><th scope="col" class="c-host">Site owner</th>' +
+    '<th scope="col" class="n">Their cut</th><th scope="col">Answering</th>' +
+    '<th scope="col" class="act"><span class="lab-sm">&nbsp;</span></th></tr></thead>' +
+    '<tbody>' + body + '</tbody></table></div>' +
+    '<p class="hint" style="margin-top:12px">A site is what a driver sees on the map. ' +
+    'Open one to change it, or to take it out of service.</p>' +
+    '</div></section>' +
+    '</div>';
+}
+
+/* ───────── one site, opened over the list ─────────
+   What it is doing now, the bays standing on it, and the two ways it comes off
+   the map. The list is not drawn again inside it. */
+function siteDrawer(id, tab) {
+  const s = siteOf(id);
+  if (!s) return;
+  const already = S.open === 'site:' + id &&
+    document.getElementById('shell').classList.contains('dopen');
+  S.open = 'site:' + id;
+  S.stab = tab || (S.stab === 'bays' ? 'bays' : 'site');
+  if (!already) openDrawer(s.n, s.a + ' · ' + s.code);
+  const body = document.getElementById('dbody'), foot = document.getElementById('dfoot');
+  body.classList.remove('has-act');
+  body.innerHTML = '<nav class="tabs" aria-label="Record">' +
+    '<button type="button" data-s2="stab:site' + ':' + id + '"' +
+    (S.stab === 'site' ? ' class="on"' : '') + '>The site</button>' +
+    '<button type="button" data-s2="stab:bays' + ':' + id + '"' +
+    (S.stab === 'bays' ? ' class="on"' : '') + '>Bays</button></nav>' +
+    (S.stab === 'bays' ? siteBays(s) : siteNow(s));
+  foot.hidden = false;
+  foot.innerHTML = '<button type="button" class="btn btn-ink btn-sm" data-s2="editsite:' +
+    s.id + '">Change this site</button>';
+}
+
+function siteNow(s) {
+  const m = meta(s), off = s.st === 'idle', free = freeBays(s);
+  const head = off
+    ? '<div class="stale"><span class="lab-sm">Bays free</span>' +
+      '<div class="f-lead" style="margin-top:8px"><span class="hollow">—</span>' +
+      ' <span class="u">of ' + s.tot + '</span></div>' +
+      '<span class="asat">no answer since ' + E(offSince(s) || '—') + '</span></div>' +
+      '<div style="height:16px"></div><div class="tip bad"><span class="b">' +
+      I.alert({s: 15}) + '</span><span class="tx"><b>No bay at ' + E(s.n) + ' is ' +
+      'answering.</b> The site is still on the map, and a driver who taps it is told ' +
+      'it is offline.</span></div>'
+    : '<div><span class="lab-sm">Bays free</span>' +
+      '<div class="f-lead" style="margin-top:8px">' + free +
+      ' <span class="u">of ' + s.tot + '</span></div>' +
+      '<span class="asat">as at ' + E(NOW) + ' ' + E(TZ) + '</span></div>';
+
+  const facts = '<div class="group" style="margin-top:20px">' +
+    fact('Where', E(s.a)) +
+    fact('Short code', E(s.code)) +
+    fact('Open', E(s.open)) +
+    (seesTech() ? fact('Most power one bay can give', fig(s.kw, 'kW')) : '') +
+    fact('Site owner', m.host ? E(m.host) : 'Ours') +
+    fact('Their cut', m.share ? pct(m.share) : 'None') +
+    (m.since ? fact('Open to drivers since', E(m.since)) : '') +
+    '</div>';
+
+  /* the commercial half, for the people who are asked about it: a site owner
+     reading their own site, Finance, Operations and the Owner */
+  const money = (canSee('money') && billedAt(s)) ? '<div class="s2-gap"></div>' +
+    '<span class="lab-sm">Today at this site</span><div style="height:12px"></div>' +
+    '<div class="group">' +
+    fact('What we billed', fig(ghsN(billedAt(s)), 'GHS')) +
+    fact('Charges finished', String(DONE_TODAY.filter(x => x.s === s.id).length)) +
+    (liveOn(s).length ? fact('Running now', String(liveOn(s).length)) : '') +
+    fact(m.host ? 'The site owner\u2019s cut' : 'Nobody takes a cut',
+      m.share ? fig(ghsN(cutAt(s)), 'GHS') : '—', m.share ? 'total' : '') +
+    '</div>' : '';
+
+  return head + facts + money +
+    '<div class="s2-gap"></div><span class="lab-sm">This site</span>' +
+    '<div style="height:4px"></div>' +
+    '<div class="s2-try"><span class="w"><b>' +
+    (off ? 'Open it to drivers again' : 'Close it to drivers') + '</b>' +
+    '<span>' + (off ? 'It takes charges again as soon as the bays answer'
+      : 'No new charge can start here; the ones running finish') + '</span></span>' +
+    '<button type="button" class="btn btn-line btn-sm" data-s2="shutsite:' + s.id +
+    '">Do it</button></div>' +
+    '<div class="s2-try"><span class="w"><b>Remove this site</b>' +
+    '<span>It comes off the map and out of Control for good</span></span>' +
+    '<button type="button" class="btn btn-line btn-sm" data-s2="dropsite:' + s.id +
+    '">Do it</button></div>';
+}
+
+/* the bays standing on this site. A site host and Finance are shown the bay
+   and what it is doing; the ID, the standard and the rating are a
+   technician's, here as everywhere (§7). */
+function siteBays(s) {
+  const tech = seesTech();
+  const rows = baysFor(s).map(b => {
+    const t = liveAt(s.id, b.bay);
+    const f = openFaults().find(x => x.s === s.id && x.bays.indexOf(b.bay) >= 0);
+    /* the vendor's own words for a fault are a technician's; everybody else is
+       told the one thing that affects them — the bay cannot be used (§7) */
+    const w = s.st === 'idle' ? ['Not answering', 'bad']
+      : t && t.st === 'stuck' ? ['No reading', 'warn']
+      : t ? ['Charging', '']
+      : f ? [tech ? f.what : 'Out of use', f.sev === 'critical' ? 'bad' : 'warn']
+      : ['Free', 'ok'];
+    return '<tr><td>Bay ' + b.bay + (tech ? '<span class="sub">' + E(b.id) + '</span>'
+        : '') + '</td>' +
+      (tech ? '<td>' + E(b.c) + '</td><td class="n">' + fig(b.kw, 'kW') + '</td>' : '') +
+      '<td><span class="st ' + w[1] + '">' + E(w[0]) + '</span></td></tr>';
+  }).join('');
+
+  return '<div><span class="lab-sm">Bays on this site</span>' +
+    '<div class="f-lead" style="margin-top:8px">' + s.tot + '</div>' +
+    '<span class="asat">' + (s.st === 'idle' ? 'none answering'
+      : freeBays(s) + ' free now') + '</span></div>' +
+    '<div class="s2-gap"></div>' +
+    '<div class="tblw"><table class="tbl nofilter"><thead><tr>' +
+    '<th scope="col">Bay</th>' +
+    (tech ? '<th scope="col">Standard</th><th scope="col" class="n">Power</th>' : '') +
+    '<th scope="col">State</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    '<p class="hint" style="margin-top:12px">Bays are added one at a time, through Add a ' +
+    'charger. A bay is taken off the app from its own record.</p>';
+}
+
+/* ───────── ADD A SITE — a short form, not a wizard ─────────
+   Six facts and the picture of what they add up to. The same form changes a
+   site that already exists; only the short code is fixed, because every bay ID
+   and every sticker ever printed is built from it. */
+const HOURS = ['Open 24 hours', '06:00 – 22:00', '07:00 – 19:00'];
+
+function siteForm(f) {
+  const s = f.id ? siteOf(f.id) : null;
+  const m = s ? meta(s) : {host: null, share: 0};
+  const code = s ? s.code : '';
+  const back = f.from === 'add' ? 'back' : 'list';
+
+  /* unit goes on the field, in the mono face at label ink, so a number typed
+     into it is never a number without a unit */
+  const inp = (id, lab, val, ph, hint, mode, unit) =>
+    '<div class="input"><label class="inpl" for="' + id + '">' + E(lab) + '</label>' +
+    '<span class="inp"><input id="' + id + '" type="text"' +
+    (mode ? ' inputmode="' + mode + '"' : '') + ' value="' + E(val || '') +
+    '" placeholder="' + E(ph || '') + '">' +
+    (unit ? '<span class="pre">' + E(unit) + '</span>' : '') + '</span>' +
+    (hint ? '<span class="hint">' + hint + '</span>' : '') + '</div>';
+
+  return '<div class="scr">' +
+    '<div class="sect"><div class="h">' +
+    '<span class="lab-sm s2-kick">Settings · Sites</span>' +
+    '<h1>' + (s ? E(s.n) : 'Add a site') + '</h1>' +
+    '<span class="sub">' + (s ? 'Changing a site that is already on the map'
+      : 'A place with an address, opening hours and bays on it') + '</span></div>' +
+    '<div class="r">' +
+    '<button type="button" class="btn btn-line btn-sm" data-s2="closeform:' + back + '">' +
+    (back === 'back' ? 'Back to the charger' : 'Not now') + '</button>' +
+    '<button type="button" class="btn btn-ink btn-sm" data-s2="savesite:' +
+    (f.id || 'new') + '">' + (s ? 'Save the changes' : 'Save the site') + '</button>' +
+    '</div></div>' +
+
+    '<form id="s2-form" onsubmit="return false">' +
+
+    '<section class="card lead"><div class="ch"><h2>The site</h2></div>' +
+    '<div class="cb"><div class="s2-two">' +
+    inp('s2-name', 'Name', s ? s.n : '', 'Osu Oxford Street',
+      'The name on the map and on the receipt.') +
+    inp('s2-addr', 'Where it is', s ? s.a : '', 'Oxford Street \u00b7 Osu',
+      'How a driver would say it to somebody, not the postal address.') +
+    '<label class="sel"><span class="inpl">Open</span><span class="selb">' +
+    '<select id="s2-open" aria-label="Open">' +
+    HOURS.concat(s && HOURS.indexOf(s.open) < 0 ? [s.open] : []).map(h =>
+      '<option' + (s && s.open === h ? ' selected' : '') + '>' + E(h) + '</option>')
+      .join('') + '</select></span></label>' +
+    inp('s2-kw', 'Most power one bay can give', s ? String(s.kw) : '', '120',
+      'No bay here can be opened above it.', 'numeric', 'kW') +
+    '</div></div></section>' +
+
+    '<section class="card"><div class="ch"><h2>The short code</h2></div><div class="cb">' +
+    '<div class="s2-two">' +
+    (s
+      ? '<div class="input"><span class="inpl">Short code</span>' +
+        '<span class="s2-ro">' + E(code) + '</span>' +
+        '<span class="hint">The code cannot change. Every bay ID and every sticker ' +
+        'printed at this site is built from it.</span></div>'
+      : '<div class="input"><label class="inpl" for="s2-code">Short code</label>' +
+        '<span class="inp"><input id="s2-code" type="text" value="" placeholder="OSU" ' +
+        'maxlength="3" autocomplete="off"></span>' +
+        '<span class="hint">Three letters. Bay IDs are built from it and never change ' +
+        'afterwards.</span></div>') +
+    '<div class="input"><span class="inpl">The first bay will be called</span>' +
+    '<span class="s2-ro" id="s2-bayid">SPR-' + E(code || 'XXX') + '-01</span>' +
+    '<span class="hint">This is what the driver scans and what support reads back down ' +
+    'the phone.</span></div>' +
+    '</div></div></section>' +
+
+    '<section class="card"><div class="ch"><h2>Who hosts it</h2></div><div class="cb">' +
+    '<div class="s2-two">' +
+    inp('s2-host', 'Site owner', m.host || '', 'Oxford Street Mall',
+      'Leave it empty if the site is ours.') +
+    inp('s2-share', 'Their cut', m.share ? String(Math.round(m.share * 100)) : '', '12',
+      'Of what drivers are billed here. Leave it empty if nobody takes a cut.',
+      'numeric', '%') +
+    '</div></div></section>' +
+
+    '<section class="card"><div class="ch"><h2>What a driver will see</h2>' +
+    '<div class="a"><span class="lab-sm">In the app</span></div></div><div class="cb">' +
+    '<div class="s2-prevw">' +
+    '<div class="s2-prev" id="s2-pv">' + previewRow(s) + '</div>' +
+    '<div>' + (s ? '' : '<div class="tip"><span class="b">' + I.info({s: 15}) +
+      '</span><span class="tx"><b>Nothing is shown to drivers until a bay is open.</b> ' +
+      'Saving the site puts it in Control. It appears on the map the first time a bay ' +
+      'here is opened to drivers.</span></div><div style="height:16px"></div>') +
+    '<p>' + (s ? 'A driver sees the new name, address and hours the next time the app ' +
+      'refreshes. Receipts already sent keep the old name.'
+      : 'This is the row a driver reads in the app\u2019s list. The distance and the ' +
+        'minutes are worked out on their phone, from where they are standing.') +
+    '</p></div>' +
+    '</div></div></section>' +
+
+    '</form></div>';
+}
+
+/* the row this site becomes in the driver's app, drawn from the form's own
+   fields — the same markup the app itself uses for a station */
+function previewRow(s, v) {
+  v = v || {n: s ? s.n : '', a: s ? s.a : '', kw: s ? String(s.kw) : '',
+            open: s ? s.open : HOURS[0]};
+  const free = s && s.st !== 'idle' ? freeBays(s) : null;
+  const tot = s ? s.tot : 0;
+  const sub2 = [v.kw ? v.kw + ' kW' : '', v.open].filter(Boolean).join(' · ');
+  return '<span class="lrow tall">' +
+    '<span class="ic">' + I.pin({s: 19}) + '</span>' +
+    '<span class="grow"><span class="nm trunc">' +
+    E(v.n || 'The site\u2019s name') + '</span>' +
+    '<span class="sub trunc">' + E(v.a || 'Where it is') + '</span>' +
+    '<span class="sub trunc">' + E(sub2) + '</span></span>' +
+    '<span class="rdg">' + (tot
+      ? '<span class="f-row' + (free === null ? ' is-off' : '') + '">' +
+        (free === null ? '\u2014' : free + '/' + tot) + '</span>' +
+        '<span class="lab-sm">' + (free === null ? 'offline' : 'free') + '</span>'
+      : '<span class="f-row is-mute">\u2014</span>' +
+        '<span class="lab-sm">no bays</span>') +
+    '</span></span>';
+}
+
+/* the preview is repainted from the fields as they are typed, because the
+   whole point of it is to be read before the thing is saved */
+function paintPreview() {
+  const g = id => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
+  const pv = document.getElementById('s2-pv');
+  if (!pv) return;
+  const s = S.sform && S.sform.id ? siteOf(S.sform.id) : null;
+  pv.innerHTML = previewRow(s, {n: g('s2-name'), a: g('s2-addr'), kw: g('s2-kw'),
+    open: g('s2-open')});
+  const bid = document.getElementById('s2-bayid');
+  if (bid && !(s)) bid.textContent = 'SPR-' + (g('s2-code') || 'XXX') + '-01';
+}
+
+/* what pressing Save actually does, said before it is pressed */
+function saveSite(id) {
+  const s = id === 'new' ? null : siteOf(id);
+  const g = k => { const el = document.getElementById(k); return el ? el.value.trim() : ''; };
+  const name = g('s2-name') || (s ? s.n : 'this site');
+  const code = (s ? s.code : g('s2-code').toUpperCase()) || 'XXX';
+  const host = g('s2-host'), share = g('s2-share');
+  if (!canSite()) {
+    return siteRefuse(s ? 'Change ' + s.n : 'Add a site',
+      s ? 'change a site' : 'add a site',
+      S.sform && S.sform.from === 'add'
+        ? '<button type="button" class="btn btn-line btn-sm" data-s2="closeform:back">' +
+          'Back to the charger</button>' : '',
+      s ? 'Tell them what has changed and they will do it.'
+        : 'Tell them the name, where it is and who hosts it, and they will add it. ' +
+          'The charger you are installing waits until they have.');
+  }
+  confirmOpen('Check this first', s ? 'Save the changes to ' + s.n : 'Add ' + name,
+    (s
+      ? '<p>A driver sees the new name, address and hours the next time the app ' +
+        'refreshes. The short code stays ' + E(code) + ', so every bay ID and every ' +
+        'sticker at this site is unchanged.</p>'
+      : '<p>Bay IDs here will be built from ' + E(code) + ': the first is ' +
+        'SPR-' + E(code) + '-01, and it never changes.</p>' +
+        '<p>Nothing is shown to drivers until a bay is opened. The site is in Control ' +
+        'the moment you save it.</p>') +
+    '<p>' + (host
+      ? E(host) + ' takes ' + E(share || '0') + '% of what drivers are billed here.'
+      : 'This site is ours. Nobody takes a cut of what drivers are billed here.') +
+    '</p>',
+    '<button type="button" class="btn btn-line btn-sm" data-confirm-close>Not now</button>' +
+    '<button type="button" class="btn btn-ink btn-sm" data-s2="sitesaved:' +
+    (s ? 'edit' : 'new') + '">' + (s ? 'Save the changes' : 'Add ' + E(name)) +
+    '</button>');
+}
+
+/* out of service, and off the map for good. They are two different things and
+   the console says so: one is reversible from this same record, the other
+   cannot happen while a charger is standing on the site. */
+function shutSite(id) {
+  const s = siteOf(id), off = s.st === 'idle', live = liveOn(s).length;
+  if (!canSite()) return siteRefuse(
+    (off ? 'Open ' : 'Close ') + s.n + ' to drivers',
+    'take a site out of service');
+  if (off) {
+    return confirmOpen('Check this first', 'Open ' + s.n + ' to drivers again',
+      '<p>' + E(s.n) + ' takes charges again as soon as its bays answer. All ' + s.tot +
+      ' bays are tried.</p>' +
+      '<p>A bay that is still faulted stays closed and stays in Problems.</p>',
+      '<button type="button" class="btn btn-line btn-sm" data-confirm-close>Not now' +
+      '</button><button type="button" class="btn btn-ink btn-sm" data-s2="siteshut:' +
+      s.id + ':open">Open it again</button>');
+  }
+  confirmOpen('Check this first', 'Close ' + s.n + ' to drivers',
+    '<p>All ' + s.tot + ' bays stop taking new charges and the site reads Closed in the ' +
+    'app.</p>' +
+    (live ? '<p>' + live + ' charge' + (live === 1 ? '' : 's') + ' running here now ' +
+      'finish' + (live === 1 ? 'es' : '') + ' and ' + (live === 1 ? 'is' : 'are') +
+      ' billed as normal. Nobody is cut off.</p>' : '') +
+    '<p>Opening it again is done from this same record.</p>' +
+    '<label class="sel"><span class="inpl">Why</span><span class="selb">' +
+    '<select aria-label="Why"><option>The power is off at the site</option>' +
+    '<option>Building work</option><option>The site owner asked us to</option>' +
+    '<option>We are taking the chargers back</option></select></span></label>',
+    '<button type="button" class="btn btn-line btn-sm" data-confirm-close>Not now</button>' +
+    '<button type="button" class="btn btn-stop btn-sm" data-s2="siteshut:' + s.id +
+    ':shut">Close the site</button>');
+}
+
+function dropSite(id) {
+  const s = siteOf(id);
+  if (!canSite()) return siteRefuse('Remove ' + s.n, 'remove a site');
+  /* the guard: a site is not a row in a list, it is the thing twenty-odd bay
+     IDs and every receipt ever issued point at */
+  if (s.tot > 0) {
+    return confirmOpen('Not yet', 'Remove ' + s.n,
+      '<div class="refuse" role="status">' +
+      '<b>' + E(s.n) + ' still has ' + s.tot + ' bay' + (s.tot === 1 ? '' : 's') +
+      ' on it.</b>' +
+      '<p>A site cannot be removed while a charger is standing on it. Take each bay off ' +
+      'the app from the bay\u2019s own record first — <b>' + s.tot + '</b> ' +
+      (s.tot === 1 ? 'is' : 'are') + ' in the way — then come back here.</p>' +
+      '<p>Closing it to drivers takes it off the map today and keeps the bays, the ' +
+      'receipts and the history.</p>' +
+      (canSee('chargers') ? '<button type="button" class="btn btn-ink btn-sm" ' +
+        'data-s2="go:chargers">See the bays</button>' : '') + '</div>',
+      '<button type="button" class="btn btn-line btn-sm" data-confirm-close>Close</button>');
+  }
+  confirmOpen('Check this first', 'Remove ' + s.n,
+    '<p>The site goes out of Control for good. Receipts already issued keep its name.</p>' +
+    '<p>This cannot be undone.</p>',
+    '<button type="button" class="btn btn-line btn-sm" data-confirm-close>Not now</button>' +
+    '<button type="button" class="btn btn-stop btn-sm" data-s2="sitedropped:' + s.id +
+    '">Remove it</button>');
+}
+
+const RANK = {owner: 0, operations: 1, finance: 2, operator: 3, technician: 4, host: 5};
+
+function settingsPeople(bar) {
+  const st = rv('people');
+  const rows = TEAM.slice().sort((a, b) => RANK[a.role] - RANK[b.role]);
+  const body = st === 'loading'
+    ? [0, 1, 2, 3].map(() => '<tr><td>' + skelRow('140px') + '</td><td class="m">' +
+        skelRow('128px') + '</td><td>' + skelRow('88px') + '</td><td>' + skelRow('72px') +
+        '</td><td class="m">' + skelRow('104px') + '</td><td>' + skelRow('64px') +
+        '</td><td class="act"></td></tr>').join('')
+    : rows.map(p => {
+        const me = p.id === ME().id;
+        return '<tr class="tap' + (S.open === 'person:' + p.id ? ' on' : '') +
+          '" data-s2="open:person:' + p.id + '" data-q="' +
+          E((p.n + ' ' + roleWord(p.role)).toLowerCase()) + '">' +
+          '<td>' + E(p.n) + (me ? '<span class="sub">you</span>' : '') + '</td>' +
+          '<td class="m c-dim">' + E(p.msisdn) + '</td>' +
+          '<td>' + E(roleWord(p.role)) + '</td>' +
+          '<td>' + (p.sites === 'all' ? 'All sites' : E(siteOf(p.sites[0]).n)) + '</td>' +
+          '<td class="m c-dim2">' + E(p.seen) + '</td>' +
+          '<td><span class="st ok">Active</span></td>' +
+          '<td class="act"><button type="button" class="rbtn" data-s2="open:person:' + p.id +
+          '" aria-label="Open ' + E(p.n) + '">' + I.chevR({s: 18}) + '</button></td></tr>';
+      }).join('');
+
+  return '<div class="scr">' +
+    review('people', [['default', 'Default'], ['inviting', 'Someone invited'],
+      ['failed', 'Invitation failed'], ['loading', 'Loading']]) +
+    '<div class="sect"><div class="h"><h1>Settings</h1>' +
+    '<span class="sub">' + TEAM.length + ' people</span></div></div>' + bar +
+
+    '<section class="card lead plain"><div class="cb">' +
+    (st === 'failed' ? '<div class="tip bad"><span class="b">' + I.alert({s: 15}) +
+      '</span><span class="tx"><b>The invitation was not sent.</b> No account has been ' +
+      'created. Check the number and send it again.</span></div>' +
+      '<div style="height:20px"></div>' : '') +
+    (st === 'inviting' ? '<div class="tip"><span class="b">' + I.clock({s: 15}) +
+      '</span><span class="tx"><b>An invitation is waiting.</b> Whoever it was sent to ' +
+      'appears here the first time they sign in on their phone.</span></div>' +
+      '<div style="height:20px"></div>' : '') +
+    '<div class="tblw"><table class="tbl nofilter"><thead><tr>' +
+    '<th scope="col">Name</th><th scope="col" class="c-dim">Number</th><th scope="col">Role</th>' +
+    '<th scope="col">Sites</th><th scope="col" class="c-dim2">Last signed in</th>' +
+    '<th scope="col">State</th>' +
+    '<th scope="col" class="act"><span class="lab-sm">&nbsp;</span></th></tr></thead>' +
+    '<tbody>' + body + '</tbody></table></div></div></section>' +
+
+    '<section class="card"><div class="ch"><h2>Add somebody</h2></div><div class="cb">' +
+    '<p>An invitation goes to a Ghana mobile number. They set up their own sign-in on ' +
+    'their phone — nobody emails anybody a password.</p>' +
+    '<div class="s2-row" style="margin-top:16px">' +
+    '<button type="button" class="btn btn-ink btn-sm" data-s2="invite">Invite somebody' +
+    '</button></div></div></section>' +
+    '</div>';
+}
+
+/* what a role may do, in sentences, for the person whose record is open */
+const ROLE_WORDS = {
+  technician: ['Builds a charger from the crate to the test charge.',
+    'Cannot open a bay to drivers — somebody who did not touch the hardware does that.',
+    'No money, no drivers, no wallets.'],
+  operator: ['Watches the charges running and takes the problems.',
+    'Can stop a charge, not end one by hand.',
+    'Refunds and wallet credits up to GHS 50.'],
+  operations: ['Everything on the forecourt: commands, releases, ending a charge by hand.',
+    'Refunds and wallet credits up to GHS 500.',
+    'Cannot close a day — that is Finance\u2019s.'],
+  finance: ['The money: payouts, prices, refunds of any size, closing a day.',
+    'No chargers and no commands.',
+    'Reads driver records; cannot send a charger anything.'],
+  host: ['Their own site: what it earned and what their cut is.',
+    'No driver names, no numbers, no serials, no charger readings.',
+    'Cannot act on anything.'],
+  owner: ['Everything, including approving what needs a second person.',
+    'The only person who can open a closed day again.']
+};
+
+function personDrawer(id) {
+  const p = TEAM.find(x => x.id === id);
+  if (!p) return;
+  S.open = 'person:' + id;
+  const me = p.id === ME().id;
+  openDrawer(p.n, roleWord(p.role) + ' · ' +
+    (p.sites === 'all' ? 'all sites' : siteOf(p.sites[0]).n));
+  const body = document.getElementById('dbody'), foot = document.getElementById('dfoot');
+  body.classList.remove('has-act');
+  const second = {technician: 'Nobody', operator: 'One more person — a charge is running',
+    operations: 'One more person', finance: 'One more person',
+    host: 'Nobody', owner: 'One more person — this closes a whole site'}[p.role];
+
+  body.innerHTML =
+    '<div class="group">' +
+    fact('Role', E(roleWord(p.role))) +
+    fact('Number', E(p.msisdn)) +
+    fact('Sites', p.sites === 'all' ? 'All sites' : E(siteOf(p.sites[0]).n)) +
+    fact('Last signed in', E(p.seen)) +
+    '</div>' +
+
+    '<div class="s2-gap"></div><span class="lab-sm">What they can do</span>' +
+    '<div style="height:12px"></div><div class="steps">' +
+    ROLE_WORDS[p.role].map(w => '<div class="sl done"><i>\u2713</i><span><b>' + E(w) +
+      '</b></span></div>').join('') + '</div>' +
+
+    '<div class="s2-gap"></div><div class="group">' +
+    fact('Who else must approve', E(second)) + '</div>' +
+
+    '<div class="s2-gap"></div>' +
+    (me ? '<div class="refuse" role="status"><b>Nobody changes their own role.</b>' +
+      '<p>Ask the Owner.</p></div>'
+      : '<div class="s2-row"><button type="button" class="btn btn-line btn-sm" ' +
+        'data-s2="changerole:' + p.id + '">Change the role</button></div>');
+  foot.hidden = true;
+  foot.innerHTML = '';
+}
+
+/* ── History ── */
+const HFILTERS = [['all', 'Everything'], ['money', 'Money'], ['chargers', 'Chargers'],
+  ['people', 'People']];
+const kindOf = a => /refund|credit|Day closed|Refund/.test(a.what) ? 'money'
+  : /role|invit|sign/i.test(a.what) ? 'people' : 'chargers';
+
+function settingsHistory(bar) {
+  const st = rv('history');
+  const all = AUDIT.slice();
+  const rows = st === 'nomatch' ? [] : all.filter(a => S.hf === 'all' || kindOf(a) === S.hf);
+
+  const body = st === 'loading'
+    ? [0, 1, 2].map(() => '<tr><td class="m">' + skelRow('150px') + '</td><td>' +
+        skelRow('118px') + '</td><td>' + skelRow('140px') + '</td><td class="m">' +
+        skelRow('118px') + '</td><td class="m">' + skelRow('96px') + '</td><td>' +
+        skelRow('150px') + '</td></tr>').join('')
+    : rows.length ? rows.map(a => '<tr data-q="' +
+        E((a.who + ' ' + a.what + ' ' + a.target).toLowerCase()) + '">' +
+        '<td class="m">' + E(a.at) + '</td>' +
+        '<td>' + E(a.who) + (a.role === '\u2014' ? '' : '<span class="sub">' +
+          E(roleWord(a.role)) + '</span>') + '</td>' +
+        '<td>' + E(a.what) + '</td>' +
+        '<td class="m">' + E(a.target) + '</td>' +
+        '<td class="m">' + E(a.from) + '</td>' +
+        '<td>' + E(a.ref) + '</td></tr>').join('')
+    : '<tr class="tempty"><td colspan="6"><div class="empty"><h4>Nothing matches</h4>' +
+      '<p>Try clearing the kind or the date.</p>' +
+      '<button type="button" class="btn btn-line btn-sm" data-s2="hf:all">Clear the ' +
+      'filters</button></div></td></tr>';
+
+  const chips = HFILTERS.map(f => '<button type="button" class="chip' +
+    (S.hf === f[0] ? ' on' : '') + '" data-s2="hf:' + f[0] + '">' + E(f[1]) +
+    '</button>').join('');
+
+  return '<div class="scr">' +
+    review('history', [['default', 'Default'], ['nomatch', 'Nothing matches'],
+      ['loading', 'Loading']]) +
+    '<div class="sect"><div class="h"><h1>Settings</h1>' +
+    '<span class="sub">' + all.length + ' things done · newest first</span></div></div>' +
+    bar +
+
+    '<section class="card lead plain"><div class="cb">' +
+    '<div class="filterbar"><div class="chipset">' + chips + '</div>' +
+    '<span class="srch">' + I.search({s: 18}) +
+    '<input type="search" data-q="1" placeholder="Person, bay or day" ' +
+    'aria-label="Find in the history"></span><span class="spacer"></span>' +
+    (S.hf === 'all' ? '' : '<span class="count"><b>' + rows.length + '</b> of ' +
+      all.length + '</span>') +
+    '<button type="button" class="btn btn-quiet btn-sm" data-s2="csv:history">Download as ' +
+    'CSV</button></div>' +
+    '<div class="tblw"><table class="tbl"><thead><tr>' +
+    '<th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th>' +
+    '<th scope="col">On what</th><th scope="col">From</th><th scope="col">Detail</th>' +
+    '</tr></thead><tbody>' + body + '</tbody></table></div>' +
+    '<p class="hint" style="margin-top:12px">Nothing here can be changed or removed, by ' +
+    'anybody.</p>' +
+    '</div></section>' +
+    '</div>';
+}
+
+/* ═══════════════ the dialog ═══════════════ */
+function confirmOpen(kind, title, body, foot) {
+  document.getElementById('c-kind').textContent = kind;
+  document.getElementById('c-ttl').textContent = title;
+  document.getElementById('c-body').innerHTML = body;
+  document.getElementById('c-foot').innerHTML = foot;
+  document.getElementById('confirm').classList.add('open');
+  const f = document.querySelector('#confirm button'); if (f) f.focus();
+}
+const closeConfirm = () => document.getElementById('confirm').classList.remove('open');
+
+function okDone(kind, title, line, sub, foot) {
+  confirmOpen(kind, title,
+    '<div class="toast ok"><span class="ic">' + I.check({s: 16}) + '</span>' +
+    '<span><b>' + E(line) + '</b><span>' + E(sub) + '</span></span></div>',
+    foot || '<button type="button" class="btn btn-ink btn-sm" data-confirm-close>Close' +
+      '</button>');
+}
+
+/* ═══════════════ one listener for all five screens ═══════════════
+   adm2-s1.html answers data-open / data-f / data-rev / data-x on this same
+   document, so nothing here uses those names. */
+document.addEventListener('click', function (ev) {
+  const el = ev.target.closest('[data-s2]');
+  if (!el) return;
+  ev.preventDefault();
+  const a = el.dataset.s2.split(':'), v = a[0];
+
+  if (v === 'rev') { S.rev[a[1]] = a[2];
+    if (a[1] === 'rec' && S.open && S.open.indexOf('charge:') === 0) {
+      const t = LIVE.find(x => 'charge:' + x.tx === S.open); if (t) paintCharge(t);
+    } else window.repaint();
+    return; }
+  if (v === 'f')  { S.f = a[1]; window.repaint(); return; }
+  if (v === 'pf') { S.pf = a[1]; window.repaint(); return; }
+  if (v === 'hf') { S.hf = a[1]; window.repaint(); return; }
+  if (v === 'go') { closeConfirm(); window.go(a[1], a[2]); return; }
+
+  if (v === 'open') {
+    const key = a[1], id = a.slice(2).join(':');
+    document.querySelectorAll('#view .tbl tbody tr').forEach(r =>
+      r.classList.toggle('on', r.dataset.s2 === el.dataset.s2 ||
+        r.dataset.s2 === 'open:' + key + ':' + id));
+    if (key === 'charge') { S.dtab = 'now'; chargeDrawer(id); }
+    if (key === 'fault') faultDrawer(id);
+    if (key === 'pay') payoutDrawer(+id);
+    if (key === 'claim') claimDrawer(id);
+    if (key === 'drv') { S.dtab = 'now'; driverDrawer(id); }
+    if (key === 'person') personDrawer(id);
+    if (key === 'site') { S.stab = 'site'; siteDrawer(id); }
+    return;
+  }
+  if (v === 'stab') { siteDrawer(a[2], a[1]); return; }
+  if (v === 'dtab') {
+    S.dtab = a[1];
+    if (S.open && S.open.indexOf('charge:') === 0) {
+      const t = LIVE.find(x => 'charge:' + x.tx === S.open); if (t) paintCharge(t);
+    } else if (S.open && S.open.indexOf('drv:') === 0) driverDrawer(S.open.slice(4), a[1]);
+    return;
+  }
+  if (v === 'opencharge') { closeConfirm(); window.go('charging'); setTimeout(function () {
+    S.dtab = 'now'; chargeDrawer(a[1]); }, 0); return; }
+
+  if (v === 'ask') { askCharger(a[1]); return; }
+  if (v === 'stop') { stopCharge(a[1]); return; }
+  if (v === 'endhand') { endByHand(a[1]); return; }
+  if (v === 'ended') {
+    const t = LIVE.find(x => x.tx === a[1]);
+    closeConfirm();
+    if (window.REVIEW) S.rev.rec = 'closed';
+    okDone('Done', 'The charge is ended',
+      'Billed GHS ' + ghsN(closeCost(t)), 'Bay ' + t.bay + ' is marked for a technician ' +
+      'and the driver has the receipt.');
+    return;
+  }
+  if (v === 'sent') { okDone('Sent', 'Sent to bay ' + a[1], 'Sent at ' + NOW,
+    'Nothing is done until the charger answers.'); return; }
+  if (v === 'asked' || v === 'sentto') {
+    okDone('Sent', 'Sent to ' + a.slice(1).join(':'), a.slice(1).join(':') + ' has it',
+      'You will see it in Today when they decide.');
+    return;
+  }
+  if (v === 'take') {
+    const f = FAULTS.find(z => z.id === a[1]); if (!f) return;
+    const s = siteOf(f.s);
+    confirmOpen('Check this first', f.ack ? 'Mark it fixed' : 'Take this problem',
+      '<p>' + E(whatOf(f)) + ' · ' + E(s.n) + ' · ' +
+      (f.bays.length === s.tot ? 'the whole site' : 'bay ' + f.bays.join(', ')) + '.</p>' +
+      '<p>' + (f.ack ? 'Closing it says the bay is working again. If it is not, it comes ' +
+        'straight back.' : 'Your name goes on it so nobody else starts the same job.') +
+      '</p>',
+      '<button type="button" class="btn btn-line btn-sm" data-confirm-close>Not now' +
+      '</button><button type="button" class="btn btn-ink btn-sm" data-confirm-close>' +
+      (f.ack ? 'Mark it fixed' : 'I\u2019ll handle this') + '</button>');
+    return;
+  }
+  if (v === 'refund') { refundGo(a[1], a[2]); return; }
+  if (v === 'decided') {
+    const d = DISPUTES.find(x => x.id === a[1]);
+    closeConfirm();
+    if (a[2] === 'no') okDone('Done', 'The claim is declined', 'Nothing has been refunded',
+      who(d.d) + ' has been told why, with the meter readings.');
+    else okDone('Done', 'The refund is made', 'GHS ' + ghsN(d.amt) + ' is in the wallet',
+      who(d.d) + ' has been told. The original charge is unchanged.');
+    return;
+  }
+  if (v === 'closeday') {
+    const top = SETTLE.slice().sort((x, y) => x.dd < y.dd ? 1 : -1)[0];
+    confirmOpen('Check this first', 'Close ' + top.dd,
+      '<p>GHS ' + ghsN(top.received) + ' across ' + top.n + ' charges is locked with your ' +
+      'name and the minute. Only the Owner can open it again.</p>' +
+      '<p>Nothing that arrives afterwards lands in this day.</p>',
+      '<button type="button" class="btn btn-line btn-sm" data-confirm-close>Not now' +
+      '</button><button type="button" class="btn btn-ink btn-sm" data-s2="closed:' +
+      top.dd + '">Close ' + top.dd + '</button>');
+    return;
+  }
+  if (v === 'closed') { okDone('Done', a[1] + ' is closed', 'Locked at ' + NOW,
+    'Your name and the minute are on it.'); return; }
+  if (v === 'import') {
+    confirmOpen('Check this first', 'Import a statement',
+      '<p>A merchant statement is read row by row and matched on the payment reference, ' +
+      'then on the amount and the minute. Nothing is imported until every row is read.</p>' +
+      '<div class="s2-row"><button type="button" class="btn btn-line btn-sm">Choose a CSV' +
+      '</button></div>',
+      '<button type="button" class="btn btn-line btn-sm" data-confirm-close>Not now' +
+      '</button>');
+    return;
+  }
+  if (v === 'newprice') {
+    const p = whoCan('closeDay');
+    confirmOpen('Needs a second person', 'A new price list',
+      '<p>Every bay is on GHS ' + ghsN(TARIFF) + ' per kWh. A new price takes effect at a ' +
+      'time you set, and ' + liveMine().length + ' charges running now finish on the old ' +
+      'one.</p>' +
+      '<div class="refuse" role="status"><b>A price change needs a second person.</b>' +
+      '<p><b>' + E(p.n) + '</b> (' + E(roleWord(p.role)) + ') or the Owner must approve it ' +
+      'in their own session.</p>' +
+      '<button type="button" class="btn btn-ink btn-sm" data-s2="sentto:' + E(p.n) +
+      '">Send for approval</button></div>',
+      '<button type="button" class="btn btn-line btn-sm" data-confirm-close>Close</button>');
+    return;
+  }
+  if (v === 'block') { blockDriver(a[1]); return; }
+  if (v === 'blocked') { closeConfirm();
+    okDone('Done', who(a[1]) + ' cannot start a charge', 'Stopped at ' + NOW,
+      'A charge already running is not cut off.'); return; }
+  if (v === 'noted') { closeConfirm();
+    okDone('Done', 'The note is on the account', 'Saved at ' + NOW,
+      'Whoever picks up the next call will see it.'); return; }
+  if (v === 'credit') { creditWallet(a[1]); return; }
+  if (v === 'credited') { closeConfirm();
+    okDone('Done', 'The money is in the wallet', 'Put in at ' + NOW,
+      who(a[1]) + ' has been told.'); return; }
+  if (v === 'receipt') {
+    const d = drv(a[1]), last = drvToday(a[1]).slice()
+      .sort((x, y) => mAt(y.end) - mAt(x.end))[0];
+    okDone('Sent', 'The receipt is on its way',
+      last ? 'GHS ' + ghsN(sAmt(last)) + ' · ' + siteOf(last.s).n : 'Their last charge',
+      seesPII() ? 'Sent to ' + d.msisdn : 'Sent to the number on the account');
+    return;
+  }
+  /* ── sites ──
+     The form is a view of the Sites tab, not a destination of its own, so
+     opening and closing it is a repaint and the drawer goes with it. */
+  if (v === 'newsite' || v === 'addsite') {
+    S.sform = {id: null, from: a[1] === 'add' ? 'add' : null};
+    if (window.closeDrawer) window.closeDrawer();
+    window.go('settings', 'sites');
+    return;
+  }
+  if (v === 'editsite') {
+    if (!canSite()) return siteRefuse('Change ' + siteOf(a[1]).n, 'change a site');
+    S.sform = {id: a[1], from: null};
+    if (window.closeDrawer) window.closeDrawer();
+    window.go('settings', 'sites');
+    return;
+  }
+  if (v === 'closeform') {
+    const back = a[1] === 'back';
+    S.sform = null;
+    closeConfirm();
+    /* a technician who left step 1 to add a site lands back on step 1 */
+    if (back) { if (typeof V !== 'undefined') V.step = 1; window.go('add'); }
+    else window.go('settings', 'sites');
+    return;
+  }
+  if (v === 'savesite') { saveSite(a[1]); return; }
+  if (v === 'sitesaved') {
+    /* read the field before the repaint takes the form away */
+    const nm = ((document.getElementById('s2-name') || {}).value || 'The site').trim();
+    const made = a[1] === 'new';
+    S.sform = null;
+    closeConfirm();
+    window.go('settings', 'sites');
+    okDone('Done', nm + (made ? ' is in Control' : ' is saved'),
+      'Saved at ' + NOW,
+      made ? 'Add a charger to it next. Nothing is shown to drivers until a bay here is '
+        + 'opened.' : 'A driver sees the change the next time the app refreshes.',
+      /* the next job, on the tab that holds the button for it */
+      (made && can('wizard') > 0
+        ? '<button type="button" class="btn btn-line btn-sm" data-s2="go:chargers:install">' +
+          'Add a charger</button>' : '') +
+      '<button type="button" class="btn btn-ink btn-sm" data-confirm-close>Close</button>');
+    return;
+  }
+  if (v === 'shutsite') { shutSite(a[1]); return; }
+  if (v === 'siteshut') {
+    const s = siteOf(a[1]);
+    closeConfirm();
+    okDone('Done', a[2] === 'shut' ? s.n + ' is closed to drivers'
+      : s.n + ' is open to drivers again',
+      (a[2] === 'shut' ? 'Closed at ' : 'Opened at ') + NOW,
+      a[2] === 'shut' ? 'Charges already running are finishing and are still being billed.'
+        : 'The app shows it again as each bay answers.');
+    return;
+  }
+  if (v === 'dropsite') { dropSite(a[1]); return; }
+  if (v === 'sitedropped') {
+    const s = siteOf(a[1]);
+    closeConfirm();
+    okDone('Done', s.n + ' is removed', 'Removed at ' + NOW,
+      'Receipts already issued keep its name. The history keeps this.');
+    return;
+  }
+
+  if (v === 'invite') {
+    confirmOpen('Check this first', 'Invite somebody',
+      '<div class="input"><label class="inpl" for="s2-num">Their mobile number</label>' +
+      '<span class="inp"><span class="pre">+233</span>' +
+      '<input id="s2-num" type="tel" inputmode="numeric" placeholder="24 000 0000"></span>' +
+      '<span class="hint">The number is the account. They sign in with it on their own ' +
+      'phone.</span></div>' +
+      '<label class="sel"><span class="inpl">What they will be</span><span class="selb">' +
+      '<select aria-label="What they will be">' +
+      ROLES.map(function (r) { return '<option>' + roleWord(r) + '</option>'; }).join('') +
+      '</select></span></label>',
+      '<button type="button" class="btn btn-line btn-sm" data-confirm-close>Not now' +
+      '</button><button type="button" class="btn btn-ink btn-sm" data-s2="invited">Send ' +
+      'the invitation</button>');
+    return;
+  }
+  if (v === 'invited') { closeConfirm();
+    okDone('Sent', 'The invitation is sent', 'Sent at ' + NOW,
+      'They appear here as invited until they sign in.'); return; }
+  if (v === 'changerole') {
+    const p = TEAM.find(x => x.id === a[1]);
+    confirmOpen('Check this first', 'Change ' + p.n + '\u2019s role',
+      '<p>A role change takes effect the next time they sign in. What they can do changes ' +
+      'with it, and the change is kept in the history with your name.</p>' +
+      '<label class="sel"><span class="inpl">New role</span><span class="selb">' +
+      '<select aria-label="New role">' + ROLES.map(function (r) {
+        return '<option' + (r === p.role ? ' selected' : '') + '>' + roleWord(r) +
+          '</option>'; }).join('') + '</select></span></label>',
+      '<button type="button" class="btn btn-line btn-sm" data-confirm-close>Not now' +
+      '</button><button type="button" class="btn btn-ink btn-sm" data-confirm-close>Change ' +
+      'the role</button>');
+    return;
+  }
+  if (v === 'csv') {
+    confirmOpen('Check this first', 'Download as CSV',
+      '<p>The rows in view are written to a file, and who took them and when is kept in ' +
+      'the history.</p>' +
+      (a[1] === 'today' ? '<p>Driver names are not in this file.</p>' : ''),
+      '<button type="button" class="btn btn-line btn-sm" data-confirm-close>Not now' +
+      '</button><button type="button" class="btn btn-ink btn-sm" data-confirm-close>' +
+      'Download</button>');
+    return;
+  }
+});
+
+/* Enter on a row opens the record, the same as a click on it */
+document.addEventListener('keydown', function (ev) {
+  if (ev.key !== 'Enter') return;
+  const r = ev.target.closest && ev.target.closest('tr[data-s2]');
+  if (r && r.dataset.s2.indexOf('open:') === 0) { ev.preventDefault(); r.click(); }
+});
+
+/* the search filters the rows in place rather than repainting, so the field
+   keeps a driver's number while it is being read out down the phone */
+document.addEventListener('input', function (ev) {
+  if (!ev.target) return;
+  /* the site form: the preview and the bay ID are what the form is for, so they
+     are repainted as the fields are typed rather than when it is saved */
+  if (ev.target.closest && ev.target.closest('#s2-form')) {
+    if (ev.target.id === 's2-code') {
+      const v = ev.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3);
+      if (v !== ev.target.value) ev.target.value = v;
+    }
+    paintPreview();
+    return;
+  }
+  if (ev.target.dataset.q === undefined) return;
+  const q = ev.target.value.trim().toLowerCase();
+  const all = document.querySelectorAll('#view .tbl tbody tr[data-q]');
+  let n = 0;
+  all.forEach(function (r) {
+    const hit = !q || r.dataset.q.indexOf(q) >= 0;
+    r.style.display = hit ? '' : 'none';
+    if (hit) n++;
+  });
+  /* a search that matches nothing must say so, in the words of whatever is
+     being searched — a site list that says "no driver matches" is a defect */
+  const t = document.querySelector('#view .tbl tbody');
+  if (!t) return;
+  const site = !!document.querySelector('#view tr[data-s2^="open:site:"]');
+  let miss = t.querySelector('tr.s2-miss');
+  if (!n && q && !miss) {
+    miss = document.createElement('tr');
+    miss.className = 'tempty s2-miss';
+    miss.innerHTML = '<td colspan="8"><div class="empty"><h4>No ' +
+      (site ? 'site' : 'driver') + ' matches "' + E(q) + '"</h4><p>' +
+      (site ? 'Search the name of the site or the name of the site owner.'
+        : 'Search the last four digits of the phone number, or the full number.') +
+      '</p></div></td>';
+    t.appendChild(miss);
+  } else if ((n || !q) && miss) miss.remove();
+});
+
+/* the rail's count beside Problems. A getter, because the rail is rebuilt every
+   time the signed-in person changes and the number is different for each. */
+window.__COUNT = window.__COUNT || {};
+try {
+  Object.defineProperty(window.__COUNT, 'problems', {
+    configurable: true,
+    get: function () {
+      try {
+        const r = problemRows();
+        if (!r.length) return null;
+        return {v: r.length, tone: r.some(f => f.sev === 'critical') ? 'bad' : 'warn'};
+      } catch (e) { return null; }
+    }
+  });
+} catch (e) { /* another screen file owns the counts; the rail still builds */ }
+})();
+</script>

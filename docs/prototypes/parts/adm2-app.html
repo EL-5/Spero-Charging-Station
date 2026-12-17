@@ -1,0 +1,162 @@
+<script>
+/* ═══════════════ SPERO Control — routing, roles, and the role switcher ═══════════════
+   Seven destinations, one wizard, and six people who see different consoles.
+   Screens are functions on window.A, keyed by destination; a destination with
+   tabs gets the active tab id as its argument. Screen files never decide who may
+   see what — they ask can() and whoCan(), and this file answers. */
+window.A = window.A || {};
+
+/* ── the seven, in the order of a working day ── */
+const DEST = [
+ {k:"today",    t:"Today",        w:"what needs me right now"},
+ {k:"chargers", t:"Chargers",     w:"the sites, every unit and bay",
+  tabs:[["estate","Working"],["install","Being installed"]]},
+ {k:"charging", t:"Charging now",  w:"who is plugged in at this minute"},
+ {k:"problems", t:"Problems",      w:"what is broken and who has it"},
+ {k:"money",    t:"Money",         w:"what we billed and what MoMo paid",
+  tabs:[["day","Today"],["payouts","Payouts"],["prices","Prices"],["refunds","Refunds"]]},
+ {k:"drivers",  t:"Drivers",       w:"accounts, wallets, receipts"},
+ {k:"settings", t:"Settings",      w:"people, roles, history",
+  tabs:[["sites","Sites"],["people","People"],["history","History"]]},
+ /* not in the rail — reached from a button on Today and on Chargers */
+ {k:"add",      t:"Add a charger", w:"from the crate to a driver charging on it", off:true},
+];
+
+/* ── who sees what. A destination a role cannot reach is never rendered. ── */
+const RAIL = {
+  technician:["today","chargers","problems","settings"],
+  operator:  ["today","chargers","charging","problems","drivers","settings"],
+  operations:["today","chargers","charging","problems","money","drivers","settings"],
+  finance:   ["today","money","drivers","settings"],
+  host:      ["today","chargers","money"],
+  owner:     ["today","chargers","charging","problems","money","drivers","settings"],
+};
+
+/* ── what a role may DO. An action it may not take is still drawn; pressing it
+      names the person who can. Limits are in GHS. ── */
+const CAN = {
+  technician:{wizard:4, release:false, command:false, endCharge:false, refund:0,   credit:0,   closeDay:false, seePII:true,  seeTech:true},
+  operator:  {wizard:0, release:false, command:false, endCharge:false, refund:50,  credit:50,  closeDay:false, seePII:true,  seeTech:true},
+  operations:{wizard:5, release:true,  command:true,  endCharge:true,  refund:500, credit:500, closeDay:false, seePII:true,  seeTech:true},
+  finance:   {wizard:0, release:false, command:false, endCharge:false, refund:1e9, credit:1e9, closeDay:true,  seePII:true,  seeTech:false},
+  host:      {wizard:0, release:false, command:false, endCharge:false, refund:0,   credit:0,   closeDay:false, seePII:false, seeTech:false},
+  owner:     {wizard:0, release:false, command:false, endCharge:false, refund:1e9, credit:1e9, closeDay:true,  seePII:true,  seeTech:true},
+};
+
+let WHOAMI = 0;                                   /* index into TEAM — Operations */
+window.ME = () => TEAM[WHOAMI];
+const role   = () => ME().role;
+const can    = w => CAN[role()][w];
+const seesPII  = () => can('seePII');
+const seesTech = () => can('seeTech');
+/* the first person in TEAM who may do this thing, for a refusal that names a name */
+const whoCan = w => TEAM.find(p => {
+  const v = CAN[p.role][w];
+  return typeof v === 'number' ? v >= 1e9 : v;
+}) || TEAM.find(p => p.role === 'owner');
+/* a driver's name, or what a site host is allowed to see instead */
+const who = id => {
+  if (seesPII()) return drvName(id);
+  const n = DRIVERS.findIndex(d => d.id === id);
+  return `Driver ${n < 0 ? 1 : n + 1} of ${DRIVERS.length}`;
+};
+window.can = can; window.whoCan = whoCan; window.who = who;
+window.seesPII = seesPII; window.seesTech = seesTech;
+
+/* ── where we are ── */
+const V = {scr:"today", tab:{}, step:1};
+const dest = k => DEST.find(d => d.k === k);
+const reachable = k => dest(k) && (dest(k).off ? can('wizard') > 0 : RAIL[role()].includes(k));
+const tabOf = k => V.tab[k] || (dest(k).tabs ? dest(k).tabs[0][0] : null);
+
+function render() {
+  const d = dest(V.scr) || dest("today");
+  const fn = window.A[d.k];
+  document.getElementById('view').innerHTML = fn ? (fn(tabOf(d.k)) || '')
+    : `<div class="sect"><div class="h"><h1>${d.t}</h1>
+       <span class="sub">Not written yet.</span></div></div>`;
+  document.querySelectorAll('#rail .rnav button').forEach(b =>
+    b.classList.toggle('on', b.dataset.scr === d.k));
+  if (window.closeDrawer) window.closeDrawer();
+  const v = document.getElementById('view'); if (v) v.scrollTop = 0;
+}
+
+function buildRail() {
+  const nav = document.querySelector('#rail .rnav');
+  nav.innerHTML = RAIL[role()].map(k => {
+    const d = dest(k), n = window.__COUNT && window.__COUNT[k];
+    return `<button data-scr="${k}"><b>${d.t}</b>${
+      n ? `<i class="n ${n.tone || ''}">${n.v}</i>` : ''}</button>`;
+  }).join('');
+}
+
+function go(k, tab) {
+  if (!reachable(k)) return;
+  if (tab) V.tab[k] = tab;
+  V.scr = k; render();
+}
+window.go = go; window.repaint = render;
+
+/* switching person rebuilds the console; the destination survives if the new
+   role can reach it, otherwise we land on Today */
+function beSomeoneElse(i) {
+  WHOAMI = i;
+  buildRail();
+  if (!reachable(V.scr)) V.scr = "today";
+  const bar = document.getElementById('viewing-as');
+  if (bar) bar.textContent = ME().role === 'operations' ? '' : `Viewing as ${roleWord(ME().role)}`;
+  if (window.scopeRefresh) window.scopeRefresh();
+  const nm = document.getElementById('me-name'), rl = document.getElementById('me-role');
+  if (nm) nm.textContent = ME().n;
+  if (rl) rl.textContent = roleWord(ME().role);
+  render();
+}
+const roleWord = r => ({technician:"Technician", operator:"Operator", operations:"Operations",
+  finance:"Finance", host:"Site host", owner:"Owner"})[r] || r;
+window.beSomeoneElse = beSomeoneElse; window.roleWord = roleWord;
+
+/* ── one click handler for the whole console ──
+   data-go="money" · data-go="money:prices" · data-tab="payouts" · data-step="3"
+   data-refuse="release" asks for a refusal sentence from the screen file. */
+document.getElementById('view').addEventListener('click', e => {
+  const t = e.target.closest('[data-go],[data-tab],[data-step]');
+  if (!t) return;
+  if (t.dataset.go !== undefined) {
+    e.preventDefault();
+    const [k, tab] = t.dataset.go.split(':');
+    go(k, tab);
+  } else if (t.dataset.tab !== undefined) {
+    e.preventDefault(); V.tab[V.scr] = t.dataset.tab; render();
+  } else if (t.dataset.step !== undefined) {
+    e.preventDefault(); V.step = +t.dataset.step; render();
+  }
+});
+
+document.querySelector('#rail .rnav').addEventListener('click', e => {
+  const b = e.target.closest('button[data-scr]'); if (b) go(b.dataset.scr);
+});
+
+/* the role menu in the top bar — the one piece of harness that stays, labelled */
+(function () {
+  const btn = document.getElementById('me-btn'), menu = document.getElementById('me-menu');
+  if (!btn || !menu) return;
+  menu.innerHTML = `<span class="mh">Prototype · switch the signed-in person</span>` +
+    TEAM.map((p, i) => `<button data-me="${i}"><b>${p.n}</b>
+      <span>${roleWord(p.role)} · ${p.sites === 'all' ? 'all sites' : 'Accra Mall'}</span></button>`).join('');
+  btn.addEventListener('click', () => menu.classList.toggle('open'));
+  menu.addEventListener('click', e => {
+    const b = e.target.closest('button[data-me]'); if (!b) return;
+    menu.classList.remove('open'); beSomeoneElse(+b.dataset.me);
+  });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#me-wrap')) menu.classList.remove('open');
+  });
+})();
+
+/* review mode: ?review=1 puts the state pickers back, for a reviewer only */
+window.REVIEW = new URLSearchParams(location.search).has('review');
+if (window.REVIEW) document.documentElement.dataset.review = '1';
+
+buildRail();
+beSomeoneElse(WHOAMI);
+</script>

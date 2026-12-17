@@ -1,0 +1,153 @@
+<script>
+/* ═══════════════ brand assets — reproduced unaltered ═══════════════ */
+const LOGO = "__LOGO__";
+const MARK = "__MARK__";
+document.querySelectorAll('[data-logo="full"]').forEach(i=>i.src=LOGO);
+document.querySelectorAll('[data-logo="mark"]').forEach(i=>i.src=MARK);
+
+const sv=(p,o={})=>`<svg width="${o.s||20}" height="${o.s||20}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${o.w||1.85}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const I={
+ home:o=>sv('<path d="M3.5 10.2 12 3.6l8.5 6.6V20a1 1 0 0 1-1 1h-5v-6h-5v6h-5a1 1 0 0 1-1-1v-9.8Z"/>',o),
+ map:o=>sv('<path d="m9 4-6 2.5v14L9 18l6 2.5 6-2.5v-14L15 6.5 9 4Z"/><path d="M9 4v14M15 6.5v14"/>',o),
+ bolt:o=>sv('<path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12l1-8.5Z"/>',o),
+ boltF:o=>`<svg width="${o&&o.s||20}" height="${o&&o.s||20}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12l1-8.5Z"/></svg>`,
+ list:o=>sv('<path d="M5 3h14v18l-2.3-1.6L14.4 21l-2.4-1.6L9.6 21l-2.3-1.6L5 21V3Z"/><path d="M9 8h6M9 12h6M9 16h3.5"/>',o),
+ user:o=>sv('<circle cx="12" cy="8" r="3.6"/><path d="M4.6 20.4c.7-3.6 3.5-5.8 7.4-5.8s6.7 2.2 7.4 5.8"/>',o),
+ search:o=>sv('<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',o),
+ camera:o=>sv('<path d="M3 8.5a2 2 0 0 1 2-2h2.2l1.3-2h6.4l1.3 2H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8.5Z"/><circle cx="12" cy="13" r="3.4"/>',o),
+ bell:o=>sv('<path d="M6.5 10a5.5 5.5 0 1 1 11 0c0 4 1.5 5.5 1.5 5.5H5S6.5 14 6.5 10Z"/><path d="M10.2 19a2 2 0 0 0 3.6 0"/>',o),
+ nav:o=>sv('<path d="M21 3 3.5 10.3l7.6 2.6 2.6 7.6L21 3Z"/>',o),
+ pin:o=>sv('<path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/>',o),
+ qr:o=>sv('<rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><path d="M14 14h2.5v2.5H14zM19 14h1.5M14 19h2.5M19 18.5v2M19.5 21h1"/>',o),
+ plug:o=>sv('<path d="M8.6 3v4.2M15.4 3v4.2"/><path d="M6 7.2h12v3.1a6 6 0 0 1-12 0V7.2Z"/><path d="M12 16.3V21"/>',o),
+ card:o=>sv('<rect x="3" y="5.5" width="18" height="13" rx="2.4"/><path d="M3 10h18M6.5 14.5H10"/>',o),
+ car:o=>sv('<path d="M3.4 16.5h17.2v-4.1l-1.6-4.2a2 2 0 0 0-1.9-1.3H6.9a2 2 0 0 0-1.9 1.3l-1.6 4.2v4.1Z"/><path d="M3.6 12.4h16.8M4 16.5v2.2h2.6v-2.2M17.4 16.5v2.2H20v-2.2"/>',o),
+ heart:o=>sv('<path d="M12 20s-7.4-4.6-7.4-9.6A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.4 2.8C19.4 15.4 12 20 12 20Z"/>',o),
+ chevR:o=>sv('<path d="m9.5 5 7 7-7 7"/>',o),
+ chevL:o=>sv('<path d="m14.5 5-7 7 7 7"/>',o),
+ chevD:o=>sv('<path d="m5 9.5 7 7 7-7"/>',o),
+ x:o=>sv('<path d="M6 6l12 12M18 6 6 18"/>',o),
+ check:o=>sv('<path d="m4.5 12.5 5 5 10-11"/>',o,2),
+ plus:o=>sv('<path d="M12 5v14M5 12h14"/>',o),
+ info:o=>sv('<circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.4"/><circle cx="12" cy="8" r=".95" fill="currentColor" stroke="none"/>',o),
+ alert:o=>sv('<path d="M12 4.5 2.8 20h18.4L12 4.5Z"/><path d="M12 10v4"/><circle cx="12" cy="17" r=".95" fill="currentColor" stroke="none"/>',o),
+ clock:o=>sv('<circle cx="12" cy="12" r="8.6"/><path d="M12 7.4V12l3.2 2"/>',o),
+ batt:o=>sv('<rect x="2.6" y="7.5" width="16" height="9" rx="2.4"/><path d="M21.4 10.6v2.8"/>',o),
+ shield:o=>sv('<path d="M12 3.2 5 6v5.6c0 4.3 3 7.4 7 9.2 4-1.8 7-4.9 7-9.2V6l-7-2.8Z"/><path d="m9.2 12 2 2 3.6-3.8"/>',o),
+ sun:o=>sv('<circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4 7 7M17 17l1.6 1.6M18.6 5.4 17 7M7 17l-1.6 1.6"/>',o),
+ moon:o=>sv('<path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5a8.6 8.6 0 1 0 10.7 10.7Z"/>',o),
+ up:o=>sv('<path d="M12 19.5V5M5.5 11 12 4.6 18.5 11"/>',o),
+ share:o=>sv('<path d="M12 15.5V4M8 7.4 12 3.5l4 3.9"/><path d="M5.5 13v6.5a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5V13"/>',o),
+ dl:o=>sv('<path d="M12 4v11.5M7.8 11.6 12 16l4.2-4.4"/><path d="M5 19.5h14"/>',o),
+};
+
+/* ═══════════════ data ═══════════════ */
+const TARIFF=5.50, FEE=2.00;
+const ghs=v=>'GHS '+v.toFixed(2);
+const STATIONS=[
+ {id:"air", code:"ACC", n:"Kotoka Airport Hub", a:"Airport City · Accra", free:6, tot:8, km:2.4, kw:240, st:"ok",  open:"Open 24 hours", x:236, y:106},
+ {id:"mall", code:"MAL",n:"Accra Mall",         a:"Tetteh Quarshie",      free:1, tot:6, km:3.8, kw:180, st:"warn",km2:0, open:"06:00 – 22:00", x:142, y:200},
+ {id:"ridge", code:"RDG",n:"Ridge Tower",       a:"6th Avenue · Ridge",   free:3, tot:4, km:5.1, kw:180, st:"ok",  open:"06:00 – 22:00", x:92,  y:330},
+ {id:"tema", code:"TEM",n:"Tema Motorway",      a:"Motorway roundabout",  free:0, tot:2, km:14.2,kw:240, st:"idle",open:"Open 24 hours", x:292, y:286},
+];
+const CHARGERS=[
+ {id:"SPR-ACC-01", kw:240, c:"CCS2", st:"ok"},
+ {id:"SPR-ACC-02", kw:240, c:"CCS2", st:"ok"},
+ {id:"SPR-ACC-03", kw:240, c:"CCS2", st:"warn", eta:"~22 min"},
+ {id:"SPR-ACC-04", kw:240, c:"CCS2", st:"ok"},
+ {id:"SPR-ACC-05", kw:240, c:"CCS2", st:"idle"},
+];
+const ST={scr:"home", sel:"air", chg:"SPR-ACC-01", pct:72, filt:["avail"], sess:0};
+/* ── one clock and one wallet, so no two screens can disagree ── */
+const NOW="14:12", RATE=1.0, BAL=412.60;
+let TARGET=80;   /* the charge limit, set on the session screen */   /* RATE = %/min, matches 31→72 in 41 min */
+const addMins=(t,m)=>{const[h,i]=t.split(":").map(Number);
+  const x=(((h*60+i+m)%1440)+1440)%1440;
+  return String(Math.floor(x/60)).padStart(2,"0")+":"+String(x%60).padStart(2,"0")};
+const kwNow=()=>+(RATE/100*veh().cap*60).toFixed(1);   /* %/min → kW for this pack: 36.3 */
+/* drive time: 24 km/h is what Accra traffic actually averages */
+const KMH=24, driveMins=km=>Math.max(1,Math.round(km/KMH*60));
+const elapsed=()=>Math.round((ST.pct-31)/RATE);
+const toGo=()=>Math.max(0,Math.round((TARGET-ST.pct)/RATE));
+const eta=()=>addMins(NOW,toGo());
+const costAt=p=>+(kwh(p)*TARIFF+FEE).toFixed(2);
+const kmAt=p=>Math.round(kwh(p)*veh().eff);
+const toTarget=()=>Math.min(100,Math.round(((ST.pct-31)/(TARGET-31))*100));
+/* bays are generated from the station, so the header can never contradict the list */
+/* Every SETEC unit carries two CCS2 cables rated 250 A, and the pair shares one
+   power pool — so a bay's number is what it can draw ALONE. The app never
+   promises both at once; the session screen reports what the car is taking. */
+const baysFor=s=>{const v=[["CCS2",s.kw],["CCS2",s.kw],["CCS2",s.kw],["CCS2",s.kw],["CCS2",s.kw],["CCS2",s.kw],["CCS2",s.kw],["CCS2",s.kw]];
+  return Array.from({length:s.tot},(_,i)=>({id:`SPR-${s.code}-${String(i+1).padStart(2,"0")}`,
+    bay:i+1, c:v[i%v.length][0], kw:Math.min(v[i%v.length][1], s.kw),
+    st: s.st==="idle" ? "idle" : i<s.free ? "ok" : "warn",
+    eta:"~22 min"}));};
+const stn=()=>STATIONS.find(s=>s.id===ST.sel)||STATIONS[0];
+
+/* ── identity: the phone number is the account, the wallet and the MoMo ── */
+const WHO={first:"Theophilus", last:"Adjei", msisdn:"+233 24 512 8842",
+  initials:"TA", momo:"MTN MoMo ···8842", card:"Visa ··· 4021"};
+
+/* ── the vehicle, which every energy and range estimate reads from ── */
+const VEHICLES=[{id:"atto", nick:"BYD Atto 3", make:"BYD", model:"Atto 3",
+  cap:60.5, eff:5.8, c:"CCS2", plate:"GR 4821-24", def:true}];
+const veh=()=>VEHICLES.find(v=>v.def)||VEHICLES[0];
+
+/* ── saved stations ── */
+ST.favs=["air","mall"];
+const isFav=id=>ST.favs.includes(id);
+
+/* ── the idle fee three screens quote and none of them held ── */
+const IDLE=0.50, GRACE=10;
+
+/* ── completed sessions. kWh and minutes are measured; money, range and the
+      state-of-charge span are derived, so no two screens can disagree. ── */
+const SESSIONS=[
+ {seq:12, dd:"14 Sep", s:"air",  bay:1, end:"14:12", mins:41, kwh:24.8, soc:31, idle:0, pay:"momo"},
+ {seq:8,  dd:"11 Sep", s:"air",  bay:2, end:"18:46", mins:46, kwh:28.2, soc:24, idle:0, pay:"momo"},
+ {seq:5,  dd:"09 Sep", s:"mall", bay:1, end:"13:18", mins:38, kwh:22.1, soc:38, idle:0, pay:"momo"},
+ {seq:7,  dd:"06 Sep", s:"tema", bay:1, end:"10:10", mins:58, kwh:41.3, soc:14, idle:0, pay:"visa"},
+ {seq:3,  dd:"03 Sep", s:"ridge",bay:1, end:"20:24", mins:64, kwh:36.2, soc:22, idle:6, pay:"momo"},
+ {seq:2,  dd:"01 Sep", s:"air",  bay:1, end:"07:57", mins:52, kwh:31.4, soc:29, idle:0, pay:"momo"},
+];
+const sStn   =x=>STATIONS.find(s=>s.id===x.s);
+const sBay   =x=>baysFor(sStn(x)).find(b=>b.bay===x.bay);
+const sEnergy=x=>+(x.kwh*TARIFF).toFixed(2);
+const sIdle  =x=>+(x.idle*IDLE).toFixed(2);
+const sAmt   =x=>+(sEnergy(x)+FEE+sIdle(x)).toFixed(2);
+const sKm    =x=>Math.round(x.kwh*veh().eff);
+const sSoc   =x=>x.soc+Math.round(x.kwh/veh().cap*100);
+const sStart =x=>addMins(x.end,-x.mins);
+const sRef   =x=>`#SPR-24${x.dd.slice(3)==="Sep"?"09":"08"}${x.dd.slice(0,2)}${String(x.seq).padStart(2,"0")}`;
+const month=()=>{const k=SESSIONS.reduce((a,x)=>a+x.kwh,0);
+  return {n:SESSIONS.length, kwh:+k.toFixed(1), km:Math.round(k*veh().eff),
+          amt:+SESSIONS.reduce((a,x)=>a+sAmt(x),0).toFixed(2)};};
+
+/* ── notifications. Four categories, no fifth. ── */
+const NOTIFS=[
+ {k:"chg",  t:"Charging started",            b:()=>`${stn().n} · Bay 1 · ${kwNow()} kW`,                        at:"13:31", new:1},
+ {k:"money",t:"Top up received",             b:()=>`${ghs(200)} from ${WHO.momo}`,                      at:"12 Sep",new:1},
+ {k:"money",t:"Session charged",             b:()=>`${ghs(sAmt(SESSIONS[1]))} · ${sStn(SESSIONS[1]).n}`,at:"11 Sep",new:0},
+ {k:"net",  t:"Tema Motorway is offline",    b:()=>`All ${STATIONS[3].tot} bays. We are working on it.`,at:"09 Sep",new:0},
+ {k:"money",t:"Receipt ready",               b:()=>`${sRef(SESSIONS[2])} · ${ghs(sAmt(SESSIONS[2]))}`,  at:"09 Sep",new:0},
+ {k:"net",  t:"Ridge Tower now opens 06:00", b:()=>`Three bays, ${STATIONS[2].kw} kW`,                  at:"02 Sep",new:0},
+];
+const unread=()=>NOTIFS.filter(n=>n.new).length;
+const chg=()=>baysFor(stn()).find(c=>c.id===ST.chg)||baysFor(stn())[0];
+const kwh=p=>+(((p-31)/100)*veh().cap).toFixed(1);
+
+/* ═══════════════ chrome ═══════════════ */
+const sb=(cls="")=>`<div class="sb ${cls}"><span>14:12</span><span class="island"></span>
+  <span class="r">${sv('<path d="M2 17h1.6v3H2zM6 14h1.6v6H6zM10 11h1.6v9H10zM14 8h1.6v12H14z" stroke="none" fill="currentColor"/>',{s:16})}
+  ${sv('<path d="M2.5 8.5a13 13 0 0 1 17 0M5.6 11.8a8.4 8.4 0 0 1 10.8 0M8.8 15.2a3.9 3.9 0 0 1 4.4 0" />',{s:15,w:1.9})}
+  ${sv('<rect x="2" y="7.5" width="16" height="9" rx="2.4" stroke="none" fill="currentColor" opacity=".9"/><path d="M21.4 10.6v2.8" stroke-width="2"/>',{s:17})}</span></div>`;
+const tabbar=(on="home")=>{
+  const t=[["home","Home",I.home],["map","Map",I.map],["session","Charging",I.bolt],["history","History",I.list],["profile","Profile",I.user]];
+  return `<nav class="tabbar">${t.map(([k,l,ic])=>`<button class="tabitem${on===k?' on':''}" data-nav="${k}">
+    ${k==="session"?'<span class="live"></span>':''}${ic({s:22})}<span class="lab">${l}</span></button>`).join('')}</nav>`;
+};
+const hbar=(lt="")=>`<span class="hbar ${lt}"></span>`;
+const navhd=(title,back=null,right="")=>`<div class="row" style="padding:2px 12px 14px;gap:4px">
+  ${back?`<button class="ibtn" aria-label="Back" data-nav="${back}">${I.chevL({s:21})}</button>`:'<span style="width:12px"></span>'}
+  <span class="grow t-h3 trunc" style="padding-left:2px">${title}</span>${right}</div>`;
+</script>
