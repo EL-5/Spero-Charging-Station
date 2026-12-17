@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
-import { Field } from '@/components/field';
+import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { Label, Words } from '@/components/type';
@@ -80,9 +80,9 @@ export function Profile() {
 
       {problem ? <View style={styles.problem}><Notice title="Not saved" body={problem} /></View> : null}
 
-      <Field
+      <Button
         label={busy ? 'Saving…' : 'Continue'}
-        tone="sun"
+        tone="ink"
         disabled={busy}
         onPress={save}
         style={styles.action}

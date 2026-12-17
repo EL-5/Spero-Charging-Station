@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ActScope } from '@/components/act';
-import { Field } from '@/components/field';
+import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
 import { Board, Cell, StatLine } from '@/components/board';
 import { Scale } from '@/components/scale';
@@ -176,14 +176,14 @@ export function Charging() {
           </View>
         ) : null}
 
-        <Field
+        <Button
           label={busy ? 'Stopping…' : 'Stop charging'}
-          tone="plate"
+          tone="line"
           disabled={busy}
           onPress={stop}
           style={styles.action}
         />
-        <Field
+        <Button
           label="Leave it running"
           tone="quiet"
           onPress={() => router.replace('/home')}

@@ -1,134 +1,146 @@
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { Field } from '@/components/field';
-import { Notice } from '@/components/notice';
-import { Row } from '@/components/row';
+import { Board, Cell } from '@/components/board';
+import { Flag, Group, GroupHead, ListRow, Tip } from '@/components/bits';
+import { Button, ButtonRow } from '@/components/button';
+import { AppBar, IconButton, TabBar } from '@/components/chrome';
+import { LiveField } from '@/components/live-field';
 import { Screen } from '@/components/screen';
-import { Figure, Label, Words } from '@/components/type';
+import { Figure, Label } from '@/components/type';
 import { useCharge } from '@/hooks/use-charge';
 import { useDriver } from '@/hooks/use-driver';
+import { useHistory } from '@/hooks/use-history';
 import { useSites } from '@/hooks/use-sites';
-import { useTokens } from '@/hooks/use-theme';
 import { ghs, kwh as fmtKwh } from '@/lib/money';
 import { space } from '@/theme';
 
-import { SiteRow } from './site-row';
-
+/**
+ * 04 · HOME.
+ *
+ * When a session is running the live reading IS the screen: a green field with
+ * navy lettered on it, one object made of the lamp, the label, the enormous
+ * figure and the scale. Nothing else on the screen is green, and the actions
+ * are the ink slab, so orange is left free to do the money.
+ *
+ * With nothing running the same furniture holds: the board of readings, the
+ * nearby group, the wallet foot. The screen does not change shape, only what
+ * it is reporting.
+ */
 export function Home() {
-  const t = useTokens();
-  const { driver, wallet, error: driverError } = useDriver();
-  const { sites, loading, error: sitesError } = useSites();
-  const { charge, open, kwh, stale } = useCharge();
+  const { driver, wallet } = useDriver();
+  const { sites, loading, error } = useSites();
+  const { charge, open, kwh, soc, stale, estimate, kw } = useCharge();
+  const { months } = useHistory();
 
-  const nearest = sites.slice(0, 4);
+  const month = months[0];
   const freeNow = sites.reduce((n, s) => n + (s.free ?? 0), 0);
+  const nearest = sites.slice(0, 3);
 
   return (
-    <Screen act>
-      <View style={styles.head}>
-        <Label variant="lab">
-          {driver?.first_name ? `Hello, ${driver.first_name}` : 'Spero Charge'}
-        </Label>
-        <Words variant="h1" style={styles.title}>
-          {open
-            ? 'Your charge is running.'
-            : freeNow > 0
-              ? `${freeNow} bays free now.`
-              : 'Every bay is busy.'}
-        </Words>
-      </View>
-
-      <View style={[styles.wallet, { borderColor: t.rule }]}>
-        <Label variant="lab_sm">Wallet</Label>
-        <Figure size="lead" value={ghs(wallet?.balance)} unit="GHS" tone="money" />
-        {wallet && wallet.reserved > 0 ? (
-          <Words variant="note">{ghs(wallet.reserved)} GHS is held for a charge in progress.</Words>
-        ) : null}
-      </View>
-
-      {/* A charge already running IS the thing to do. Nothing competes with it. */}
+    <Screen
+      head={
+        <AppBar
+          right={
+            <>
+              <IconButton name="bell" label="Notifications" onPress={() => router.push('/notifications')} />
+              <IconButton name="user" label="Profile and settings" onPress={() => router.push('/settings')} />
+            </>
+          }
+        />
+      }
+      tabs={<TabBar live={open} />}
+      bleed
+    >
       {open && charge ? (
         <>
-          <View style={styles.live}>
-            <Label variant="lab_sm">{charge.reference}</Label>
-            <Figure
-              size="board"
-              value={fmtKwh(kwh, 1)}
-              unit="kWh so far"
+          <LiveField
+            pct={soc}
+            setpoint={driver?.charge_limit_pct ?? null}
+            toGo={stale ? '—' : kw != null ? Math.max(0, Math.round(kw)).toString() : '—'}
+            eta={stale ? 'no reading' : `to ${driver?.charge_limit_pct ?? 80}%`}
+            bay={charge.reference}
+          />
+          <Board>
+            <Cell
+              label="Drawing now"
+              value={kw != null ? kw.toFixed(1) : '—'}
+              unit="kW"
               tone={stale ? 'ink-3' : undefined}
             />
-            {stale ? (
-              <Words variant="note" tone="caution-fig">
-                No reading for a while — this is not live.
-              </Words>
-            ) : null}
-          </View>
-          <Field
-            label="Back to your charge"
-            tone="sun"
-            onPress={() => router.push('/charging')}
-            style={styles.action}
-          />
+            <Cell label="Delivered" value={fmtKwh(kwh, 1)} unit="kWh" />
+            <Cell label="GHS so far" value={ghs(estimate)} tone="money" />
+          </Board>
         </>
-      ) : (
-        <Field
-          label="Find a charger"
-          tone="sun"
-          onPress={() => router.push('/stations')}
-          style={styles.action}
-        />
-      )}
-
-      <View style={styles.board}>
-        <Label variant="lab_i">Nearest sites</Label>
-        {loading ? <Words variant="note">Reading the estate…</Words> : null}
-        {sitesError ? (
-          <Words variant="note" tone="stop-fig">
-            {sitesError}
-          </Words>
-        ) : null}
-        {nearest.map((s) => (
-          <SiteRow
-            key={s.site_id}
-            site={s}
-            onPress={() =>
-              s.code ? router.push({ pathname: '/site/[code]', params: { code: s.code } }) : undefined
-            }
-          />
-        ))}
-        {!loading && !sitesError && nearest.length === 0 ? (
-          <Words variant="note">No sites are published yet.</Words>
-        ) : null}
-      </View>
-
-      <View style={styles.board}>
-        <Label variant="lab_i">You</Label>
-        <Row title="Your charges" note="Receipts and months" onPress={() => router.push('/history')} />
-        <Row title="Your garage" note="Cars and range" onPress={() => router.push('/garage')} />
-        <Row title="All stations" note="The whole estate" onPress={() => router.push('/stations')} />
-      </View>
-
-      {driverError ? (
-        <View style={styles.foot}>
-          <Notice title="Could not read your account" body={driverError} />
-        </View>
       ) : null}
+
+      <View style={styles.pad}>
+        {open ? (
+          <>
+            <Button label="Open the session" tone="ink" icon="bolt" iconFilled onPress={() => router.push('/charging')} />
+            <ButtonRow>
+              <View style={styles.half}>
+                <Button label="Scan a bay" tone="line" icon="qr" onPress={() => router.push('/scan')} />
+              </View>
+              <View style={styles.half}>
+                <Button label="Find a charger" tone="line" onPress={() => router.push('/map')} />
+              </View>
+            </ButtonRow>
+          </>
+        ) : (
+          <>
+            <Button label="Scan a bay" tone="ink" icon="qr" onPress={() => router.push('/scan')} />
+            <View style={styles.gap}>
+              <Button label="Find a charger" tone="line" icon="pin" onPress={() => router.push('/map')} />
+            </View>
+          </>
+        )}
+
+        <GroupHead
+          title={open ? 'Nearby' : `${freeNow} bays free now`}
+          right={<Button label="All stations" tone="quiet" onPress={() => router.push('/map')} />}
+        />
+        <Group>
+          {nearest.map((s) => (
+            <ListRow
+              key={s.site_id}
+              icon="pin"
+              title={s.name ?? '—'}
+              sub={[s.area, s.power_ceiling_kw ? `${s.power_ceiling_kw} kW` : null]
+                .filter(Boolean)
+                .join(' · ')}
+              accessibilityLabel={`${s.name}, ${s.free ?? 0} of ${s.total ?? 0} bays free`}
+              onPress={() =>
+                s.code ? router.push({ pathname: '/site/[code]', params: { code: s.code } }) : undefined
+              }
+              right={
+                <>
+                  <Figure
+                    size="row"
+                    value={`${s.free ?? 0}`}
+                    unit={`/${s.total ?? 0}`}
+                    tone={(s.free ?? 0) > 0 ? 'ready' : 'off'}
+                  />
+                  <Label variant="lab_sm">{(s.free ?? 0) > 0 ? 'free' : 'all busy'}</Label>
+                </>
+              }
+            />
+          ))}
+        </Group>
+        {loading ? <Label variant="lab_sm">Reading the estate…</Label> : null}
+        {error ? <View style={styles.gap}><Tip kind="bad" icon="alert">{error}</Tip></View> : null}
+      </View>
+
+      <Board top>
+        <Cell label="GHS in wallet" value={ghs(wallet?.balance)} tone="money" />
+        <Cell label="Charged this month" value={fmtKwh(month?.kwh, 1)} unit="kWh" />
+      </Board>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  head: { gap: space['2'], marginTop: space['6'] },
-  title: { marginTop: space['1'] },
-  wallet: {
-    marginTop: space['8'],
-    paddingTop: space['4'],
-    borderTopWidth: StyleSheet.hairlineWidth * 2,
-    gap: space['2'],
-  },
-  live: { marginTop: space['8'], gap: space['2'] },
-  action: { marginTop: space['8'] },
-  board: { marginTop: space['10'], gap: space['3'] },
-  foot: { marginTop: space['6'] },
+  pad: { paddingHorizontal: space.gutter, paddingTop: space['4'], gap: space['3'] },
+  half: { flex: 1 },
+  gap: { marginTop: space['3'] },
 });

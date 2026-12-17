@@ -2,8 +2,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Field } from '@/components/field';
-import { Lamp } from '@/components/lamp';
+import { Button } from '@/components/button';
+import { BayFlag } from '@/components/bay-flag';
 import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { Figure, Label, Words } from '@/components/type';
@@ -52,7 +52,7 @@ export function Bay({ bayId }: { bayId: string }) {
         <Words variant="h1" style={styles.title}>
           Bay {bay?.bay_no ?? ''}
         </Words>
-        {bay ? <Lamp state={bay.public_state} /> : null}
+        {bay ? <BayFlag state={bay.public_state} /> : null}
       </View>
 
       <View style={styles.stats}>
@@ -83,14 +83,14 @@ export function Bay({ bayId }: { bayId: string }) {
         </View>
       ) : null}
 
-      <Field
+      <Button
         label={busy ? 'Starting…' : 'Start charging'}
-        tone="sun"
+        tone="act"
         disabled={busy || loading}
         onPress={start}
         style={styles.action}
       />
-      <Field label="Back" tone="quiet" onPress={() => router.back()} style={styles.second} />
+      <Button label="Back" tone="line" onPress={() => router.back()} style={styles.second} />
     </Screen>
   );
 }

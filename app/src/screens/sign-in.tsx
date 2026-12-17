@@ -2,7 +2,7 @@ import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
-import { Field } from '@/components/field';
+import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { Label, Words } from '@/components/type';
 import { useTokens } from '@/hooks/use-theme';
@@ -44,7 +44,7 @@ export function SignIn() {
           Charge in Accra.
         </Words>
         <Words variant="body">
-          Your number is your account. We send a six-digit code — no password to
+          Your number is your account. We send a five-digit code — no password to
           forget at a charger at night.
         </Words>
       </View>
@@ -96,9 +96,9 @@ export function SignIn() {
         </Link>
       ) : null}
 
-      <Field
+      <Button
         label={busy ? 'Sending…' : 'Send code'}
-        tone="sun"
+        tone="ink"
         disabled={!msisdn || busy}
         onPress={send}
         style={styles.action}

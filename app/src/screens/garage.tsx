@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
-import { Field } from '@/components/field';
+import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
 import { Row } from '@/components/row';
 import { Screen } from '@/components/screen';
@@ -152,14 +152,14 @@ export function Garage() {
               </View>
             ) : null}
 
-            <Field
+            <Button
               label={busy ? 'Adding…' : 'Add this car'}
-              tone={dead ? 'plate' : 'sun'}
+              tone={dead ? 'line' : 'ink'}
               disabled={busy}
               onPress={save}
               style={styles.action}
             />
-            <Field
+            <Button
               label="Pick another"
               tone="quiet"
               onPress={() => setChosen(null)}
@@ -218,8 +218,8 @@ export function Garage() {
         ))}
       </View>
 
-      <Field label="Add a car" tone="sun" onPress={() => setPicking(true)} style={styles.action} />
-      <Field label="Done" tone="quiet" onPress={() => router.replace('/home')} style={styles.second} />
+      <Button label="Add a car" tone="ink" onPress={() => setPicking(true)} style={styles.action} />
+      <Button label="Done" tone="quiet" onPress={() => router.replace('/home')} style={styles.second} />
     </Screen>
   );
 }

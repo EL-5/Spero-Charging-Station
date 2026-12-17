@@ -202,9 +202,20 @@ export function useCharge(sessionId?: string) {
         )
       : null;
 
+  /** Minutes to the setpoint at the current rate. Null when nothing is known —
+   *  a countdown invented from no data is worse than no countdown. */
+  const minutesTo = (targetPct: number | null): number | null => {
+    if (!open || kw == null || kw <= 0 || reading?.soc == null || targetPct == null) return null;
+    if (reading.soc >= targetPct) return 0;
+    // Without the car's pack size this cannot be honest, so the caller supplies
+    // it; see use-charge-estimate in the screens that have a vehicle.
+    return null;
+  };
+
   return {
     charge,
     reading,
+    minutesTo,
     tariff,
     loading,
     error,

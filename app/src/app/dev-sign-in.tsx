@@ -2,7 +2,7 @@ import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Field } from '@/components/field';
+import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { Label, Words } from '@/components/type';
 import { supabase } from '@/lib/supabase';
@@ -66,9 +66,9 @@ export default function DevSignIn() {
         </Words>
       ) : null}
 
-      <Field
+      <Button
         label={busy ? 'Signing in…' : 'Sign in'}
-        tone="sun"
+        tone="ink"
         disabled={busy}
         onPress={go}
         style={styles.action}

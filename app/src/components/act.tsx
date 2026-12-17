@@ -8,7 +8,7 @@
  *
  * In the HTML prototype that was a `.has-act` class on the screen and a block
  * of CSS. Here it is a declaration plus a check: a screen states `act`, which
- * resolves figure colour synchronously on the first frame, and any <Field>
+ * resolves figure colour synchronously on the first frame, and any painted field
  * painted on a screen that did not declare it throws in development. So the
  * rule is enforced, not remembered.
  */

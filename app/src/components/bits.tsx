@@ -1,0 +1,343 @@
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+
+import { Icon, type IconName } from '@/components/icon';
+import { Figure, Label, Words } from '@/components/type';
+import { useTokens } from '@/hooks/use-theme';
+import { TAP, radius, space } from '@/theme';
+
+/* ── flag ─────────────────────────────────────────────────────────────
+   A square and a word. Square, not round: round means tappable in this
+   system, and a state is a fact, not a control. */
+
+export type FlagKind = 'ok' | 'warn' | 'off' | 'bad';
+
+const FLAG_TONE: Record<FlagKind, 'ready' | 'caution-fig' | 'off' | 'stop-fig'> = {
+  ok: 'ready',
+  warn: 'caution-fig',
+  off: 'off',
+  bad: 'stop-fig',
+};
+
+export function Flag({ kind, children }: { kind: FlagKind; children: string }) {
+  const t = useTokens() as Record<string, string>;
+  const tone = FLAG_TONE[kind];
+  return (
+    <View style={styles.flag}>
+      <View style={[styles.square, { backgroundColor: t[tone] }]} />
+      <Label variant="lab_sm" tone={tone as never}>
+        {children}
+      </Label>
+    </View>
+  );
+}
+
+/* ── tip ──────────────────────────────────────────────────────────────
+   An icon and a sentence, ruled off nothing. The sentence is always the
+   specific one: what happened, and what it means for this driver now. */
+
+export function Tip({
+  icon = 'info',
+  kind = 'quiet',
+  children,
+}: {
+  icon?: IconName;
+  kind?: 'quiet' | 'warn' | 'bad';
+  children: ReactNode;
+}) {
+  const t = useTokens();
+  const ink = kind === 'bad' ? t['stop-fig'] : kind === 'warn' ? t['caution-fig'] : t['ink-3'];
+  return (
+    <View
+      accessibilityRole={kind === 'quiet' ? undefined : 'alert'}
+      style={[styles.tip, { borderColor: t.rule, backgroundColor: t['paper-lo'] }]}
+    >
+      <View style={styles.tipIcon}>
+        <Icon name={icon} size={15} color={ink} />
+      </View>
+      <View style={styles.tipBody}>
+        {typeof children === 'string' ? (
+          <Words variant="note" tone="ink-2">
+            {children}
+          </Words>
+        ) : (
+          children
+        )}
+      </View>
+    </View>
+  );
+}
+
+/* ── lede ─────────────────────────────────────────────────────────────
+   A label over the one enormous figure that answers the question the
+   screen exists to answer. One per screen, never two. */
+
+export function Lede({
+  label,
+  value,
+  unit,
+  tone,
+}: {
+  label: string;
+  value: string;
+  unit?: string;
+  tone?: 'money' | 'ready' | 'off' | 'stop-fig' | 'ink';
+}) {
+  return (
+    <View style={styles.lede}>
+      <Label variant="lab">{label}</Label>
+      <Figure size="mega" value={value} unit={unit} tone={tone} />
+    </View>
+  );
+}
+
+/* ── group ────────────────────────────────────────────────────────────
+   A region bounded by a rule, never a tile. This is what the system has
+   instead of cards: no padding cost, no nesting, and it survives small. */
+
+export function GroupHead({ title, right }: { title: string; right?: ReactNode }) {
+  return (
+    <View style={styles.ghd}>
+      <Label variant="lab_i">{title}</Label>
+      <View style={styles.spacer} />
+      {right}
+    </View>
+  );
+}
+
+export function Group({ children, closed = true }: { children: ReactNode; closed?: boolean }) {
+  const t = useTokens();
+  return (
+    <View
+      style={[
+        styles.group,
+        { borderTopColor: t['rule-2'] },
+        closed ? { borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomColor: t['rule-2'] } : null,
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
+
+/* ── list row ─────────────────────────────────────────────────────────
+   Icon, name, sub, and one reading on the right, in the same place every
+   time. */
+
+export function ListRow({
+  icon,
+  title,
+  sub,
+  right,
+  onPress,
+  disabled = false,
+  accessibilityLabel,
+}: {
+  icon?: IconName;
+  title: string;
+  sub?: string | null;
+  right?: ReactNode;
+  onPress?: () => void;
+  disabled?: boolean;
+  accessibilityLabel?: string;
+}) {
+  const t = useTokens();
+
+  const body = (
+    <>
+      {icon ? (
+        <View style={styles.rowIcon}>
+          <Icon name={icon} size={19} color={disabled ? t['ink-dis'] : t.ink} />
+        </View>
+      ) : null}
+      <View style={styles.rowBody}>
+        <Words variant="name" tone={disabled ? 'ink-dis' : 'ink'} numberOfLines={1}>
+          {title}
+        </Words>
+        {sub ? <Label variant="lab_sm">{sub}</Label> : null}
+      </View>
+      {right ? <View style={styles.rowRight}>{right}</View> : null}
+    </>
+  );
+
+  if (!onPress) {
+    return <View style={[styles.row, { borderBottomColor: t.rule }]}>{body}</View>;
+  }
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? title}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.row,
+        { borderBottomColor: t.rule, opacity: disabled ? 0.45 : pressed ? 0.6 : 1 },
+      ]}
+    >
+      {body}
+    </Pressable>
+  );
+}
+
+/* ── pager ────────────────────────────────────────────────────────────
+   Three graduations, directly above the button that advances them, so
+   cause and effect are in one glance. */
+
+export function Pager({ of, at }: { of: number; at: number }) {
+  const t = useTokens();
+  return (
+    <View style={styles.pgr} accessibilityLabel={`Step ${at} of ${of}`}>
+      {Array.from({ length: of }, (_, i) => (
+        <View
+          key={i}
+          style={[styles.pgrTick, { backgroundColor: i < at ? t.ink : t['rule-2'] }]}
+        />
+      ))}
+    </View>
+  );
+}
+
+/* ── chip ─────────────────────────────────────────────────────────────
+   A filter. Each one excludes something real; a filter that never removes
+   anything is a lie. */
+
+export function Chip({
+  label,
+  on,
+  onPress,
+}: {
+  label: string;
+  on: boolean;
+  onPress: () => void;
+}) {
+  const t = useTokens();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: on }}
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.chip,
+        {
+          backgroundColor: on ? t.ink : 'transparent',
+          borderColor: on ? t.ink : t['rule-2'],
+          opacity: pressed ? 0.7 : 1,
+        },
+      ]}
+    >
+      {on ? <Icon name="check" size={13} color={t.paper} /> : null}
+      <Label variant="lab_sm" style={{ color: on ? t.paper : t.ink }}>
+        {label}
+      </Label>
+    </Pressable>
+  );
+}
+
+export function ChipRow({ children }: { children: ReactNode }) {
+  return <View style={styles.chipRow}>{children}</View>;
+}
+
+/* ── split action ─────────────────────────────────────────────────────
+   Two equal text actions divided by a hairline, no fill. The destructive
+   one is last and is the only red word on the screen. */
+
+export function SplitAct({
+  left,
+  right,
+  onLeft,
+  onRight,
+  destructive = false,
+}: {
+  left: string;
+  right: string;
+  onLeft?: () => void;
+  onRight?: () => void;
+  destructive?: boolean;
+}) {
+  const t = useTokens();
+  return (
+    <View style={[styles.split, { borderTopColor: t.rule }]}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={onLeft}
+        style={({ pressed }) => [styles.splitBtn, pressed ? { backgroundColor: t['paper-lo'] } : null]}
+      >
+        <Label variant="lab" tone="ink">
+          {left}
+        </Label>
+      </Pressable>
+      <View style={[styles.splitRule, { backgroundColor: t.rule }]} />
+      <Pressable
+        accessibilityRole="button"
+        onPress={onRight}
+        style={({ pressed }) => [styles.splitBtn, pressed ? { backgroundColor: t['paper-lo'] } : null]}
+      >
+        <Label variant="lab" tone={destructive ? 'stop-fig' : 'ink'}>
+          {right}
+        </Label>
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  flag: { flexDirection: 'row', alignItems: 'center', gap: space['2'] },
+  square: { width: 8, height: 8 },
+
+  tip: {
+    flexDirection: 'row',
+    gap: space['3'],
+    padding: space['4'],
+    borderWidth: StyleSheet.hairlineWidth * 2,
+  },
+  tipIcon: { paddingTop: 2 },
+  tipBody: { flex: 1, gap: space['2'] },
+
+  lede: { gap: space['3'], paddingVertical: space['4'] },
+
+  ghd: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: space['3'],
+    paddingTop: space['4'],
+    paddingBottom: space['2'],
+  },
+  spacer: { flex: 1 },
+
+  group: { borderTopWidth: StyleSheet.hairlineWidth * 2 },
+
+  row: {
+    minHeight: TAP + space['4'],
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space['3'],
+    paddingVertical: space['3'],
+    borderBottomWidth: StyleSheet.hairlineWidth * 2,
+  },
+  rowIcon: { width: 24, alignItems: 'center' },
+  rowBody: { flex: 1, gap: space['1'] },
+  rowRight: { alignItems: 'flex-end', gap: space['1'] },
+
+  pgr: { flexDirection: 'row', gap: space['2'] },
+  pgrTick: { width: 28, height: 2 },
+
+  chipRow: { flexDirection: 'row', gap: space['2'], flexWrap: 'wrap' },
+  chip: {
+    minHeight: TAP - 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space['2'],
+    paddingHorizontal: space['4'],
+    borderRadius: radius['r-tap'],
+    borderWidth: StyleSheet.hairlineWidth * 2,
+  },
+
+  split: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth * 2 },
+  splitBtn: { flex: 1, minHeight: TAP, alignItems: 'center', justifyContent: 'center' },
+  splitRule: { width: StyleSheet.hairlineWidth * 2 },
+});
+
+export type { ViewStyle };

@@ -3,7 +3,7 @@ import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActScope } from '@/components/act';
-import { Lamp } from '@/components/lamp';
+import { BayFlag } from '@/components/bay-flag';
 import { Notice } from '@/components/notice';
 import { Row } from '@/components/row';
 import { Figure, Label, Words } from '@/components/type';
@@ -83,7 +83,7 @@ export function Site({ code }: { code: string }) {
                   ? () => router.push({ pathname: '/bay/[id]', params: { id: b.bay_id } })
                   : undefined
               }
-              right={<Lamp state={b.public_state} />}
+              right={<BayFlag state={b.public_state} />}
             />
           ))}
           {!loading && bays.length === 0 ? (

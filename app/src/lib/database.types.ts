@@ -450,6 +450,47 @@ export type Database = {
           },
         ]
       }
+      driver_favourites: {
+        Row: {
+          driver_id: string
+          saved_at: string
+          site_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          driver_id: string
+          saved_at?: string
+          site_id: string
+        }
+        Update: {
+          driver_id?: string
+          saved_at?: string
+          site_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "driver_favourites_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: false
+            referencedRelation: "drivers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "driver_favourites_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "driver_favourites_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "v_sites_public"
+            referencedColumns: ["site_id"]
+          },
+        ]
+      }
       drivers: {
         Row: {
           auth_uid: string | null
@@ -980,6 +1021,86 @@ export type Database = {
           voltage_v?: number | null
         }
         Relationships: []
+      }
+      notifications: {
+        Row: {
+          body: string
+          created_at: string
+          driver_id: string
+          id: string
+          kind: Database["public"]["Enums"]["notice_kind"]
+          read_at: string | null
+          session_id: string | null
+          site_id: string | null
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          driver_id: string
+          id?: string
+          kind: Database["public"]["Enums"]["notice_kind"]
+          read_at?: string | null
+          session_id?: string | null
+          site_id?: string | null
+          title: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          driver_id?: string
+          id?: string
+          kind?: Database["public"]["Enums"]["notice_kind"]
+          read_at?: string | null
+          session_id?: string | null
+          site_id?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: false
+            referencedRelation: "drivers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_bay_state"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "notifications_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "v_connector_state"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "notifications_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "v_sites_public"
+            referencedColumns: ["site_id"]
+          },
+        ]
       }
       roles: {
         Row: {
@@ -2123,6 +2244,7 @@ export type Database = {
         | "credit"
         | "reversal"
         | "adjustment"
+      notice_kind: "charge" | "money" | "estate" | "account"
       ocpp_version: "1.6J" | "2.0.1"
       psp: "mtn_momo" | "telecel_cash" | "at_money" | "card"
       session_state:
@@ -2290,6 +2412,7 @@ export const Constants = {
         "reversal",
         "adjustment",
       ],
+      notice_kind: ["charge", "money", "estate", "account"],
       ocpp_version: ["1.6J", "2.0.1"],
       psp: ["mtn_momo", "telecel_cash", "at_money", "card"],
       session_state: [
@@ -2311,3 +2434,4 @@ export const Constants = {
     },
   },
 } as const
+

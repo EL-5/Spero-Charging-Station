@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Field } from '@/components/field';
+import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
 import { Otp } from '@/components/otp';
 import { Screen } from '@/components/screen';
@@ -60,9 +60,9 @@ export function Verify({ msisdn }: { msisdn: string }) {
         </View>
       ) : null}
 
-      <Field
+      <Button
         label={busy ? 'Checking…' : 'Confirm'}
-        tone="sun"
+        tone="ink"
         disabled={code.length !== CODE_LENGTH || busy}
         onPress={check}
         style={styles.action}

@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActScope } from '@/components/act';
-import { Field } from '@/components/field';
+import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
 import { Board, Cell, Fact } from '@/components/board';
 import { Figure, Label, Words } from '@/components/type';
@@ -120,8 +120,8 @@ export function Receipt({ sessionId }: { sessionId: string }) {
           </Words>
         ) : null}
 
-        <Field label="Done" tone="plate" onPress={() => router.replace('/home')} style={styles.action} />
-        <Field
+        <Button label="Done" tone="ink" onPress={() => router.replace('/home')} style={styles.action} />
+        <Button
           label="All my charges"
           tone="quiet"
           onPress={() => router.replace('/history')}

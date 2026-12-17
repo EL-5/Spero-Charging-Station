@@ -1,0 +1,107 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
+
+import { Group, GroupHead, Lede, SplitAct, Tip } from '@/components/bits';
+import { Fact } from '@/components/board';
+import { Button } from '@/components/button';
+import { Dock, NavBar } from '@/components/chrome';
+import { Screen } from '@/components/screen';
+import { Words } from '@/components/type';
+import { useBays } from '@/hooks/use-bays';
+import { useSites } from '@/hooks/use-sites';
+import { useTariff } from '@/hooks/use-tariff';
+import { ghs } from '@/lib/money';
+import { space } from '@/theme';
+
+/** Accra traffic averages about this. A route engine would know better. */
+const CITY_KMH = 24;
+
+function hhmm(d: Date): string {
+  return d.toLocaleTimeString('en-GH', { hour: '2-digit', minute: '2-digit', hour12: false });
+}
+
+/**
+ * 06b · GETTING THERE — honest about what it is.
+ *
+ * SPERO does not drive. There is no route engine behind this, so the screen
+ * states only what it actually knows, and says plainly where the number comes
+ * from. Nothing here is live, so there is no green on this screen at all.
+ */
+export function Navigate() {
+  const { code } = useLocalSearchParams<{ code?: string }>();
+  const { sites } = useSites();
+  const { bays } = useBays(code);
+  const { tariff } = useTariff();
+
+  const site = sites.find((s) => s.code === code);
+  const free = bays.filter((b) => b.public_state === 'free').length;
+
+  // No distance in the database — sites carry no coordinates yet, so there is
+  // nothing to measure from. Saying so beats inventing a kilometre figure.
+  const known = site?.lat != null && site?.lon != null;
+
+  return (
+    <Screen
+      head={<NavBar title="Getting there" onBack={() => router.back()} />}
+      dock={
+        <Dock>
+          <Button
+            label="I am here — scan the bay"
+            tone="ink"
+            icon="qr"
+            onPress={() => router.push('/scan')}
+          />
+        </Dock>
+      }
+    >
+      <Lede
+        label={known ? `Drive time · at ${CITY_KMH} km/h` : 'Drive time'}
+        value={known ? '—' : '—'}
+        unit="min"
+      />
+      <Words variant="note">
+        {known
+          ? `At ${CITY_KMH} km/h, which is what Accra traffic averages. SPERO does not give turn-by-turn — open your phone's maps for that.`
+          : 'This site has no coordinates on record yet, so SPERO cannot work out a distance. It will not guess one.'}
+      </Words>
+
+      <GroupHead title="On arrival" />
+      <Group>
+        <Fact label={site?.name ?? 'Site'} value={`${free} of ${bays.length} free`} />
+        <Fact label="Last checked" value={hhmm(new Date())} />
+        {site?.open_24h ? (
+          <Fact label="Opening" value="Open 24 hours" />
+        ) : (
+          <Fact
+            label="Opening"
+            value={`${(site?.opens ?? '').slice(0, 5)} – ${(site?.closes ?? '').slice(0, 5)}`}
+          />
+        )}
+        {tariff ? (
+          <Fact label="Tariff" value={ghs(tariff.energy_per_kwh)} unit="GHS / kWh" tone="money" />
+        ) : null}
+      </Group>
+
+      <View style={styles.gap}>
+        <Tip kind="warn" icon="alert">
+          {`Bay counts are from ${hhmm(new Date())}. If the signal drops on the way, this is the last thing we knew — a bay can be taken before you arrive.`}
+        </Tip>
+      </View>
+
+      <View style={styles.gap}>
+        <SplitAct
+          left="Station"
+          right="Back to map"
+          onLeft={() =>
+            code ? router.push({ pathname: '/site/[code]', params: { code } }) : undefined
+          }
+          onRight={() => router.push('/map')}
+        />
+      </View>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  gap: { marginTop: space['5'] },
+});

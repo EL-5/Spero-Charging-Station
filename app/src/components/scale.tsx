@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useHasAct } from '@/components/act';
 import { Label } from '@/components/type';
 import { useTokens } from '@/hooks/use-theme';
+import { fields } from '@/theme';
 import { space } from '@/theme';
 
 /**
@@ -37,12 +38,15 @@ export function Scale({
   head,
   state = 'ready',
   label,
+  onField = false,
 }: {
   value: number;
   setpoint?: number | null;
   head?: string;
   state?: State;
   label?: string;
+  /** Drawn inside a painted field: ink on a white plate, both themes. */
+  onField?: boolean;
 }) {
   const t = useTokens();
   const hasAct = useHasAct();
@@ -50,14 +54,27 @@ export function Scale({
   const pct = Math.max(0, Math.min(100, value));
   const set = setpoint == null ? null : Math.max(0, Math.min(100, setpoint));
 
-  const fill =
-    state === 'bad' ? t.stop : state === 'idle' ? t['ink-dis'] : t.ready;
-  const headInk =
-    state === 'bad' ? t['stop-fig'] : state === 'idle' ? t['ink-3'] : t.ready;
+  const fill = onField
+    ? fields['on-field']
+    : state === 'bad'
+      ? t.stop
+      : state === 'idle'
+        ? t['ink-dis']
+        : t.ready;
+  const headInk = onField
+    ? fields['on-field']
+    : state === 'bad'
+      ? t['stop-fig']
+      : state === 'idle'
+        ? t['ink-3']
+        : t.ready;
   // The datum is the setpoint, and a setpoint is money-coloured — unless the
   // screen carries the act, in which case the law demotes it with everything
   // else. Same rule, same single source.
-  const datum = hasAct ? t.ink : t.money;
+  const datum = onField ? fields['on-field'] : hasAct ? t.ink : t.money;
+
+  const plate = onField ? fields['field-plate'] : t['paper-lo'];
+  const rule = onField ? fields['on-field'] : t['rule-2'];
 
   const ticks: number[] = [];
   for (let p = 0; p <= 100; p += MINOR) ticks.push(p);
@@ -78,7 +95,7 @@ export function Scale({
         <View style={styles.headRow} />
       )}
 
-      <View style={[styles.track, { backgroundColor: t['paper-lo'], borderColor: t['rule-2'] }]}>
+      <View style={[styles.track, { backgroundColor: plate, borderColor: rule }]}>
         <View style={[styles.fill, { width: `${pct}%`, backgroundColor: fill }]} />
       </View>
 
@@ -93,7 +110,7 @@ export function Scale({
             style={[
               styles.tick,
               p % MAJOR === 0 ? styles.tickMajor : null,
-              { left: `${p}%`, backgroundColor: t['rule-2'] },
+              { left: `${p}%`, backgroundColor: rule },
             ]}
           />
         ))}
@@ -112,7 +129,13 @@ export function Scale({
           >
             <Label
               variant="lab_sm"
-              style={set != null && n === Math.round(set / 20) * 20 ? { color: datum } : undefined}
+              style={
+                set != null && n === Math.round(set / 20) * 20
+                  ? { color: datum }
+                  : onField
+                    ? { color: fields['on-field'] }
+                    : undefined
+              }
             >
               {`${n}`}
             </Label>

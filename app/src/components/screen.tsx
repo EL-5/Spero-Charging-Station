@@ -1,7 +1,3 @@
-/**
- * Every screen starts here: the paper ground, the gutter, and the act scope
- * that enforces the one-orange-field rule.
- */
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,41 +6,67 @@ import { ActScope } from '@/components/act';
 import { useTokens } from '@/hooks/use-theme';
 import { space } from '@/theme';
 
-type ScreenProps = {
-  children: ReactNode;
+/**
+ * Every screen starts here: the paper ground, the gutter, the chrome, and the
+ * act scope that enforces the one-orange-field rule.
+ *
+ * The order is fixed — masthead or nav header, then the scrolling body, then
+ * the dock, then the tab bar — so a driver's thumb finds the same things in the
+ * same places on every screen in the product.
+ */
+export function Screen({
+  children,
   /** This screen paints exactly one orange field. */
-  act?: boolean;
-  scroll?: boolean;
+  act = false,
+  head,
+  dock,
+  tabs,
+  scroll = true,
   /** Edge-to-edge content (a map, say) manages its own gutter. */
+  bleed = false,
+  style,
+  refreshControl,
+}: {
+  children: ReactNode;
+  act?: boolean;
+  head?: ReactNode;
+  dock?: ReactNode;
+  tabs?: ReactNode;
+  scroll?: boolean;
   bleed?: boolean;
   style?: ViewStyle;
-};
-
-export function Screen({ children, act = false, scroll = true, bleed = false, style }: ScreenProps) {
+  refreshControl?: React.ComponentProps<typeof ScrollView>['refreshControl'];
+}) {
   const t = useTokens();
   const insets = useSafeAreaInsets();
 
-  const padding: ViewStyle = {
-    paddingTop: insets.top + (bleed ? 0 : space['4']),
-    paddingBottom: insets.bottom + space['6'],
+  const pad: ViewStyle = {
+    paddingTop: head ? 0 : insets.top + space['4'],
+    paddingBottom: dock || tabs ? space['6'] : insets.bottom + space['6'],
     paddingHorizontal: bleed ? 0 : space.gutter,
   };
 
   const body = scroll ? (
     <ScrollView
       style={styles.fill}
-      contentContainerStyle={[padding, style]}
+      contentContainerStyle={[pad, style]}
       keyboardShouldPersistTaps="handled"
+      refreshControl={refreshControl}
     >
       {children}
     </ScrollView>
   ) : (
-    <View style={[styles.fill, padding, style]}>{children}</View>
+    <View style={[styles.fill, pad, style]}>{children}</View>
   );
 
   return (
     <ActScope act={act}>
-      <View style={[styles.fill, { backgroundColor: t.paper }]}>{body}</View>
+      <View style={[styles.fill, { backgroundColor: t.paper }]}>
+        {head ? <View style={{ paddingTop: insets.top }}>{head}</View> : null}
+        {body}
+        {dock}
+        {tabs}
+      </View>
     </ActScope>
   );
 }
