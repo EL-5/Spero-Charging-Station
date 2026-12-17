@@ -71,6 +71,14 @@ STEVE_WS = os.environ.get(
 )
 STEVE_USER = os.environ.get("STEVE_USER", "")
 STEVE_PASSWORD = os.environ.get("STEVE_PASSWORD", "")
+# SteVe's Web API is gated on a header pair, not on HTTP basic. Its own config
+# says so: "The header key and value for Web API access using API key
+# authorization. Both must be set for Web APIs to be enabled. Otherwise, we will
+# block all calls." Its OpenAPI export declares basicAuth, which is not what
+# this gate checks, and upstream ships webapi.value EMPTY — so a SteVe nobody
+# has configured answers 401 to everything no matter what credential is sent.
+STEVE_API_KEY_HEADER = os.environ.get("STEVE_API_KEY_HEADER", "STEVE-API-KEY")
+STEVE_API_KEY_VALUE = os.environ.get("STEVE_API_KEY_VALUE", "")
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
 SERVICE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
 SHIM_TOKEN = os.environ.get("SHIM_TOKEN", "")
@@ -89,9 +97,21 @@ def now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-def basic() -> str:
-    raw = f"{STEVE_USER}:{STEVE_PASSWORD}".encode()
-    return "Basic " + base64.b64encode(raw).decode()
+def steve_auth() -> dict[str, str]:
+    """What SteVe's Web API actually wants.
+
+    The API key header is the gate. Basic auth is sent alongside because the
+    web interface uses it and older builds may check it on these routes too;
+    sending both costs nothing and removes a class of 401 that is otherwise
+    very hard to tell apart from "the API is switched off".
+    """
+    h: dict[str, str] = {}
+    if STEVE_API_KEY_VALUE:
+        h[STEVE_API_KEY_HEADER] = STEVE_API_KEY_VALUE
+    if STEVE_USER or STEVE_PASSWORD:
+        raw = f"{STEVE_USER}:{STEVE_PASSWORD}".encode()
+        h["Authorization"] = "Basic " + base64.b64encode(raw).decode()
+    return h
 
 
 # ════════════════════════════ SteVe's REST API ═════════════════════════════
@@ -116,12 +136,19 @@ class Steve:
             try:
                 async with self.s.get(
                     f"{candidate}/statistics/connected",
-                    headers={"Authorization": basic()},
+                    headers=steve_auth(),
                     timeout=aiohttp.ClientTimeout(total=10),
                 ) as r:
                     if r.status != 404:
                         self.base = candidate
                         LOG.info("SteVe REST answers at %s (HTTP %s)", candidate, r.status)
+                        if r.status == 401:
+                            LOG.warning(
+                                "but it answered 401. SteVe's Web API is disabled "
+                                "until webapi.value is set in "
+                                "application-docker.properties, and is gated on "
+                                "the %s header \u2014 not the HTTP basic its "
+                                "OpenAPI export declares.", STEVE_API_KEY_HEADER)
                         return candidate
                     LOG.debug("%s → 404", candidate)
             except Exception as e:                     # noqa: BLE001
@@ -135,7 +162,7 @@ class Steve:
         base = await self.discover_base()
         async with self.s.post(
             f"{base}{path}", json=payload,
-            headers={"Authorization": basic(), "Content-Type": "application/json"},
+            headers={**steve_auth(), "Content-Type": "application/json"},
             timeout=aiohttp.ClientTimeout(total=20),
         ) as r:
             return r.status, await _read(r)
@@ -144,7 +171,7 @@ class Steve:
         base = await self.discover_base()
         async with self.s.get(
             f"{base}{path}", params=params or {},
-            headers={"Authorization": basic()},
+            headers=steve_auth(),
             timeout=aiohttp.ClientTimeout(total=30),
         ) as r:
             return r.status, await _read(r)
@@ -449,6 +476,7 @@ async def health(req: web.Request) -> web.Response:
     return web.json_response({
         "ok": True,
         "steve_api": base,
+        "steve_api_key_set": bool(STEVE_API_KEY_VALUE),
         "mirror": {"written": m.written, "dropped": m.dropped, "queued": m.q.qsize()},
         "mirroring": bool(SUPABASE_URL and SERVICE_KEY),
     })

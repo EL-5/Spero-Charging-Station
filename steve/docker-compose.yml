@@ -1,27 +1,38 @@
 # ════════════════════════════════════════════════════════════════════════════
-# SteVe, the OCPP 1.6J server for phase 1.
+# SteVe, the OCPP 1.6J server for phase 1, with the shim in front of it.
 #
-# Every fact in this file was read off the SteVe project itself rather than
-# assumed (see steve/README.md, "What was verified"):
+# EVERY CHOICE HERE WAS READ OFF SteVe steve-3.15.0 ITSELF, not assumed. The
+# first version of this file got four things wrong, and each one would have
+# failed at `up`:
 #
-#   • SteVe requires JDK 25 or newer, Maven, and MySQL or MariaDB — not
-#     PostgreSQL. Our own database is Postgres; SteVe's is separate and stays
-#     separate.
-#   • There is no official published image. The documented route is to build
-#     from the repository, which is what the build: block below does.
-#   • The project's own compose file puts the web interface on 8180, so that is
-#     kept here to match the documentation a technician will read.
-#   • It supports OCPP 1.2/1.5/1.6, S and J, including the 1.6 security
-#     extensions. It does NOT list 2.0.1. That matches the estate: ten BESCORE
-#     units, all 1.6J.
+#   • The DB service MUST be called `mariadb`. SteVe's Dockerfile hardcodes
+#     `dockerize -wait tcp://mariadb:3306`, and application-docker.properties
+#     ships `db.ip = mariadb`. A service named steve-db is never found.
+#   • The Dockerfile takes NO build args. Passing DB_HOST and friends does
+#     nothing; the database credentials come from the properties file only.
+#   • SteVe COMPILES AT CONTAINER START, not at image build: its CMD is
+#     `mvnw clean package -Pdocker,mariadb && java -jar target/steve.war`. The
+#     first start therefore takes minutes, and `docker compose up -d --build`
+#     returning does NOT mean SteVe is listening. Watch the log.
+#   • MariaDB 10.11.16 is what upstream pins, and it takes MYSQL_* environment
+#     variables, not MARIADB_*.
 #
-# UNVERIFIED, and marked as such wherever it is used: whether the REST API
-# answers under /api/v1/... or /steve/api/v1/..., and the exact field names in
-# its Transaction schema. The shim is where those get pinned down, against a
-# running instance, instead of being guessed at here.
+# Three things that matter and are easy to miss:
 #
-#   docker compose up -d --build        first run; the build takes a while
-#   docker compose logs -f steve        watch it come up
+#   • `context.path = steve` in the properties file means every route is under
+#     /steve/ — so the REST API answers at /steve/api/v1/..., which is the
+#     question SteVe's OpenAPI export could not settle (it declares servers as
+#     "/"). The shim still discovers this at runtime rather than trusting it.
+#   • The Web API is DISABLED until webapi.value is set, and it authenticates
+#     with the STEVE-API-KEY header — not the HTTP basic the OpenAPI spec
+#     declares. Unset, "we will block all calls".
+#   • SteVe supports OCPP 1.2/1.5/1.6, S and J, including the 1.6 security
+#     extensions. NOT 2.0.1. That matches the estate exactly: ten BESCORE
+#     units, twenty CCS2 bays, all 1.6J.
+#
+#   docker compose up -d --build        first run; compiles SteVe, allow minutes
+#   docker compose logs -f steve        watch for "Started SteVe"
+#   docker compose --profile shim up -d shim once SteVe is listening
 #   docker compose down                 stop, keeping the database
 #   docker compose down -v              stop and destroy the database
 # ════════════════════════════════════════════════════════════════════════════
@@ -30,32 +41,29 @@ name: spero-ocpp
 
 services:
   # ── SteVe's own database ──────────────────────────────────────────────────
-  # MariaDB, because that is what SteVe supports. The charset and collation are
-  # the ones SteVe's setup SQL asks for.
-  steve-db:
-    image: mariadb:11.4
+  # The name `mariadb` is not a preference. SteVe's Dockerfile waits on that
+  # exact hostname and its properties file connects to it.
+  mariadb:
+    image: mariadb:10.11.16
     container_name: spero-steve-db
     restart: unless-stopped
     environment:
-      MARIADB_DATABASE: stevedb
-      MARIADB_USER: steve
-      # Both of these must match what SteVe is built with (see README).
-      MARIADB_PASSWORD: ${STEVE_DB_PASSWORD:?set STEVE_DB_PASSWORD in steve/.env}
-      MARIADB_ROOT_PASSWORD: ${STEVE_DB_ROOT_PASSWORD:?set STEVE_DB_ROOT_PASSWORD in steve/.env}
-    command:
-      - --character-set-server=utf8mb4
-      - --collation-server=utf8mb4_unicode_ci
-      # SteVe's README: the database time zone must match SteVe's, and SteVe
-      # defaults to UTC. Ghana is UTC+0, so everything here is UTC and the
-      # timestamps on a receipt cannot be an hour out.
-      - --default-time-zone=+00:00
+      MYSQL_DATABASE: stevedb
+      MYSQL_USER: steve
+      # Must match db.password in application-docker.properties, or SteVe
+      # compiles for several minutes and only then fails to connect.
+      MYSQL_PASSWORD: ${STEVE_DB_PASSWORD:?set STEVE_DB_PASSWORD in steve/.env}
+      MYSQL_ROOT_PASSWORD: ${STEVE_DB_ROOT_PASSWORD:?set STEVE_DB_ROOT_PASSWORD in steve/.env}
+      # Ghana is UTC+0 and so is SteVe. Upstream sets this too: a database on a
+      # different clock puts an hour's error on a receipt.
+      TZ: "+00:00"
     volumes:
       - steve-db:/var/lib/mysql
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 10s
       timeout: 5s
-      retries: 12
+      retries: 18
     networks: [ocpp]
 
   # ── SteVe itself ──────────────────────────────────────────────────────────
@@ -63,59 +71,51 @@ services:
     container_name: spero-steve
     restart: unless-stopped
     build:
-      # Pinned to a tag, never to master: master is where the API spec says
-      # 3.15.0-SNAPSHOT, and a charging estate does not run a snapshot.
+      # Pinned to the release tag, never master: master is where the API spec
+      # says 3.15.0-SNAPSHOT, and a charging estate does not run a snapshot.
       context: https://github.com/steve-community/steve.git#steve-3.15.0
-      dockerfile: Dockerfile
-      args:
-        DB_HOST: steve-db
-        DB_PORT: "3306"
-        DB_DATABASE: stevedb
-        DB_USERNAME: steve
-        DB_PASSWORD: ${STEVE_DB_PASSWORD:?}
     depends_on:
-      steve-db:
+      mariadb:
         condition: service_healthy
     ports:
       # The web interface only, and only on the loopback. SteVe's OCPP endpoint
-      # is NOT published: a charge point that reached it directly would bypass
-      # the mirror and the per-charge-point TLS, so the shim is the only way in.
+      # is NOT published: a charge point reaching it directly would bypass the
+      # mirror and the per-charge-point TLS, so the shim is the only way in.
       #   web UI  http://127.0.0.1:8180/steve/manager
       - "127.0.0.1:8180:8180"
+    volumes:
+      # Our settings, in the file SteVe reads under -Pdocker. NOT
+      # application-prod.properties. It holds real passwords, so it is
+      # gitignored; steve/application-docker.properties.example is the template.
+      - ./application-docker.properties:/code/src/main/resources/application-docker.properties:ro
     environment:
       TZ: UTC
-    volumes:
-      # SteVe reads its settings from application-docker.properties, NOT the
-      # prod one. README has what goes in it.
-      - ./application-docker.properties:/code/src/main/resources/application-docker.properties:ro
     networks: [ocpp]
 
   # ── the shim ──────────────────────────────────────────────────────────────
-  # IN FRONT of SteVe, not beside it. The chargers connect to the shim; it
-  # relays every frame to SteVe unchanged and mirrors the status reports to
-  # Supabase on the way past. SteVe cannot push anything itself — it terminates
-  # the WebSocket and has no outbound notification — so this is the only way a
-  # bay's state is current without polling for it.
+  # IN FRONT of SteVe, not beside it. The chargers connect here; every frame is
+  # relayed to SteVe unchanged and the status reports are mirrored to Supabase
+  # on the way past. SteVe terminates the WebSocket itself and can push nothing,
+  # so this is the only way a bay's state is current without polling for it.
   #
-  # It also answers the four routes (/remote-start, /remote-stop,
-  # /connector-status, /transactions), holds SteVe's basic-auth credential so no
-  # Edge Function has to, and is the only thing here that knows SteVe's field
-  # names.
+  # It also answers the four routes the Edge Functions call, holds SteVe's Web
+  # API key so no Edge Function has to, and is the only thing here that knows
+  # SteVe's field names.
   #
-  # Both test suites pass against a fake SteVe and against mock_csms
-  # (shim/selftest.py, shim/relaytest.py). It has never run against the real
-  # SteVe, which is what bringing this file up is for.
+  # Both of its suites pass against a fake SteVe and against mock_csms
+  # (shim/selftest.py, shim/relaytest.py). Bringing this file up is what gets it
+  # in front of the real thing for the first time.
   shim:
     container_name: spero-shim
     restart: unless-stopped
+    profiles: ["shim"]          # docker compose --profile shim up -d shim
     build:
       context: ./shim
     depends_on:
       steve:
         condition: service_started
     ports:
-      # 8081 is where the CHARGERS connect now:
-      #   ws://<host>:8081/SPR-ACC-U01
+      # 8081 is where the CHARGERS connect: ws://<host>:8081/SPR-ACC-U01
       # 8181 is the four routes the Edge Functions call.
       - "8081:8081"
       - "8181:8181"
@@ -123,10 +123,14 @@ services:
       STEVE_BASE: http://steve:8180
       # Where the shim relays to. The chargers never see this address.
       STEVE_WS: ws://steve:8180/steve/websocket/CentralSystemService
-      STEVE_USER: ${STEVE_API_USER:?}
-      STEVE_PASSWORD: ${STEVE_API_PASSWORD:?}
+      # SteVe's Web API is gated on this header pair and is disabled without it.
+      STEVE_API_KEY_HEADER: STEVE-API-KEY
+      STEVE_API_KEY_VALUE: ${STEVE_API_VALUE:?set STEVE_API_VALUE in steve/.env}
+      # Kept for the web UI, and for older SteVe builds that want basic auth.
+      STEVE_USER: ${STEVE_WEB_USER:?}
+      STEVE_PASSWORD: ${STEVE_WEB_PASSWORD:?}
       # The shim writes to Supabase as the gateway, which is why service_role
-      # lives here and nowhere else.
+      # lives here and in no Edge Function.
       SUPABASE_URL: ${SUPABASE_URL:?}
       SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:?}
       # What the Edge Functions present as their bearer token.

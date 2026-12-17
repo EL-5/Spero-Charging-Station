@@ -1,0 +1,61 @@
+# ════════════════════════════════════════════════════════════════════════════
+# SPERO's settings for SteVe. Copy to application-docker.properties and fill in.
+#
+# This is the file SteVe reads when built with -Pdocker, which is what its
+# Dockerfile does. NOT application-prod.properties.
+#
+# The real file holds real passwords and is gitignored. Generate it with
+# steve/make-env.sh, which creates every secret locally and prints none of them.
+#
+# Only the lines SPERO changes from upstream are here; everything else keeps
+# SteVe's own default.
+# ════════════════════════════════════════════════════════════════════════════
+
+# Every route lives under /steve/ — the web UI at /steve/manager, the charge
+# points at /steve/websocket/CentralSystemService/<chargeBoxId>, and the REST
+# API at /steve/api/v1/... This is the line that answers the question SteVe's
+# OpenAPI export leaves open, since that declares servers as "/".
+context.path = steve
+
+# Database. db.ip MUST be mariadb: SteVe's Dockerfile waits on that hostname.
+# db.password MUST equal STEVE_DB_PASSWORD in steve/.env, or SteVe compiles for
+# several minutes and only then fails to connect.
+db.ip = mariadb
+db.port = 3306
+db.schema = stevedb
+db.user = steve
+db.password = __STEVE_DB_PASSWORD__
+
+# Web interface. Upstream ships admin / 1234, which is public knowledge.
+auth.user = __STEVE_WEB_USER__
+auth.password = __STEVE_WEB_PASSWORD__
+
+# THE WEB API, which is how the shim drives remote commands.
+#
+# SteVe's own comment: "The header key and value for Web API access using API
+# key authorization. Both must be set for Web APIs to be enabled. Otherwise, we
+# will block all calls." Upstream leaves webapi.value EMPTY, so the API is off
+# by default — and SteVe's OpenAPI export declares HTTP basic, which is not what
+# this gate actually checks. The shim sends this header.
+webapi.key = STEVE-API-KEY
+webapi.value = __STEVE_API_VALUE__
+
+server.host = 0.0.0.0
+http.enabled = true
+http.port = 8180
+
+# TLS is terminated at the shim, which is where OCPP security profile 2 —
+# per-charge-point TLS and basic auth — belongs. SteVe sees plain HTTP inside
+# the compose network and is not published outside it.
+https.enabled = false
+
+# A charge point SteVe does not know is refused at BootNotification. That is
+# the behaviour we want: nothing charges on this estate by accident, and a unit
+# becomes chargeable only through the commissioning wizard.
+auto.register.unknown.stations = false
+
+ws.session.select.strategy = ALWAYS_LAST
+
+### DO NOT MODIFY ###
+db.sql.logging = false
+profile = prod
