@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
@@ -88,6 +88,14 @@ export function SignIn() {
         </View>
       ) : null}
 
+      {__DEV__ ? (
+        <Link href="/dev-sign-in" style={styles.dev}>
+          <Words variant="note" tone="ink-3">
+            Development: sign in as the test driver →
+          </Words>
+        </Link>
+      ) : null}
+
       <Field
         label={busy ? 'Sending…' : 'Send code'}
         tone="sun"
@@ -118,5 +126,6 @@ const styles = StyleSheet.create({
     gap: space['2'],
   },
   problemBody: { lineHeight: 19.5 },
-  action: { marginTop: space['8'] },
+  dev: { marginTop: space['8'] },
+  action: { marginTop: space['6'] },
 });

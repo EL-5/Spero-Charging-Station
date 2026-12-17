@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -49,7 +50,15 @@ export function Stations() {
 
         <View style={styles.board}>
           {sites.map((s) => (
-            <SiteRow key={s.site_id} site={s} />
+            <SiteRow
+              key={s.site_id}
+              site={s}
+              onPress={() =>
+                s.code
+                  ? router.push({ pathname: '/site/[code]', params: { code: s.code } })
+                  : undefined
+              }
+            />
           ))}
         </View>
       </ScrollView>

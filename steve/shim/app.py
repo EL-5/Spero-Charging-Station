@@ -538,7 +538,35 @@ def verdict(status: int, payload: Any) -> web.Response:
             {"status": "Rejected",
              "reason": "The charging network refused the request."},
             status=200)
-    # SteVe answers RemoteStart/Stop with its own status word
+    # SteVe 3.15.0 answers RemoteStart/Stop with four lists, not a status word:
+    #   successResponses  the station answered — each carries Accepted/Rejected
+    #   errorResponses    the station answered with a CallError
+    #   exceptions        SteVe could not reach the station at all
+    # Exactly one charge box is addressed, so exactly one of these is populated.
+    # Reading the first successResponse's `response` is the whole verdict; the
+    # other two lists are failures and must not be read as acceptance.
+    if isinstance(payload, dict) and "successResponses" in payload:
+        ok = payload.get("successResponses") or []
+        if ok:
+            word = str(ok[0].get("response") or "Rejected")
+            return web.json_response(
+                {"status": "Accepted" if word.lower() == "accepted" else "Rejected",
+                 "reason": None if word.lower() == "accepted"
+                           else f"The charger answered {word}."},
+                status=200)
+        errs = payload.get("errorResponses") or []
+        exc = payload.get("exceptions") or []
+        why = None
+        if errs:
+            why = str(errs[0].get("errorDescription") or errs[0].get("errorCode") or "")
+        elif exc:
+            why = "The charger did not answer."
+        return web.json_response(
+            {"status": "Rejected",
+             "reason": why or "The charging network refused the request."},
+            status=200)
+
+    # Older shapes, kept so a different SteVe build does not fail silently.
     word = None
     if isinstance(payload, dict):
         word = payload.get("status") or payload.get("responseStatus")
@@ -556,12 +584,15 @@ async def remote_start(req: web.Request) -> web.Response:
     if not authorised(req):
         return web.json_response({"status": "Rejected", "reason": "unauthorised"}, status=401)
     b = await req.json()
+    # chargeBoxIdList, not chargePointSelectionList. SteVe's master-branch
+    # documentation describes the latter; the released 3.15.0 this runs against
+    # takes a flat list of charge box ids with connectorId and idTag beside it,
+    # and answers anything else with "Error understanding the request". The
+    # schema here is the one the running instance publishes at /code/api-docs.json.
     status, payload = await req.app["steve"].post(
         "/operations/RemoteStartTransaction", {
-            "chargePointSelectionList": [{
-                "chargeBoxId": b["chargePointId"],
-                "connectorId": int(b.get("connectorId", 1)),
-            }],
+            "chargeBoxIdList": [b["chargePointId"]],
+            "connectorId": int(b.get("connectorId", 1)),
             "idTag": b["idTag"],
         })
     LOG.info("remote-start %s#%s → %s", b["chargePointId"], b.get("connectorId"), status)
@@ -574,7 +605,7 @@ async def remote_stop(req: web.Request) -> web.Response:
     b = await req.json()
     status, payload = await req.app["steve"].post(
         "/operations/RemoteStopTransaction", {
-            "chargePointSelectionList": [{"chargeBoxId": b["chargePointId"]}],
+            "chargeBoxIdList": [b["chargePointId"]],
             "transactionId": int(b["transactionId"]),
         })
     LOG.info("remote-stop %s tx %s → %s", b["chargePointId"], b["transactionId"], status)

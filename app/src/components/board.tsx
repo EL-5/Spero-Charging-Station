@@ -1,0 +1,121 @@
+import type { ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { Figure, Label } from '@/components/type';
+import { useTokens } from '@/hooks/use-theme';
+import { space } from '@/theme';
+
+/**
+ * A board of cells, and the fact row. What this system has instead of cards:
+ * a region bounded by a rule, never a tile — no padding cost, no nesting, and
+ * it survives at small sizes.
+ */
+
+type Tone = 'money' | 'ready' | 'stop-fig' | 'caution-fig' | 'off' | 'ink' | 'ink-3';
+
+export function Cell({
+  label,
+  value,
+  unit,
+  tone,
+  lead = false,
+}: {
+  label: string;
+  value: string;
+  unit?: string;
+  tone?: Tone;
+  lead?: boolean;
+}) {
+  return (
+    <View style={styles.cell}>
+      <Figure size={lead ? 'lead' : 'board'} value={value} unit={unit} tone={tone} />
+      <Label variant="lab_sm" style={styles.cellLabel}>
+        {label}
+      </Label>
+    </View>
+  );
+}
+
+/** Two to four cells divided by hairlines. */
+export function Board({ children, top = false }: { children: ReactNode; top?: boolean }) {
+  const t = useTokens();
+  return (
+    <View
+      style={[
+        styles.board,
+        { borderBottomColor: t.rule },
+        top ? { borderTopWidth: 2, borderTopColor: t.ink } : null,
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
+
+/**
+ * Label left, figure right, no box. Facts are not interactive and must never
+ * flash on touch.
+ */
+export function Fact({
+  label,
+  value,
+  unit,
+  total = false,
+  tone,
+}: {
+  label: string;
+  value: string;
+  unit?: string;
+  total?: boolean;
+  tone?: Tone;
+}) {
+  const t = useTokens();
+  return (
+    <View
+      style={[
+        styles.fact,
+        total ? { borderTopWidth: 2, borderTopColor: t.ink, paddingTop: space['3'] } : null,
+      ]}
+    >
+      <Label variant={total ? 'lab_i' : 'lab'}>{label}</Label>
+      <Figure size={total ? 'board' : 'row'} value={value} unit={unit} tone={tone} />
+    </View>
+  );
+}
+
+/**
+ * Four readings on one line, separated by mono bullets — the secondary
+ * telemetry a session screen needs and a board cell would over-dignify.
+ */
+export function StatLine({ items }: { items: { value: string; unit?: string }[] }) {
+  return (
+    <View style={styles.statline}>
+      {items.map((it, i) => (
+        <View key={`${it.value}-${i}`} style={styles.stat}>
+          <Figure size="row" value={it.value} unit={it.unit} />
+          {i < items.length - 1 ? (
+            <Label variant="lab_sm" style={styles.dot}>
+              ·
+            </Label>
+          ) : null}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  board: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth * 2 },
+  cell: { flex: 1, paddingVertical: space['3'], minWidth: 0 },
+  cellLabel: { marginTop: space['2'] },
+  fact: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: space['4'],
+    paddingVertical: space['3'],
+  },
+  statline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: space['2'] },
+  stat: { flexDirection: 'row', alignItems: 'baseline', gap: space['2'] },
+  dot: { marginLeft: space['1'] },
+});

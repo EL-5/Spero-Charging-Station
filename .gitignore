@@ -12,3 +12,5 @@ steve/application-docker.properties
 
 # Supabase CLI scratch
 **/supabase/.temp/
+supabase/.env.local
+.venv/
