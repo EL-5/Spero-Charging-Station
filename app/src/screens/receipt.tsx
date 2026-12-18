@@ -1,159 +1,197 @@
 import { router } from 'expo-router';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 
-import { ActScope } from '@/components/act';
-import { Button } from '@/components/button';
-import { Notice } from '@/components/notice';
-import { Board, Cell, Fact } from '@/components/board';
-import { Figure, Label, Words } from '@/components/type';
+import { Flag, Group, GroupHead, SplitAct, Tip } from '@/components/bits';
+import { Fact, MoneyLine, StatLine } from '@/components/board';
+import { Emblem } from '@/components/emblem';
+import { NavBar, IconButton } from '@/components/chrome';
+import { Screen } from '@/components/screen';
+import { Label, Words } from '@/components/type';
+import { useDriver } from '@/hooks/use-driver';
 import { useReceipt } from '@/hooks/use-receipt';
+import { useTariff } from '@/hooks/use-tariff';
 import { useTokens } from '@/hooks/use-theme';
-import { ghs } from '@/lib/money';
+import { ghs, kwh as fmtKwh } from '@/lib/money';
 import { space } from '@/theme';
 
 const WORD: Record<string, string> = {
   energy: 'Energy',
   session_fee: 'Session fee',
-  idle: 'Idle time',
+  idle: 'Idle fee',
 };
 
-function when(iso: string | null): string {
+function stamp(iso: string | null): string {
   if (!iso) return '—';
   const d = new Date(iso);
-  return d.toLocaleString('en-GH', {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  });
+  return `${d.toLocaleDateString('en-GH', { day: 'numeric', month: 'short' })} · ${d.toLocaleTimeString(
+    'en-GH',
+    { hour: '2-digit', minute: '2-digit', hour12: false },
+  )}`;
 }
 
 /**
- * The receipt. Every figure on it was written once by the database at close,
- * from the tariff in force when the charge started, and `total = energy + fee +
- * idle` is a CHECK constraint. Nothing here adds anything up.
+ * 12b · RECEIPT — a document, not a dashboard.
  *
- * No act: money is the subject, so money keeps its own colour.
+ * So it is drawn as one: a centred head with the emblem, the reference and the
+ * stamp, then ruled sections and a total closed by the heavy rule.
+ *
+ * THERE IS NO ENORMOUS FIGURE AND NO GAUGE ON THIS SCREEN, deliberately.
+ * Charging complete already had that moment at 118px, and repeating it here
+ * would make the receipt a worse copy of the screen before it.
+ *
+ * Every amount comes from `session_charges`, written once by the close trigger
+ * from the tariff in force at the start. The app adds nothing up: total =
+ * energy + fee + idle is a CHECK constraint.
  */
 export function Receipt({ sessionId }: { sessionId: string }) {
   const t = useTokens();
-  const insets = useSafeAreaInsets();
   const { session, charges, lines, siteName, loading, error } = useReceipt(sessionId);
+  const { driver, wallet } = useDriver();
+  const { tariff } = useTariff();
 
   const pending = session && !charges;
+  const failed = session?.state === 'aborted';
+  const idle = charges ? Number(charges.idle_amount) : 0;
 
   return (
-    <ActScope>
-      <ScrollView
-        style={[styles.fill, { backgroundColor: t.paper }]}
-        contentContainerStyle={{
-          paddingTop: insets.top + space['4'],
-          paddingBottom: insets.bottom + space['6'],
-          paddingHorizontal: space.gutter,
-        }}
-      >
-        <View style={styles.head}>
-          <Label variant="lab">{session?.reference ?? 'Receipt'}</Label>
-          <Words variant="h1" style={styles.title}>
-            {siteName ?? 'Charge'}
-          </Words>
-          <Words variant="note">
-            {when(session?.started_at ?? null)} → {when(session?.ended_at ?? null)}
-          </Words>
-        </View>
-
-        {loading ? <Words variant="note" style={styles.problem}>Reading…</Words> : null}
-
-        {error ? (
-          <View style={styles.problem}>
-            <Notice title="Could not read this receipt" body={error} />
-          </View>
-        ) : null}
-
-        {pending ? (
-          <View style={styles.problem}>
-            <Notice
-              kind="caution"
-              title="Not costed yet"
-              body="SPERO works the charge out when the charger reports its final reading. This usually takes a few seconds."
-            />
-          </View>
-        ) : null}
-
-        {charges ? (
-          <>
-            <View style={styles.total}>
-              <Label variant="lab_sm">Total</Label>
-              <Figure size="lead" value={ghs(charges.total)} unit={charges.currency} tone="money" />
-            </View>
-
-            <View style={styles.lines}>
-              {lines.map((l) => (
-                <Fact
-                  key={`${l.line_no}`}
-                  label={`${WORD[l.kind ?? ''] ?? l.kind}${
-                    l.quantity != null ? `  ${l.quantity} ${l.unit ?? ''}`.trimEnd() : ''
-                  }`}
-                  value={ghs(l.amount)}
-                />
-              ))}
-              {/* The total is the database's own figure, not a sum of the lines
-                  above: total = energy + fee + idle is a CHECK constraint, and
-                  adding them up here would be the app claiming to know. */}
-              <Fact label="Total" value={ghs(charges.total)} unit={charges.currency} total tone="money" />
-            </View>
-
-            <View style={styles.energy}>
-              <Board>
-                <Cell label="Energy" value={Number(charges.energy_kwh).toFixed(1)} unit="kWh" />
-                <Cell label="Idle charged" value={`${charges.idle_min}`} unit="min" />
-              </Board>
-            </View>
-          </>
-        ) : null}
-
-        {session?.stop_reason ? (
-          <Words variant="note" style={styles.problem}>
-            Ended: {session.stop_reason}
-          </Words>
-        ) : null}
-
-        <Button label="Done" tone="ink" onPress={() => router.replace('/home')} style={styles.action} />
-        <Button
-          label="All my charges"
-          tone="quiet"
-          onPress={() => router.replace('/history')}
-          style={styles.second}
+    <Screen
+      head={
+        <NavBar
+          title="Receipt"
+          onBack={() => router.back()}
+          right={<IconButton name="share" label="Share this receipt" />}
         />
-      </ScrollView>
-    </ActScope>
+      }
+    >
+      {/* The document head. */}
+      <View style={[styles.rhd, { borderBottomColor: t['rule-2'] }]}>
+        <Emblem size={40} />
+        <Label variant="lab_lg">Spero Energy Resources</Label>
+        <Label variant="lab">{session?.reference ?? '—'}</Label>
+        <Flag kind={failed ? 'off' : pending ? 'warn' : 'ok'}>
+          {failed ? 'Not charged' : pending ? 'Settling' : 'Paid'}
+        </Flag>
+      </View>
+
+      {loading ? (
+        <Words variant="note" style={styles.gap}>
+          Reading…
+        </Words>
+      ) : null}
+      {error ? (
+        <View style={styles.gap}>
+          <Tip kind="bad" icon="alert">
+            {error}
+          </Tip>
+        </View>
+      ) : null}
+
+      <GroupHead
+        title="Session"
+        right={<Label variant="lab">{stamp(session?.started_at ?? null)}</Label>}
+      />
+      <Group>
+        <Fact label="Station" value={siteName ?? '—'} />
+        <Fact label="Started" value={stamp(session?.started_at ?? null)} />
+        <Fact label="Stopped" value={stamp(session?.ended_at ?? null)} />
+        <Fact label="Reference" value={session?.reference ?? '—'} />
+      </Group>
+
+      <GroupHead title="Energy" />
+      {charges ? (
+        <View style={[styles.energy, { borderColor: t['rule-2'] }]}>
+          <StatLine
+            items={[
+              { value: Number(charges.energy_kwh).toFixed(1), unit: 'kWh' },
+              { value: `${charges.idle_min}`, unit: 'min idle' },
+            ]}
+          />
+        </View>
+      ) : (
+        <View style={styles.gap}>
+          <Tip kind="warn" icon="clock">
+            Not costed yet. SPERO works the charge out when the charger reports its final reading.
+          </Tip>
+        </View>
+      )}
+
+      {charges ? (
+        <>
+          <GroupHead title="Charges" right={<Label variant="lab">{charges.currency}</Label>} />
+          {lines.map((l) => (
+            <MoneyLine
+              key={`${l.line_no}`}
+              label={WORD[l.kind ?? ''] ?? l.kind ?? '—'}
+              working={
+                l.kind === 'energy' && tariff
+                  ? `${fmtKwh(l.quantity ?? charges.energy_kwh, 1)} kWh × ${ghs(tariff.energy_per_kwh)}`
+                  : l.kind === 'idle'
+                    ? idle > 0
+                      ? `${charges.idle_min} min × ${ghs(tariff?.idle_per_min)}`
+                      : `Unplugged inside the ${tariff?.idle_grace_min ?? 10}-minute grace`
+                    : null
+              }
+              value={ghs(l.amount)}
+              kind={l.kind === 'idle' ? (idle > 0 ? 'warn' : 'nil') : 'normal'}
+            />
+          ))}
+          <MoneyLine label="Total" value={ghs(charges.total)} kind="total" />
+
+          {idle > 0 ? (
+            <View style={styles.gap}>
+              <Tip kind="warn" icon="clock">
+                {`Your car stopped drawing power and was unplugged ${charges.idle_min} minutes after the ${tariff?.idle_grace_min ?? 10}-minute grace.`}
+              </Tip>
+            </View>
+          ) : null}
+
+          <GroupHead title="Paid with" />
+          <Group>
+            <Fact
+              label="MTN MoMo"
+              value={driver ? `··· ${driver.msisdn.slice(-4)}` : '—'}
+            />
+            <Fact label="Settled" value={stamp(charges.computed_at)} />
+          </Group>
+
+          <View style={styles.gap}>
+            <Tip icon="check">
+              {`Settled against your SPERO wallet. Your balance is ${ghs(wallet?.balance)} GHS.`}
+            </Tip>
+          </View>
+        </>
+      ) : null}
+
+      {session?.stop_reason ? (
+        <Words variant="note" style={styles.gap}>
+          {`Ended: ${session.stop_reason}`}
+        </Words>
+      ) : null}
+
+      <View style={styles.gap}>
+        <SplitAct
+          left="All my charges"
+          right="Done"
+          onLeft={() => router.replace('/history')}
+          onRight={() => router.replace('/home')}
+        />
+      </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  head: { gap: space['2'], marginTop: space['6'] },
-  title: { marginTop: space['1'] },
-  total: {
-    marginTop: space['10'],
-    paddingTop: space['4'],
-    borderTopWidth: 0,
-    gap: space['2'],
-  },
-  lines: { marginTop: space['8'] },
-  line: {
-    flexDirection: 'row',
+  rhd: {
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: space['4'],
-    paddingVertical: space['3'],
+    gap: space['3'],
+    paddingTop: space['4'],
+    paddingBottom: space['6'],
     borderBottomWidth: StyleSheet.hairlineWidth * 2,
   },
-  lineLeft: { flex: 1, gap: space['1'] },
-  energy: { marginTop: space['8'] },
-  problem: { marginTop: space['6'] },
-  action: { marginTop: space['10'] },
-  second: { marginTop: space['3'] },
+  energy: {
+    paddingVertical: space['3'],
+    borderTopWidth: StyleSheet.hairlineWidth * 2,
+    borderBottomWidth: StyleSheet.hairlineWidth * 2,
+  },
+  gap: { marginTop: space['5'] },
 });

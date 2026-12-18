@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Emblem } from '@/components/emblem';
 import { Icon, type IconName } from '@/components/icon';
 import { Label, Words } from '@/components/type';
 import { useTokens } from '@/hooks/use-theme';
@@ -17,6 +18,7 @@ export function AppBar({ right }: { right?: ReactNode }) {
   const t = useTokens();
   return (
     <View style={[styles.appbar, { borderBottomColor: t.rule }]}>
+      <Emblem size={24} />
       <Label variant="lab_i">Spero Charge</Label>
       <View style={styles.spacer} />
       {right}

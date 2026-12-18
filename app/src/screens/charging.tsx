@@ -2,40 +2,50 @@ import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { ActScope } from '@/components/act';
+import { Group, GroupHead, Tip } from '@/components/bits';
+import { Board, Cell, Fact, MoneyLine } from '@/components/board';
 import { Button } from '@/components/button';
-import { Notice } from '@/components/notice';
-import { Board, Cell, StatLine } from '@/components/board';
-import { Scale } from '@/components/scale';
-import { Figure, Label, Words } from '@/components/type';
+import { Dock, NavBar, TabBar } from '@/components/chrome';
+import { LiveField } from '@/components/live-field';
+import { Screen } from '@/components/screen';
+import { Slider } from '@/components/slider';
+import { Label, Words } from '@/components/type';
 import { useCharge } from '@/hooks/use-charge';
-import { useDriver } from '@/hooks/use-driver';
+import { useChargeLimit } from '@/hooks/use-charge-limit';
+import { useSites } from '@/hooks/use-sites';
 import { useGarage } from '@/hooks/use-vehicles';
-import { useTokens } from '@/hooks/use-theme';
 import { stopCharge } from '@/lib/functions';
 import { ghs, kwh as fmtKwh } from '@/lib/money';
 import { space } from '@/theme';
-import { ScrollView } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+function clock(iso: string | null): string {
+  if (!iso) return '—';
+  return new Date(iso).toLocaleTimeString('en-GH', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+}
 
 /**
- * The charge, while it is happening.
+ * 09 · ACTIVE SESSION — the peak.
  *
- * NO ACT ON THIS SCREEN. The energy going into the car is the live thing, so
- * the kWh datum is the one orange figure and Stop is a plate control. Painting
- * Stop orange would demote the datum to ink and make ending the charge look
- * like the point of the screen, which it is not.
+ * One figure dominates and the graduated scale is the device: the state of
+ * charge over its own gauge, inside the green field, with the charge limit
+ * drawn on it as a datum. The control that moves that datum sits immediately
+ * beneath, so cause and effect are in the same glance.
  *
- * Everything here survives the app being closed and reopened: the session is
- * found by query, not by having been present when it started.
+ * This screen carries the slider, which is the actuator, so it takes the act
+ * and every GHS figure on it demotes to ink with the mono unit label carrying
+ * the meaning. Orange is never both things on one screen.
  */
 export function Charging() {
-  const t = useTokens();
-  const insets = useSafeAreaInsets();
   const { charge, reading, loading, error, open, stale, ageMs, kwh, kw, soc, estimate, tariff, reload } =
     useCharge();
   const { vehicles } = useGarage();
-  const { driver } = useDriver();
+  const { sites } = useSites();
+  const { limit, setLimit, commit, problem: limitProblem } = useChargeLimit();
+
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [manual, setManual] = useState<string | null>(null);
@@ -43,12 +53,17 @@ export function Charging() {
   // Reopened after it ended: go to the receipt rather than showing a dead
   // screen with a Stop button that cannot do anything.
   if (!loading && charge && !open) {
-    return <Redirect href={{ pathname: '/receipt/[id]', params: { id: charge.id } }} />;
+    return <Redirect href={{ pathname: '/complete', params: { id: charge.id } }} />;
   }
   if (!loading && !charge) return <Redirect href="/home" />;
 
   const car = vehicles.find((v) => v.is_default) ?? vehicles[0];
   const km = car && kwh != null ? Math.round(kwh * car.km_per_kwh) : null;
+  const site = sites.find((s) => s.site_id === charge?.site_id);
+  const mins = charge
+    ? Math.max(0, Math.round((Date.now() - new Date(charge.started_at).getTime()) / 60000))
+    : null;
+  const past = soc != null && soc >= limit;
 
   async function stop() {
     if (!charge) return;
@@ -74,140 +89,141 @@ export function Charging() {
   }
 
   return (
-    <ActScope>
-      <ScrollView
-        style={[styles.fill, { backgroundColor: t.paper }]}
-        contentContainerStyle={{
-          paddingTop: insets.top + space['4'],
-          paddingBottom: insets.bottom + space['6'],
-          paddingHorizontal: space.gutter,
-        }}
-      >
-        <View style={styles.head}>
-          <Label variant="lab">{charge?.reference ?? 'Charging'}</Label>
-          <Words variant="h2" style={styles.title}>
-            {charge?.state === 'suspended'
-              ? 'Paused by the car.'
-              : charge?.state === 'starting'
-                ? 'Starting…'
-                : charge?.state === 'finishing'
-                  ? 'Finishing…'
-                  : 'Charging.'}
-          </Words>
-        </View>
-
-        {/* The datum. The one orange figure on the screen. */}
-        <View style={styles.datum}>
-          <Figure size="mega" value={fmtKwh(kwh, 1)} unit="kWh" tone={stale ? 'ink-3' : 'money'} />
-        </View>
-
-        {/* The graduated scale: battery against the limit the driver set. The
-            datum is the setpoint, not a second fill. */}
-        <View style={styles.scale}>
-          <Scale
-            value={soc ?? 0}
-            setpoint={driver?.charge_limit_pct ?? null}
-            head={soc != null ? `${soc}%` : '—'}
-            state={stale ? 'idle' : charge?.state === 'suspended' ? 'idle' : 'ready'}
-            label="State of charge against your limit"
+    <Screen
+      act
+      bleed
+      head={
+        <NavBar
+          title={site?.name ?? 'Charging'}
+          onBack={() => router.push('/home')}
+          right={<Label variant="lab">{charge?.reference ?? ''}</Label>}
+        />
+      }
+      tabs={<TabBar live={open} />}
+      dock={
+        <Dock>
+          <Button
+            label={busy ? 'Stopping…' : 'Stop charging'}
+            tone="line"
+            loading={busy}
+            onPress={stop}
           />
-        </View>
+        </Dock>
+      }
+    >
+      <LiveField
+        pct={soc}
+        setpoint={limit}
+        toGo={kw != null && !stale ? kw.toFixed(1) : '—'}
+        eta={
+          stale
+            ? 'no reading yet'
+            : past
+              ? `past the ${limit}% limit`
+              : `drawing now · to ${limit}%`
+        }
+        bay={charge?.reference ?? ''}
+      />
 
-        <Board top>
-          <Cell
-            label="Now"
-            value={kw != null ? kw.toFixed(1) : '—'}
-            unit="kW"
-            tone={stale ? 'ink-3' : undefined}
-          />
-          <Cell label="Battery" value={soc != null ? `${soc}` : '—'} unit="%" />
-          <Cell label="Range added" value={km != null ? `${km}` : '—'} unit="km" />
-        </Board>
-
-        {reading ? (
-          <View style={styles.telemetry}>
-            <StatLine
-              items={[
-                { value: kw != null ? kw.toFixed(1) : '—', unit: 'kW' },
-                { value: fmtKwh(kwh, 2), unit: 'kWh' },
-                { value: `${Math.max(0, Math.round((charge?.idle_seconds ?? 0) / 60))}`, unit: 'min idle' },
-              ]}
-            />
+      <View style={styles.pad}>
+        {/* The control that moves the datum, directly under the gauge it moves. */}
+        <Slider value={limit} onChange={setLimit} onCommit={commit} />
+        <Words variant="note" style={styles.under}>
+          {past
+            ? `Your car is already above ${limit}%. Charging stops as soon as this is set.`
+            : car
+              ? `At ${limit}% this car holds ${((car.usable_kwh * limit) / 100).toFixed(1)} kWh, about ${Math.round((car.usable_kwh * limit * car.km_per_kwh) / 100)} km.`
+              : 'Add your car in the garage and SPERO can turn this into kilometres.'}
+        </Words>
+        {limitProblem ? (
+          <View style={styles.gap}>
+            <Tip kind="bad" icon="alert">
+              {limitProblem}
+            </Tip>
           </View>
         ) : null}
+      </View>
 
+      <Board top>
+        <Cell label="Delivered" value={fmtKwh(kwh, 1)} unit="kWh" />
+        <Cell label="Plugged in" value={mins != null ? `${mins}` : '—'} unit="min" />
+        <Cell label="GHS so far" value={ghs(estimate)} tone="money" />
+      </Board>
+
+      <View style={styles.pad}>
         {stale ? (
-          <View style={styles.problem}>
-            <Notice
-              kind="caution"
-              title="No reading for a while"
-              body={
-                ageMs == null
-                  ? 'The charger has not sent a reading yet. The figures above are not live.'
-                  : `The last reading was ${Math.round(ageMs / 1000)} seconds ago. The charge may still be running — these figures are not live.`
-              }
-            />
+          <View style={styles.gap}>
+            <Tip kind="warn" icon="clock">
+              {ageMs == null
+                ? 'The charger has not sent a reading yet. The figures above are not live.'
+                : `The last reading was ${Math.round(ageMs / 1000)} seconds ago. The charge may still be running — these figures are not live.`}
+            </Tip>
           </View>
         ) : null}
 
-        <View style={[styles.cost, { borderColor: t.rule }]}>
-          <Label variant="lab_sm">Estimated so far</Label>
-          <Figure size="lead" value={ghs(estimate)} unit="GHS" />
-          <Words variant="note">
-            {tariff
-              ? `${ghs(tariff.energy_per_kwh)} a kWh plus a ${ghs(tariff.session_fee)} session fee. The final figure is worked out by SPERO when the charge closes.`
-              : 'The final figure is worked out by SPERO when the charge closes.'}
-          </Words>
-        </View>
+        <GroupHead title="What you will pay" right={<Label variant="lab">GHS</Label>} />
+        {tariff ? (
+          <>
+            <MoneyLine
+              label="Energy"
+              working={`${fmtKwh(kwh, 1)} kWh × ${ghs(tariff.energy_per_kwh)}`}
+              value={ghs(kwh != null ? kwh * tariff.energy_per_kwh : null)}
+            />
+            <MoneyLine label="Session fee" value={ghs(tariff.session_fee)} />
+            <MoneyLine
+              label="Idle fee"
+              working={`Starts ${tariff.idle_grace_min} minutes after your car stops drawing`}
+              value={ghs((charge?.idle_accrued_seconds ?? 0) / 60 * tariff.idle_per_min)}
+              kind={(charge?.idle_accrued_seconds ?? 0) > 0 ? 'warn' : 'nil'}
+            />
+            <MoneyLine label="Total so far" value={ghs(estimate)} kind="total" />
+          </>
+        ) : (
+          <Words variant="note">The tariff could not be read, so nothing is estimated here.</Words>
+        )}
+
+        <GroupHead title="This session" />
+        <Group>
+          <Fact label="Started" value={clock(charge?.started_at ?? null)} />
+          <Fact label="Range added" value={km != null ? `${km}` : '—'} unit="km" />
+          <Fact label="State of charge" value={soc != null ? `${soc}` : '—'} unit="%" />
+          <Fact label="Reference" value={charge?.reference ?? '—'} />
+        </Group>
 
         {manual ? (
-          <View style={styles.problem}>
-            <Notice kind="caution" title="The charger did not answer" body={manual} />
+          <View style={styles.gap}>
+            <Tip kind="warn" icon="alert">
+              {manual}
+            </Tip>
           </View>
         ) : null}
         {problem ? (
-          <View style={styles.problem}>
-            <Notice title="Could not stop the charge" body={problem} />
+          <View style={styles.gap}>
+            <Tip kind="bad" icon="alert">
+              {problem}
+            </Tip>
           </View>
         ) : null}
         {error ? (
-          <View style={styles.problem}>
-            <Notice title="Could not read the charge" body={error} />
+          <View style={styles.gap}>
+            <Tip kind="bad" icon="alert">
+              {error}
+            </Tip>
           </View>
         ) : null}
 
-        <Button
-          label={busy ? 'Stopping…' : 'Stop charging'}
-          tone="line"
-          disabled={busy}
-          onPress={stop}
-          style={styles.action}
-        />
-        <Button
-          label="Leave it running"
-          tone="quiet"
-          onPress={() => router.replace('/home')}
-          style={styles.second}
-        />
-      </ScrollView>
-    </ActScope>
+        <View style={styles.gap}>
+          <Tip icon="info">
+            {`Every figure here was read at ${clock(reading?.taken_at ?? charge?.last_meter_at ?? null)}. The bay keeps the meter, not your phone — if your signal drops, charging carries on and the bill is still right.`}
+          </Tip>
+        </View>
+      </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  head: { gap: space['2'], marginTop: space['4'] },
-  title: { marginTop: space['1'] },
-  datum: { marginTop: space['10'], alignItems: 'flex-start' },
-  scale: { marginTop: space['10'] },
-  telemetry: { marginTop: space['4'] },
-  cost: {
-    marginTop: space['10'],
-    paddingTop: space['4'],
-    borderTopWidth: StyleSheet.hairlineWidth * 2,
-    gap: space['2'],
-  },
-  problem: { marginTop: space['6'] },
-  action: { marginTop: space['10'] },
-  second: { marginTop: space['3'] },
+  pad: { paddingHorizontal: space.gutter, paddingTop: space['5'] },
+  under: { marginTop: space['2'] },
+  gap: { marginTop: space['5'] },
 });

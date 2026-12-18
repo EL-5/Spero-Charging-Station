@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/button';
 import { Dock } from '@/components/chrome';
 import { Flag } from '@/components/bits';
+import { Emblem } from '@/components/emblem';
 import { Label, Words } from '@/components/type';
 import { useScheme, useTokens } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
@@ -47,6 +48,7 @@ export function Splash() {
   return (
     <View style={[styles.fill, { backgroundColor: t.paper }]}>
       <View style={styles.middle}>
+        <Emblem size={96} />
         <Label variant="lab_lg">Spero Charge</Label>
         {scheme === 'night' ? null : (
           <Words variant="note" style={styles.under}>

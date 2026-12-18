@@ -335,9 +335,70 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth * 2,
   },
 
+  steps: { borderTopWidth: StyleSheet.hairlineWidth * 2 },
+  step: { flexDirection: 'row', gap: space['3'], paddingVertical: space['4'] },
+  pip: { width: 24, height: 24, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  stepBody: { flex: 1, gap: space['1'] },
+
   split: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth * 2 },
   splitBtn: { flex: 1, minHeight: TAP, alignItems: 'center', justifyContent: 'center' },
   splitRule: { width: StyleSheet.hairlineWidth * 2 },
 });
 
 export type { ViewStyle };
+
+/* ── numbered steps ───────────────────────────────────────────────────
+   An instruction leaflet or a handshake in progress. `done` fills the
+   pip with ink; `now` outlines it; `wait` draws it at rule strength. */
+
+export type StepState = 'done' | 'now' | 'wait' | 'bad';
+
+export function Steps({
+  items,
+}: {
+  items: { state?: StepState; title: string; sub?: string | null }[];
+}) {
+  const t = useTokens();
+  return (
+    <View style={[styles.steps, { borderTopColor: t['rule-2'] }]}>
+      {items.map((s, i) => {
+        const state = s.state ?? 'now';
+        return (
+          <View key={s.title} style={styles.step}>
+            <View
+              style={[
+                styles.pip,
+                {
+                  borderColor:
+                    state === 'bad' ? t.stop : state === 'wait' ? t['rule-2'] : t.ink,
+                  backgroundColor: state === 'done' ? t.ink : 'transparent',
+                },
+              ]}
+            >
+              {state === 'done' ? (
+                <Icon name="check" size={12} color={t.paper} />
+              ) : (
+                <Label
+                  variant="lab_sm"
+                  style={{ color: state === 'bad' ? t['stop-fig'] : t['ink-3'] }}
+                >
+                  {`${i + 1}`}
+                </Label>
+              )}
+            </View>
+            <View style={styles.stepBody}>
+              <Words variant="h3" tone={state === 'wait' ? 'ink-dis' : 'ink'}>
+                {s.title}
+              </Words>
+              {s.sub ? (
+                <Words variant="note" tone={state === 'bad' ? 'stop-fig' : 'ink-3'}>
+                  {s.sub}
+                </Words>
+              ) : null}
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
