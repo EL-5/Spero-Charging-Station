@@ -2040,6 +2040,39 @@ export type Database = {
         ComputedFields: never
         Relationships: []
       }
+      v_session_live: {
+        Row: {
+          as_at: string | null
+          delivered_wh: number | null
+          energy_amount: number | null
+          energy_kwh: number | null
+          idle_accrued_min: number | null
+          idle_amount: number | null
+          idle_min: number | null
+          power_w: number | null
+          reference: string | null
+          register_wh: number | null
+          session_fee: number | null
+          session_id: string | null
+          soc: number | null
+          stale: boolean | null
+          started_at: string | null
+          state: Database["public"]["Enums"]["session_state"] | null
+          stop_requested_at: string | null
+          tariff_id: string | null
+          total: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "sessions_tariff_id_fkey"
+            columns: ["tariff_id"]
+            isOneToOne: false
+            referencedRelation: "tariffs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       v_site_availability: {
         Row: {
           free: number | null

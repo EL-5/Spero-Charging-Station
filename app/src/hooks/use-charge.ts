@@ -4,12 +4,19 @@
  * Three rules shape this file, and they are the reason it is not simply a
  * polling loop:
  *
- *  1. NO FIGURE IS COMPUTED IN A CLIENT. The money on a receipt is written once
- *     by the database at close, from the tariff in force at the start. So the
- *     running cost here is an ESTIMATE and is labelled one everywhere it is
- *     shown. It is computed from the session's OWN tariff row — the same row
- *     the close trigger will use — so it cannot drift from the final figure for
- *     a different reason than rounding and the final meter reading.
+ *  1. NO FIGURE IS COMPUTED IN A CLIENT. Not "computed carefully" — not
+ *     computed. Every cedi on this screen comes from `v_session_live`, which
+ *     the database builds with `price_session`, the same function the close
+ *     trigger uses to write the bill. The running figure and the receipt are
+ *     therefore produced by one piece of code, and the only difference between
+ *     them is the final meter reading.
+ *
+ *     This file used to multiply kWh by the tariff itself, and claimed in this
+ *     comment that it was the same arithmetic. It was not: it billed
+ *     `idle_accrued_seconds` — grace period included — where the database bills
+ *     the billable remainder, and it ignored `idle_cap`. The driver was shown
+ *     an idle fee they would never be charged. That is what happens to a second
+ *     implementation, every time.
  *
  *  2. A STALE READING IS SHOWN AS STALE, NEVER AS LIVE. Chargers send a meter
  *     value every 30 seconds or so. If none has arrived for STALE_AFTER_MS the
@@ -52,6 +59,30 @@ export type Reading = {
   soc: number | null;
 };
 
+/**
+ * What the charge costs so far, as the DATABASE has it. Read, never reckoned.
+ * `stop_requested_at` is present once migration 0016 is applied; the view is
+ * selected with `*` so the app works either side of it.
+ */
+export type Money = {
+  session_id: string;
+  stop_requested_at?: string | null;
+  as_at: string | null;
+  delivered_wh: number;
+  power_w: number | null;
+  soc: number | null;
+  energy_kwh: number;
+  energy_amount: number;
+  session_fee: number;
+  idle_min: number;
+  idle_accrued_min: number;
+  idle_amount: number;
+  total: number;
+  stale: boolean;
+};
+
+/** The tariff, for showing the driver the RATE they agreed to — the working
+ *  behind a figure, never a term in one. */
 export type Tariff = {
   energy_per_kwh: number;
   session_fee: number;
@@ -67,6 +98,7 @@ export function useCharge(sessionId?: string) {
   const [charge, setCharge] = useState<LiveSession | null>(null);
   const [reading, setReading] = useState<Reading | null>(null);
   const [tariff, setTariff] = useState<Tariff | null>(null);
+  const [live, setLive] = useState<Money | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -113,7 +145,7 @@ export function useCharge(sessionId?: string) {
     setCharge(data ?? null);
 
     if (data) {
-      const [{ data: last }, { data: t }] = await Promise.all([
+      const [{ data: last }, { data: t }, { data: money }] = await Promise.all([
         supabase
           .from('meter_values')
           .select('taken_at, power_w, energy_wh, soc')
@@ -126,12 +158,21 @@ export function useCharge(sessionId?: string) {
           .select('energy_per_kwh, session_fee, idle_per_min, idle_grace_min, currency')
           .eq('id', data.tariff_id)
           .maybeSingle<Tariff>(),
+        // Priced by the database. `*` rather than a column list so that adding
+        // a column to the view never needs a release of the app.
+        supabase
+          .from('v_session_live')
+          .select('*')
+          .eq('session_id', data.id)
+          .maybeSingle<Money>(),
       ]);
       setReading(last ?? null);
       setTariff(t ?? null);
+      setLive(money ?? null);
     } else {
       setReading(null);
       setTariff(null);
+      setLive(null);
     }
 
     setLoading(false);
@@ -146,6 +187,19 @@ export function useCharge(sessionId?: string) {
   const id = charge?.id;
   const reload = useRef(load);
   reload.current = load;
+
+  /** Re-read only the priced row. Cheaper than a full reload, and it is the
+   *  one thing a new meter reading always changes. */
+  const pullLive = useRef(async () => {});
+  pullLive.current = async () => {
+    if (!id) return;
+    const { data } = await supabase
+      .from('v_session_live')
+      .select('*')
+      .eq('session_id', id)
+      .maybeSingle<Money>();
+    if (data) setLive(data);
+  };
 
   useEffect(() => {
     if (!id) return;
@@ -163,6 +217,10 @@ export function useCharge(sessionId?: string) {
         (payload) => {
           const r = payload.new as Reading;
           setReading((prev) => (!prev || r.taken_at >= prev.taken_at ? r : prev));
+          // The reading itself can be taken from the socket; the money it
+          // implies cannot, because this app does not do that arithmetic. Ask
+          // the database what the charge now costs.
+          void pullLive.current();
         },
       )
       .subscribe();
@@ -189,28 +247,21 @@ export function useCharge(sessionId?: string) {
      arriving. The live figure is the latest register minus the one the charge
      started at, which is the same arithmetic the close trigger does. */
   const kwh =
-    charge?.energy_wh != null
-      ? charge.energy_wh / 1000
-      : reading?.energy_wh != null && charge?.meter_start_wh != null
-        ? Math.max(0, reading.energy_wh - charge.meter_start_wh) / 1000
+    live?.energy_kwh != null
+      ? Number(live.energy_kwh)
+      : charge?.energy_wh != null
+        ? charge.energy_wh / 1000
         : null;
   const kw = reading?.power_w != null ? reading.power_w / 1000 : null;
 
   /**
-   * What it will cost, as far as anyone can know while it is still running.
-   * The database decides the real figure at close; this is the same arithmetic
-   * on the same tariff, and the screen says so.
+   * What it costs so far. Not an estimate of the arithmetic — the database's
+   * own figure, from the same function that will write the receipt. It is
+   * still provisional, because the charge is still running and the last meter
+   * reading is not the final one, and the screen says that. What it is not is
+   * a second opinion.
    */
-  const estimate =
-    tariff && kwh != null
-      ? Number(
-          (
-            kwh * tariff.energy_per_kwh +
-            tariff.session_fee +
-            Math.max(0, (charge?.idle_accrued_seconds ?? 0) / 60) * tariff.idle_per_min
-          ).toFixed(2),
-        )
-      : null;
+  const estimate = live?.total != null ? Number(live.total) : null;
 
   /** Minutes to the setpoint at the current rate. Null when nothing is known —
    *  a countdown invented from no data is worse than no countdown. */
@@ -225,6 +276,7 @@ export function useCharge(sessionId?: string) {
   return {
     charge,
     reading,
+    live,
     minutesTo,
     tariff,
     loading,

@@ -40,7 +40,7 @@ function clock(iso: string | null): string {
  * the meaning. Orange is never both things on one screen.
  */
 export function Charging() {
-  const { charge, reading, loading, error, open, stale, ageMs, kwh, kw, soc, estimate, tariff, minutesTo, reload } =
+  const { charge, reading, live, loading, error, open, stale, ageMs, kwh, kw, soc, estimate, tariff, minutesTo, reload } =
     useCharge();
   const { vehicles } = useGarage();
   const { sites } = useSites();
@@ -138,8 +138,15 @@ export function Charging() {
         {/* The control that moves the datum, directly under the gauge it moves. */}
         <Slider value={limit} onChange={setLimit} onCommit={commit} />
         <Words variant="note" style={styles.under}>
-          {past
-            ? `Your car is already above ${limit}%. Charging stops as soon as this is set.`
+          {/* What this says has to be what actually happens. The limit is
+              enforced in the database: it decides on a reading, claims the
+              decision, and the gateway carries the stop to the charger. So the
+              honest promise is "at the next reading", not "immediately", and
+              once the decision is taken the screen says that instead. */}
+          {live?.stop_requested_at
+            ? `Your car reached ${limit}%. SPERO has asked the charger to stop.`
+            : past
+            ? `Your car is already above ${limit}%. SPERO asks the charger to stop at the next reading.`
             : car
               ? `At ${limit}% this car holds ${((car.usable_kwh * limit) / 100).toFixed(1)} kWh, about ${Math.round((car.usable_kwh * limit * car.km_per_kwh) / 100)} km.`
               : 'Add your car in the garage and SPERO can turn this into kilometres.'}
@@ -170,28 +177,36 @@ export function Charging() {
           </View>
         ) : null}
 
+        {/* Every figure below is read from v_session_live, which the database
+            prices with the same function that writes the receipt. The tariff is
+            shown beside the energy line as the WORKING — the rate the driver
+            agreed to — and is never a term this screen multiplies. */}
         <GroupHead title="What you will pay" right={<Label variant="lab">GHS</Label>} />
-        {tariff ? (
+        {live && tariff ? (
           <>
             <MoneyLine
               label="Energy"
               working={`${fmtKwh(kwh, 1)} kWh × ${ghs(tariff.energy_per_kwh)}`}
-              value={ghs(kwh != null ? kwh * tariff.energy_per_kwh : null)}
+              value={ghs(live.energy_amount)}
             />
-            <MoneyLine label="Session fee" value={ghs(tariff.session_fee)} />
+            <MoneyLine label="Session fee" value={ghs(live.session_fee)} />
             <MoneyLine
               label="Idle fee"
-              working={`Starts ${tariff.idle_grace_min} minutes after your car stops drawing`}
-              value={ghs((charge?.idle_accrued_seconds ?? 0) / 60 * tariff.idle_per_min)}
-              kind={(charge?.idle_accrued_seconds ?? 0) > 0 ? 'warn' : 'nil'}
+              working={
+                live.idle_min > 0
+                  ? `${live.idle_min} billable ${live.idle_min === 1 ? 'minute' : 'minutes'} \u00d7 ${ghs(tariff.idle_per_min)}`
+                  : `Starts ${tariff.idle_grace_min} minutes after your car stops drawing`
+              }
+              value={ghs(live.idle_amount)}
+              kind={live.idle_amount > 0 ? 'warn' : 'nil'}
             />
             <MoneyLine label="Total so far" value={ghs(estimate)} kind="total" />
           </>
         ) : (
           <Words variant="note">
             {loading
-              ? 'Reading the tariff\u2026'
-              : 'The tariff could not be read, so nothing is estimated here.'}
+              ? 'Reading the charge\u2026'
+              : 'The charge could not be priced just now. Nothing is guessed here \u2014 the figure on your receipt is the database\u2019s, and it will be right.'}
           </Words>
         )}
 

@@ -329,13 +329,22 @@ class Mirror:
     That is exactly what sync-steve is for.
     """
 
-    def __init__(self, session: aiohttp.ClientSession, depth: int = 2000):
+    def __init__(self, session: aiohttp.ClientSession, steve: "Steve | None" = None,
+                 depth: int = 2000):
         self.s = session
+        # The database decides when a charge has reached the driver's limit and
+        # says so in its answer to shim_meter_value. Issuing that stop needs a
+        # path to SteVe, so the mirror holds one — to OBEY with, not to decide
+        # with. No policy lives in this process.
+        self.steve = steve
         self.q: asyncio.Queue = asyncio.Queue(maxsize=depth)
         self.dropped = 0
         self.written = 0
         # readings that arrived before there was a session to hang them on
         self.unplaced = 0
+        # stops the database asked for, and ones we could not carry out
+        self.stopped = 0
+        self.stop_failed = 0
 
     def offer(self, cp_id: str, action: str, payload: dict) -> None:
         if action not in MIRRORED:
@@ -429,6 +438,48 @@ class Mirror:
                 if self.unplaced % 25 == 1:
                     LOG.info("reading not placed (%s so far): %s",
                              self.unplaced, out.get("reason"))
+            elif isinstance(out, dict) and out.get("stop_now"):
+                await self._obey_stop(cp_id, out)
+
+    async def _obey_stop(self, cp_id: str, out: dict) -> None:
+        """The database has decided this charge has reached the driver's limit.
+
+        It decided once — `sessions.stop_requested_at` is claimed by the same
+        statement that decides — so this runs once per charge even though a
+        reading arrives every ten to sixty seconds. Our job is only to carry the
+        decision to the charger.
+
+        A failure here is logged and not retried from this reading. The next
+        reading will not ask again, because the claim is already taken; the
+        charge then runs on and the driver pays past their limit, which is worth
+        a loud log line. Operations can stop it by hand from the console, and
+        reconciliation will show it.
+        """
+        txn = out.get("transaction_id")
+        if self.steve is None or txn is None:
+            self.stop_failed += 1
+            LOG.error("the database asked to stop %s tx %s and this process has "
+                      "no path to SteVe", cp_id, txn)
+            return
+        try:
+            status, payload = await self.steve.post(
+                "/operations/RemoteStopTransaction", {
+                    "chargeBoxIdList": [cp_id],
+                    "transactionId": int(txn),
+                })
+        except Exception as e:                          # noqa: BLE001
+            self.stop_failed += 1
+            LOG.error("stop at the driver's limit failed for %s tx %s: %s",
+                      cp_id, txn, e)
+            return
+        if status >= 300:
+            self.stop_failed += 1
+            LOG.error("SteVe refused the limit stop for %s tx %s: HTTP %s",
+                      cp_id, txn, status)
+            return
+        self.stopped += 1
+        LOG.info("stopped %s tx %s — %s", cp_id, txn,
+                 out.get("reason_stop") or "the driver's charge limit")
 
     async def rpc(self, name: str, args: dict) -> Any:
         """Call one of the gateway's SECURITY DEFINER functions."""
@@ -799,10 +850,13 @@ async def main() -> int:
     logging.getLogger("aiohttp.access").setLevel(logging.WARNING)
 
     session = aiohttp.ClientSession()
-    mirror = Mirror(session)
+    # The SteVe client is built first: the mirror needs it to carry out a stop
+    # the database asks for when a charge reaches the driver's limit.
+    steve = Steve(session)
+    mirror = Mirror(session, steve)
 
     app = web.Application()
-    app["steve"] = Steve(session)
+    app["steve"] = steve
     app["mirror"] = mirror
     reconcile = Reconcile(app["steve"], mirror)
     app["reconcile"] = reconcile

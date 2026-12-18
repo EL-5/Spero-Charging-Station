@@ -13,9 +13,10 @@ Every case below is a real shape taken from OCPP 1.6J's own MeterValues schema.
 
 from __future__ import annotations
 
+import asyncio
 import sys
 
-from app import pivot_sampled
+from app import Mirror, pivot_sampled
 
 PASS, FAIL = [], []
 
@@ -117,6 +118,97 @@ check("energy rounds to the watt-hour",
 check("voltage keeps one decimal",
       pivot_sampled([sv(398.64, measurand="Voltage", unit="V")]),
       {"voltage_v": 398.6})
+
+
+
+# ═══════════════ 8 · OBEYING A STOP THE DATABASE ASKED FOR ══════════════════
+#
+# The driver's charge limit is enforced in the database: shim_meter_value
+# decides once, claims sessions.stop_requested_at in the same statement, and
+# answers with stop_now. Everything below proves this process OBEYS that answer
+# and never reasons about the limit itself — there is no percentage anywhere in
+# these tests, and there must never be one in app.py.
+
+class FakeSteve:
+    """Records what would have been sent to SteVe."""
+
+    def __init__(self, status: int = 200, boom: bool = False):
+        self.status, self.boom = status, boom
+        self.posts: list[tuple[str, dict]] = []
+
+    async def post(self, path: str, payload: dict):
+        self.posts.append((path, payload))
+        if self.boom:
+            raise RuntimeError("SteVe is not answering")
+        return self.status, {"successResponses": [{"response": "Accepted"}]}
+
+
+def drive(answer: dict, steve=None, soc=55):
+    """One MeterValues frame through the real _meter_values, with the database's
+    answer stubbed. Returns the mirror so its counters can be read."""
+    m = Mirror.__new__(Mirror)                 # no network, no queue, no session
+    m.steve, m.unplaced, m.stopped, m.stop_failed = steve, 0, 0, 0
+
+    async def rpc(_name, _args):
+        return answer
+    m.rpc = rpc                                # type: ignore[method-assign]
+
+    asyncio.run(m._meter_values("SPR-ACC-U01", {
+        "connectorId": 1,
+        "transactionId": 7,
+        "meterValue": [{
+            "timestamp": "2026-12-18T12:00:00Z",
+            "sampledValue": [
+                sv(1014730, measurand="Energy.Active.Import.Register", unit="Wh"),
+                sv(soc, measurand="SoC", unit="Percent"),
+            ],
+        }],
+    }))
+    return m
+
+
+_st = FakeSteve()
+_m = drive({"applied": True, "stop_now": True, "transaction_id": 7,
+            "reason_stop": "state of charge 80% reached the driver's 80% limit"}, _st)
+check("a stop the database asked for is carried to SteVe",
+      [p for p, _ in _st.posts], ["/operations/RemoteStopTransaction"])
+check("it names the charge point and the transaction, and nothing else",
+      _st.posts[0][1], {"chargeBoxIdList": ["SPR-ACC-U01"], "transactionId": 7})
+check("and is counted", (_m.stopped, _m.stop_failed), (1, 0))
+
+_st = FakeSteve()
+drive({"applied": True, "stop_now": False}, _st)
+check("a reading below the limit sends nothing", _st.posts, [])
+
+_st = FakeSteve()
+drive({"applied": True}, _st)
+check("an answer with no verdict sends nothing", _st.posts, [])
+
+_st = FakeSteve()
+_m = drive({"applied": False, "reason": "no session for transaction 7 yet"}, _st)
+check("an unplaced reading sends nothing and is counted",
+      (_st.posts, _m.unplaced), ([], 1))
+
+# A stop we are told to make but cannot: each must be counted and none may
+# raise, because a mirror that throws stops mirroring everything behind it.
+_m = drive({"applied": True, "stop_now": True, "transaction_id": 7}, None)
+check("no path to SteVe is a counted failure, not a crash",
+      (_m.stopped, _m.stop_failed), (0, 1))
+
+_st = FakeSteve(status=500)
+_m = drive({"applied": True, "stop_now": True, "transaction_id": 7}, _st)
+check("SteVe refusing is a counted failure, not a crash",
+      (_m.stopped, _m.stop_failed), (0, 1))
+
+_st = FakeSteve(boom=True)
+_m = drive({"applied": True, "stop_now": True, "transaction_id": 7}, _st)
+check("SteVe throwing is a counted failure, not a crash",
+      (_m.stopped, _m.stop_failed), (0, 1))
+
+_st = FakeSteve()
+_m = drive({"applied": True, "stop_now": True, "transaction_id": None}, _st)
+check("a stop with no transaction id is refused rather than guessed",
+      (_st.posts, _m.stop_failed), ([], 1))
 
 
 print(f"\n{len(PASS)} passed, {len(FAIL)} failed")

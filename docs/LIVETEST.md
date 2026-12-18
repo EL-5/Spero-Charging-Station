@@ -168,9 +168,10 @@ Watch for, in order:
 
 - the percentage climbing from 31 toward 72
 - *Delivered* climbing in kWh, and the cedis figure tracking it at 5.50/kWh
-- the narrow datum at **80%** sitting ahead of the fill — the limit. Note
-  what it is and is not: today it is drawn, and the ETA counts toward it, but
-  nothing issues a stop when the fill reaches it (see below)
+- the narrow datum at **80%** sitting ahead of the fill — the limit, which the
+  database now enforces: the reading that crosses it claims
+  `sessions.stop_requested_at` and the gateway carries a
+  `RemoteStopTransaction` to the charger
 - the elapsed clock ticking every second between readings, because the clock is
   the one thing the app genuinely knows without asking
 
@@ -184,7 +185,10 @@ answers `Accepted` and sends `StopTransaction` with its final register reading;
 the close trigger prices the session **once**, from the tariff that was in
 force when it started, and the receipt appears.
 
-**5 · Check the money.** For a full 24.8 kWh charge, the receipt must read:
+**5 · Check the money.** Two figures, one source: the running total you watched
+and the receipt total are both produced by `price_session`, so they can only
+differ by the final meter reading. For a full 24.8 kWh charge, the receipt must
+read:
 
 ```
   energy    24.800 kWh × 5.50   =  136.40
@@ -194,23 +198,25 @@ force when it started, and the receipt appears.
   total                            138.40
 ```
 
-The app computes none of that. It reads `session_charges`, which the trigger
-wrote. If the app and the database ever disagree, the database is right and the
-app has a bug.
+The app computes none of that, during the charge or after it. It reads
+`v_session_live` while the charge runs and `session_charges` once it closes,
+and both are written by the same function. If the app and the database ever
+disagree, the database is right and the app has a bug.
 
 ---
 
 ## The two variations worth running
 
-**Reach the limit — and watch it be ignored.** `--target-kwh 30` takes the pack
-from 31% past 80%, so the fill arrives at the datum and keeps going. That is
-the bug this variation exists to show you: `drivers.charge_limit_pct` is drawn
-on the gauge and used for the ETA, and nothing in the app, the functions, the
-gateway or the database acts on it. A driver who sets 80% will be charged to
-100%. The stop has to be issued over OCPP, so it belongs to the gateway: on
-each `MeterValues`, compare SoC against the open session's driver limit and
-send `RemoteStopTransaction` once. It is a contained change to the shim's
-`_meter_values`, and it is on the list.
+**Reach the limit.** `--target-kwh 30` takes the pack from 31% past 80%. Watch
+the whole chain fire: the reading that crosses 80% is the one that decides, the
+shim logs `stopped SPR-ACC-U01 tx N — state of charge 80% reached the driver's
+80% limit`, terminal 3 shows `RemoteStopTransaction accepted`, and the charge
+closes on its own. Check afterwards that `sessions.stop_requested_at` is set
+exactly once and that only one stop was sent, however many readings followed.
+
+Until **migration 0016 is applied** this variation shows the old behaviour
+instead: the fill passes the datum and keeps going, because the limit was drawn
+and never enforced.
 
 **Earn an idle fee.** Add `--stop-self` and leave the gun plugged in. Draw
 stops, the grace period runs ten minutes, and GHS 0.50/min begins. The receipt
