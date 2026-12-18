@@ -41,7 +41,18 @@ const AppearanceContext = createContext<Value | null>(null);
 
 export function AppearanceProvider({ children }: { children: ReactNode }) {
   const phone = useColorScheme() === 'dark' ? 'night' : 'paper';
-  const [mode, setMode] = useState<Appearance>('system');
+  /* PAPER LEADS, AND IT IS NOT THE PHONE'S DECISION TO MAKE.
+     This defaulted to 'system', so a driver whose phone is in dark mode met
+     SPERO on night stock the first time they ever opened it — and night is the
+     secondary stock. The design system is explicit about why paper is the
+     default: the app is read outdoors in Accra and the default state is
+     daylight. A product whose whole idea is a printed board should open as a
+     printed board.
+
+     'system' remains one of the three choices and still follows the phone for
+     anyone who picks it. It is simply no longer what we choose on their
+     behalf before they have seen the thing. */
+  const [mode, setMode] = useState<Appearance>('paper');
 
   /* Read once at launch. Until it arrives the phone's own answer stands, which
      is the right guess and avoids a flash of the wrong stock. */
