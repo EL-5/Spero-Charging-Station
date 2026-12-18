@@ -148,5 +148,5 @@ export function Complete() {
 
 const styles = StyleSheet.create({
   gap: { marginTop: space['5'] },
-  centre: { alignItems: 'center' },
+  centre: { flexDirection: 'row', justifyContent: 'center' },
 });

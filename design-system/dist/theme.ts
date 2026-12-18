@@ -115,6 +115,7 @@ export const type = {
     lab_i: { fontFamily: faces.mono, fontWeight: '600', fontSize: 10.5, letterSpacing: 1.785, ...TABULAR, inkToken: 'ink' },
     lab_sm: { fontFamily: faces.mono, fontWeight: '600', fontSize: 9.5, letterSpacing: 1.52, ...TABULAR, inkToken: 'ink-3' },
     lab_lg: { fontFamily: faces.mono, fontWeight: '600', fontSize: 13, letterSpacing: 2.6, ...TABULAR, inkToken: 'ink' },
+    btn_sub: { fontFamily: faces.mono, fontWeight: '500', fontSize: 11, letterSpacing: 1.1, ...TABULAR, inkToken: 'ink' },
   },
 } as const;
 

@@ -115,6 +115,7 @@
 .lab-i{font:600 10.5px/1 var(--f-m);letter-spacing:0.17em;text-transform:uppercase;color:var(--ink)}
 .lab-sm{font:600 9.5px/1 var(--f-m);letter-spacing:0.16em;text-transform:uppercase;color:var(--ink-3)}
 .lab-lg{font:600 13px/1 var(--f-m);letter-spacing:0.2em;text-transform:uppercase;color:var(--ink)}
+.btn-sub{font:500 11px/1 var(--f-m);letter-spacing:0.1em;text-transform:uppercase;color:var(--ink)}
 
 /* role tints. These are the ONLY ways a figure is coloured. */
 .is-money{color:var(--money)}

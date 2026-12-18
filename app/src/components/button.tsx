@@ -36,6 +36,11 @@ type Props = {
   iconFilled?: boolean;
   disabled?: boolean;
   loading?: boolean;
+  /** A second, quieter fact carried across the same button — the tariff inside
+   *  the actuator, so the price is read in the same glance as the act. It sits
+   *  at the far end of the button rather than under the label, because a
+   *  button is one line of furniture, not a stack. */
+  sub?: string;
   style?: ViewStyle;
   accessibilityLabel?: string;
 };
@@ -53,6 +58,7 @@ function Body({
   colour,
   quiet,
   loading,
+  sub,
 }: {
   label: string;
   icon?: IconName;
@@ -60,6 +66,7 @@ function Body({
   colour: string;
   quiet: boolean;
   loading?: boolean;
+  sub?: string;
 }) {
   if (loading) {
     // A graduation sweeping the foot of the button, not a spinning ring — this
@@ -67,7 +74,7 @@ function Body({
     // native equivalent and is kept small enough not to become one.
     return <ActivityIndicator size="small" color={colour} />;
   }
-  return (
+  const face = (
     <View style={styles.inner} pointerEvents="none">
       {icon ? <Icon name={icon} size={quiet ? 15 : 18} color={colour} filled={iconFilled} /> : null}
       {quiet ? (
@@ -81,6 +88,16 @@ function Body({
       )}
     </View>
   );
+
+  if (!sub) return face;
+  return (
+    <View style={styles.wide} pointerEvents="none">
+      {face}
+      <Label variant="btn_sub" style={{ color: colour }}>
+        {sub}
+      </Label>
+    </View>
+  );
 }
 
 function PlainButton({
@@ -91,6 +108,7 @@ function PlainButton({
   iconFilled,
   disabled = false,
   loading = false,
+  sub,
   style,
   accessibilityLabel,
 }: Props) {
@@ -129,6 +147,7 @@ function PlainButton({
         colour={disabled ? t['ink-dis'] : paint.on}
         quiet={quiet}
         loading={loading}
+        sub={sub}
       />
     </Pressable>
   );
@@ -141,6 +160,7 @@ function ActButton({
   iconFilled,
   disabled = false,
   loading = false,
+  sub,
   style,
   accessibilityLabel,
 }: Props) {
@@ -172,6 +192,7 @@ function ActButton({
         label={label}
         icon={icon}
         iconFilled={iconFilled}
+        sub={sub}
         colour={disabled ? t['ink-dis'] : fields['on-field']}
         quiet={false}
         loading={loading}
@@ -186,6 +207,13 @@ export function ButtonRow({ children }: { children: React.ReactNode }) {
 }
 
 const styles = StyleSheet.create({
+  /* .btn.wide — the label at one end, the fact at the other */
+  wide: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    alignSelf: 'stretch',
+  },
   base: {
     minHeight: 52,
     borderRadius: radius['r-tap'],

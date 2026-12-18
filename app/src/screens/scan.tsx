@@ -1,5 +1,6 @@
+import { useEffect, useRef, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
 
 import { Flag, Group, GroupHead, ListRow, Tip } from '@/components/bits';
 import { Button } from '@/components/button';
@@ -43,6 +44,7 @@ export function Scan() {
               <Button
                 label="Start charging"
                 tone="act"
+                sub={tariff ? `${ghs(tariff.energy_per_kwh)} GHS / kWh` : undefined}
                 onPress={() =>
                   router.push({ pathname: '/starting', params: { bay: bayId ?? '' } })
                 }
@@ -72,6 +74,7 @@ export function Scan() {
         <View style={[styles.corner, styles.tr, { borderColor: t.ink }]} />
         <View style={[styles.corner, styles.bl, { borderColor: t.ink }]} />
         <View style={[styles.corner, styles.br, { borderColor: t.ink }]} />
+        <Sweep colour={t.ink} />
       </View>
       <Words variant="note" style={styles.under}>
         The code is printed on the front of the unit, above the cable holster. Hold the phone about a
@@ -111,9 +114,75 @@ export function Scan() {
   );
 }
 
+
+/* ── the sweep ────────────────────────────────────────────────────────
+   One graduation travelling the frame, capped at both ends the way every
+   other graduation in this product is. A camera has no component in this
+   system, so the viewfinder is built from the ones it does have; this is
+   the only thing on the screen that moves, and it stops moving for anyone
+   who has asked the phone for less motion. */
+
+function Sweep({ colour }: { colour: string }) {
+  const [h, setH] = useState(0);
+  const [still, setStill] = useState(false);
+  const y = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    let live = true;
+    AccessibilityInfo.isReduceMotionEnabled().then((r) => {
+      if (live) setStill(r);
+    });
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setStill);
+    return () => {
+      live = false;
+      sub.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (still || !h) return undefined;
+    const leg = (to: number) =>
+      Animated.timing(y, {
+        toValue: to,
+        duration: 1300,
+        easing: Easing.inOut(Easing.cubic),
+        useNativeDriver: true,
+      });
+    const loop = Animated.loop(Animated.sequence([leg(1), leg(0)]));
+    loop.start();
+    return () => loop.stop();
+  }, [still, h, y]);
+
+  const top = h * 0.08;
+  const travel = h * 0.84;
+
+  return (
+    <View
+      style={StyleSheet.absoluteFill}
+      pointerEvents="none"
+      onLayout={(e) => setH(e.nativeEvent.layout.height)}
+    >
+      <Animated.View
+        style={[
+          styles.sweep,
+          { backgroundColor: colour, top: still ? h / 2 : top },
+          still ? null : { transform: [{ translateY: y.interpolate({ inputRange: [0, 1], outputRange: [0, travel] }) }] },
+        ]}
+      >
+        <View style={[styles.sweepCap, styles.capL, { backgroundColor: colour }]} />
+        <View style={[styles.sweepCap, styles.capR, { backgroundColor: colour }]} />
+      </Animated.View>
+    </View>
+  );
+}
+
 const CORNER = 26;
 
 const styles = StyleSheet.create({
+  sweep: { position: 'absolute', left: 0, right: 0, height: 2 },
+  sweepCap: { position: 'absolute', top: -4, width: 2, height: 10 },
+  capL: { left: 0 },
+  capR: { right: 0 },
   viewfinder: {
     marginTop: space['6'],
     aspectRatio: 1,
@@ -128,5 +197,5 @@ const styles = StyleSheet.create({
   br: { bottom: -1, right: -1, borderLeftWidth: 0, borderTopWidth: 0 },
   under: { marginTop: space['3'] },
   gap: { marginTop: space['5'] },
-  centre: { alignItems: 'center' },
+  centre: { flexDirection: 'row', justifyContent: 'center' },
 });

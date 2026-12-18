@@ -1,10 +1,11 @@
-import { Redirect } from 'expo-router';
+import * as Network from 'expo-network';
+import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Flag } from '@/components/bits';
 import { Button } from '@/components/button';
 import { Dock } from '@/components/chrome';
-import { Flag } from '@/components/bits';
 import { Emblem } from '@/components/emblem';
 import { Label, Words } from '@/components/type';
 import { useScheme, useTokens } from '@/hooks/use-theme';
@@ -25,25 +26,60 @@ import { space } from '@/theme';
  *
  * Nothing animates. No pulse, no draw-on, no brand film. A driver at 11% does
  * not want it.
+ *
+ * THE THREE STOPPED STATES. At 3 s the screen admits it is slow. At 8 s it
+ * stops and says which of two things went wrong, and the difference is not
+ * guessed: the phone is asked whether it has a network at all. Offline is a
+ * different sentence and a different way out from unreachable, because a
+ * driver who is offline is not waiting for us.
  */
+
+type Stop = null | 'error' | 'offline';
+
 export function Splash() {
   const t = useTokens();
   const scheme = useScheme();
   const { ready, session } = useAuth();
 
-  // Slow is a square reading, not a spinner. At 8 s it becomes the error.
   const [slow, setSlow] = useState(false);
-  const [stuck, setStuck] = useState(false);
+  const [stop, setStop] = useState<Stop>(null);
+
   useEffect(() => {
     const a = setTimeout(() => setSlow(true), 3000);
-    const b = setTimeout(() => setStuck(true), 8000);
+    const b = setTimeout(async () => {
+      // Ask the phone rather than infer. If the question itself fails, the
+      // honest answer is the one that claims less: we could not reach SPERO.
+      try {
+        const net = await Network.getNetworkStateAsync();
+        const up = net.isConnected !== false && net.isInternetReachable !== false;
+        setStop(up ? 'error' : 'offline');
+      } catch {
+        setStop('error');
+      }
+    }, 8000);
     return () => {
       clearTimeout(a);
       clearTimeout(b);
     };
   }, []);
 
-  if (ready && !stuck) return <Redirect href={session ? '/home' : '/onboarding'} />;
+  if (ready && !stop) return <Redirect href={session ? '/home' : '/onboarding'} />;
+
+  const MSG: Record<Exclude<Stop, null>, [string, string]> = {
+    error: ['Cannot reach SPERO', 'Check your data connection and try again.'],
+    offline: [
+      'Cannot reach SPERO',
+      session
+        ? 'You are offline. Your last balance and saved stations are still here.'
+        : 'You are offline. Signing in needs a connection, so this one has to wait.',
+    ],
+  };
+  const msg = stop ? MSG[stop] : null;
+
+  function again() {
+    setSlow(false);
+    setStop(null);
+  }
 
   return (
     <View style={[styles.fill, { backgroundColor: t.paper }]}>
@@ -55,15 +91,17 @@ export function Splash() {
             Charging, Accra
           </Words>
         )}
-        {slow && !stuck ? (
+        {slow && !stop ? (
           <View style={styles.flag}>
             <Flag kind="off">Still connecting</Flag>
           </View>
         ) : null}
-        {stuck ? (
+        {msg ? (
           <View style={styles.msg}>
-            <Words variant="h2">Cannot reach SPERO</Words>
-            <Words variant="body">Check your data connection and try again.</Words>
+            <Words variant="h2">{msg[0]}</Words>
+            <Words variant="body" style={styles.msgBody}>
+              {msg[1]}
+            </Words>
           </View>
         ) : null}
       </View>
@@ -72,9 +110,29 @@ export function Splash() {
         Spero Energy Resources
       </Label>
 
-      {stuck ? (
+      {stop === 'error' ? (
         <Dock>
-          <Button label="Try again" tone="ink" onPress={() => setStuck(false)} />
+          <Button label="Try again" tone="ink" onPress={again} />
+          {session ? (
+            <View style={styles.quiet}>
+              <Button label="Continue offline" tone="quiet" onPress={() => router.replace('/home')} />
+            </View>
+          ) : null}
+        </Dock>
+      ) : null}
+
+      {stop === 'offline' ? (
+        <Dock>
+          {session ? (
+            <Button
+              label="Continue offline"
+              tone="ink"
+              onPress={() => router.replace('/home')}
+            />
+          ) : null}
+          <View style={styles.quiet}>
+            <Button label="Try again" tone={session ? 'quiet' : 'ink'} onPress={again} />
+          </View>
         </Dock>
       ) : null}
     </View>
@@ -86,6 +144,13 @@ const styles = StyleSheet.create({
   middle: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space['3'] },
   under: { marginTop: space['1'] },
   flag: { marginTop: space['6'] },
-  msg: { marginTop: space['8'], alignItems: 'center', gap: space['2'], paddingHorizontal: space.gutter },
+  msg: {
+    marginTop: space['8'],
+    alignItems: 'center',
+    gap: space['2'],
+    paddingHorizontal: space.gutter,
+  },
+  msgBody: { textAlign: 'center' },
   foot: { textAlign: 'center', paddingBottom: space['10'] },
+  quiet: { flexDirection: 'row', justifyContent: 'center' },
 });

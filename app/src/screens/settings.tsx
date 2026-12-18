@@ -187,6 +187,6 @@ const styles = StyleSheet.create({
     paddingBottom: space['5'],
   },
   gap: { marginTop: space['6'] },
-  signout: { marginTop: space['6'], alignItems: 'center' },
+  signout: { marginTop: space['6'], flexDirection: 'row', justifyContent: 'center' },
   version: { marginTop: space['3'], textAlign: 'center' },
 });
