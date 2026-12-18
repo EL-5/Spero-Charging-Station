@@ -14,6 +14,31 @@ export type Database = {
   }
   public: {
     Tables: {
+      app_releases: {
+        Row: {
+          latest_version: string
+          min_version: string
+          platform: string
+          reason: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          latest_version: string
+          min_version: string
+          platform: string
+          reason?: string | null
+          updated_at?: string
+        }
+        Update: {
+          latest_version?: string
+          min_version?: string
+          platform?: string
+          reason?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       audit_log: {
         Row: {
           action: string

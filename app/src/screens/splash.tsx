@@ -1,7 +1,7 @@
 import * as Network from 'expo-network';
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Linking, Platform, StyleSheet, View } from 'react-native';
 
 import { Flag } from '@/components/bits';
 import { Button } from '@/components/button';
@@ -9,6 +9,7 @@ import { Dock } from '@/components/chrome';
 import { Emblem } from '@/components/emblem';
 import { Label, Words } from '@/components/type';
 import { useScheme, useTokens } from '@/hooks/use-theme';
+import { APP_VERSION, useRelease } from '@/hooks/use-release';
 import { useAuth } from '@/lib/auth';
 import { space } from '@/theme';
 
@@ -36,10 +37,23 @@ import { space } from '@/theme';
 
 type Stop = null | 'error' | 'offline';
 
+/* Where the one button goes. Both are the product's own listings; neither is
+   a deep link into a flow we do not control. */
+const STORE = {
+  ios: 'https://apps.apple.com/app/id0000000000',
+  android: 'https://play.google.com/store/apps/details?id=com.verve.sperocharge',
+} as const;
+
 export function Splash() {
   const t = useTokens();
   const scheme = useScheme();
   const { ready, session } = useAuth();
+
+  /* THE ONE DEAD END IN THE PRODUCT. A build below the published floor cannot
+     start a charge safely, so it is stopped here and there is no way past —
+     no dismiss, no continue offline, no back. Everything about the check
+     fails open: a floor that cannot be read never locks anyone out. */
+  const { tooOld, reason, checked } = useRelease();
 
   const [slow, setSlow] = useState(false);
   const [stop, setStop] = useState<Stop>(null);
@@ -63,7 +77,8 @@ export function Splash() {
     };
   }, []);
 
-  if (ready && !stop) return <Redirect href={session ? '/home' : '/onboarding'} />;
+  if (tooOld) return <Blocked reason={reason} />;
+  if (ready && checked && !stop) return <Redirect href={session ? '/home' : '/onboarding'} />;
 
   const MSG: Record<Exclude<Stop, null>, [string, string]> = {
     error: ['Cannot reach SPERO', 'Check your data connection and try again.'],
@@ -154,3 +169,48 @@ const styles = StyleSheet.create({
   foot: { textAlign: 'center', paddingBottom: space['10'] },
   quiet: { flexDirection: 'row', justifyContent: 'center' },
 });
+
+/**
+ * UPDATE SPERO TO CARRY ON — the only screen in this product with no way out.
+ *
+ * No dismiss, no "continue anyway", no back. Everywhere else SPERO tells a
+ * driver what is wrong and lets them decide; here it does not, because a build
+ * below the floor can open a session it cannot close, and the cost of that
+ * lands on the person standing at the charger.
+ */
+function Blocked({ reason }: { reason: string | null }) {
+  const t = useTokens();
+  const scheme = useScheme();
+
+  return (
+    <View style={[styles.fill, { backgroundColor: t.paper }]}>
+      <View style={styles.middle}>
+        <Emblem size={96} />
+        <Label variant="lab_lg">Spero Charge</Label>
+        {scheme === 'night' ? null : (
+          <Words variant="note" style={styles.under}>
+            Charging, Accra
+          </Words>
+        )}
+        <View style={styles.msg}>
+          <Words variant="h2">Update SPERO to carry on</Words>
+          <Words variant="body" style={styles.msgBody}>
+            {reason ?? 'This version can no longer start a charge safely.'}
+          </Words>
+        </View>
+      </View>
+
+      <Label variant="lab" style={styles.foot}>
+        {`Spero Energy Resources · ${APP_VERSION}`}
+      </Label>
+
+      <Dock>
+        <Button
+          label={Platform.OS === 'ios' ? 'Open the App Store' : 'Open Play Store'}
+          tone="ink"
+          onPress={() => void Linking.openURL(STORE[Platform.OS === 'ios' ? 'ios' : 'android'])}
+        />
+      </Dock>
+    </View>
+  );
+}

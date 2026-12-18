@@ -2,12 +2,14 @@
  * The theme, resolved. Screens ask for a role ("ink-3", "money"), never for a
  * ramp step — the ramps are the design system's private business.
  */
-import { useColorScheme } from 'react-native';
-
+import { useAppearance } from '@/lib/appearance';
 import { schemes, type Scheme } from '@/theme';
 
+/** Paper or night, after the driver's own choice is taken into account. A
+ *  screen asks for a role; which stock that role is printed on is settled
+ *  here and nowhere else. */
 export function useScheme(): Scheme {
-  return useColorScheme() === 'dark' ? 'night' : 'paper';
+  return useAppearance().scheme;
 }
 
 /** Every role in the current scheme. Both schemes carry the same role names,

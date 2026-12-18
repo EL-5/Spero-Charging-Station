@@ -13,6 +13,7 @@ import { useHistory } from '@/hooks/use-history';
 import { useScheme, useTokens } from '@/hooks/use-theme';
 import { useGarage } from '@/hooks/use-vehicles';
 import { useTariff } from '@/hooks/use-tariff';
+import { appearanceWords, useAppearance } from '@/lib/appearance';
 import { ghs } from '@/lib/money';
 import { supabase } from '@/lib/supabase';
 import { formatGh } from '@/utils/msisdn';
@@ -39,6 +40,7 @@ export function Settings() {
   const { months } = useHistory();
   const { limit } = useChargeLimit();
   const { tariff } = useTariff();
+  const { mode } = useAppearance();
 
   const car = vehicles.find((v) => v.is_default) ?? vehicles[0];
   const month = months[0];
@@ -110,7 +112,8 @@ export function Settings() {
         <ListRow
           icon={scheme === 'night' ? 'moon' : 'sun'}
           title="Appearance"
-          sub={scheme === 'night' ? 'Night · follows your phone' : 'Paper · follows your phone'}
+          sub={appearanceWords(mode, scheme)}
+          onPress={() => router.push('/appearance')}
         />
         <ListRow
           icon="plug"
