@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { Icon, type IconName } from '@/components/icon';
 import { Figure, Label, Words } from '@/components/type';
 import { useTokens } from '@/hooks/use-theme';
-import { TAP, radius, space } from '@/theme';
+import { TAP, faces, radius, schemes, space } from '@/theme';
 
 /* ── flag ─────────────────────────────────────────────────────────────
    A square and a word. Square, not round: round means tappable in this
@@ -293,6 +293,8 @@ export function SplitAct({
 }
 
 const styles = StyleSheet.create({
+  avatar: { borderRadius: radius['r-tap'], alignItems: 'center', justifyContent: 'center' },
+  avatarTap: { alignItems: 'center', justifyContent: 'center' },
   flag: { flexDirection: 'row', alignItems: 'center', gap: space['2'] },
   square: { width: 8, height: 8 },
 
@@ -409,5 +411,66 @@ export function Steps({
         );
       })}
     </View>
+  );
+}
+
+/* ── avatar ───────────────────────────────────────────────────────────
+   The driver's initials on a navy block.
+
+   IT DOES NOT FLIP AT NIGHT. This is paper stock lettered on ink — a
+   field by another name — so both schemes draw the same object, and the
+   figures are taken from the paper scheme rather than the current one.
+   Navy on paper measures 10.4:1 either way. */
+
+export function initialsOf(first?: string | null, last?: string | null): string {
+  const a = (first ?? '').trim().slice(0, 1);
+  const b = (last ?? '').trim().slice(0, 1);
+  return ((a + b) || '?').toUpperCase();
+}
+
+export function Avatar({
+  initials,
+  size = 40,
+  onPress,
+  label,
+}: {
+  initials: string;
+  size?: number;
+  onPress?: () => void;
+  label?: string;
+}) {
+  const block = (
+    <View
+      style={[
+        styles.avatar,
+        { width: size, height: size, backgroundColor: schemes.paper.ink },
+      ]}
+    >
+      <Text
+        style={{
+          fontFamily: faces.mono,
+          fontWeight: '700',
+          fontSize: size >= 64 ? 24 : 14,
+          lineHeight: size >= 64 ? 24 : 14,
+          letterSpacing: size >= 64 ? 0.96 : 0.56,
+          color: schemes.paper.paper,
+        }}
+      >
+        {initials}
+      </Text>
+    </View>
+  );
+
+  if (!onPress) return block;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={Math.max(0, (TAP - size) / 2)}
+      style={({ pressed }) => [styles.avatarTap, pressed && { opacity: 0.8 }]}
+    >
+      {block}
+    </Pressable>
   );
 }

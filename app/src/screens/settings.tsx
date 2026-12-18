@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { Flag, Group, GroupHead, ListRow, Tip } from '@/components/bits';
+import { Avatar, Flag, Group, GroupHead, ListRow, Tip, initialsOf } from '@/components/bits';
 import { Button } from '@/components/button';
 import { NavBar, TabBar } from '@/components/chrome';
 import { Screen } from '@/components/screen';
@@ -42,7 +42,7 @@ export function Settings() {
 
   const car = vehicles.find((v) => v.is_default) ?? vehicles[0];
   const month = months[0];
-  const initials = (driver?.first_name ?? '?').slice(0, 1).toUpperCase();
+  const initials = initialsOf(driver?.first_name, driver?.last_name);
 
   return (
     <Screen
@@ -56,11 +56,7 @@ export function Settings() {
       tabs={<TabBar />}
     >
       <View style={styles.who}>
-        <View style={[styles.avatar, { backgroundColor: t.ink }]}>
-          <Label variant="lab_lg" style={{ color: t.paper }}>
-            {initials}
-          </Label>
-        </View>
+        <Avatar initials={initials} size={52} />
         <View style={styles.whoBody}>
           <Words variant="h2" numberOfLines={1}>
             {driver?.first_name ?? 'Your account'}
@@ -182,13 +178,6 @@ const styles = StyleSheet.create({
     gap: space['4'],
     paddingTop: space['2'],
     paddingBottom: space['4'],
-  },
-  avatar: {
-    width: 52,
-    height: 52,
-    borderRadius: radius['r-tap'],
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   whoBody: { flex: 1, gap: space['2'] },
   number: {

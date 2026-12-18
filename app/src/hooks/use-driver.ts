@@ -11,6 +11,8 @@ import { supabase } from '@/lib/supabase';
 type Driver = {
   id: string;
   first_name: string | null;
+  last_name: string | null;
+  email: string | null;
   msisdn: string;
   ocpp_id_tag: string;
   /** The setpoint the graduated scale draws its datum at. */
@@ -43,7 +45,7 @@ export function useDriver() {
 
     const { data: driver, error: dErr } = await supabase
       .from('drivers')
-      .select('id, first_name, msisdn, ocpp_id_tag, charge_limit_pct')
+      .select('id, first_name, last_name, email, msisdn, ocpp_id_tag, charge_limit_pct')
       .maybeSingle<Driver>();
 
     if (dErr) {

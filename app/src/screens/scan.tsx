@@ -103,7 +103,7 @@ export function Scan() {
       {tariff ? (
         <View style={styles.gap}>
           <Words variant="note">
-            {`${ghs(tariff.energy_per_kwh)} a kWh plus a ${ghs(tariff.session_fee)} session fee. Idle time is charged at ${ghs(tariff.idle_per_min)} a minute, ${tariff.idle_grace_min} minutes after your car stops drawing.`}
+            {`GHS ${ghs(tariff.energy_per_kwh)} a kWh plus a GHS ${ghs(tariff.session_fee)} session fee. Idle time is charged at GHS ${ghs(tariff.idle_per_min)} per minute, ${tariff.idle_grace_min} minutes after your car stops drawing.`}
           </Words>
         </View>
       ) : null}

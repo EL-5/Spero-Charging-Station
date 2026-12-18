@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { Board, Cell } from '@/components/board';
-import { Flag, Group, GroupHead, ListRow, Tip } from '@/components/bits';
+import { Avatar, Flag, Group, GroupHead, ListRow, Tip, initialsOf } from '@/components/bits';
 import { Button, ButtonRow } from '@/components/button';
 import { AppBar, IconButton, TabBar } from '@/components/chrome';
 import { LiveField } from '@/components/live-field';
@@ -51,7 +51,11 @@ export function Home() {
                 badge={unread || undefined}
                 onPress={() => router.push('/notifications')}
               />
-              <IconButton name="user" label="Profile and settings" onPress={() => router.push('/settings')} />
+              <Avatar
+                initials={initialsOf(driver?.first_name, driver?.last_name)}
+                onPress={() => router.push('/settings')}
+                label="Profile and settings"
+              />
             </>
           }
         />
