@@ -45,6 +45,21 @@ export function Profile() {
     setBusy(true);
     setProblem(null);
 
+    /* NEVER '' FOR A UUID. This used to pass `driver?.id ?? ''`, which on a
+       brand new account — where there is no driver row yet — reached Postgres
+       as the empty string and came back as "invalid input syntax for type
+       uuid". The driver saw a database error on the first screen after
+       verifying their number. The row is created by the trigger in migration
+       0017; if it is somehow not there yet, say so in words rather than
+       asking Postgres to parse nothing. */
+    if (!driver?.id) {
+      setBusy(false);
+      setProblem(
+        'Your account is still being set up. Give it a moment and try again — nothing you typed has been lost.',
+      );
+      return;
+    }
+
     const { error } = await supabase
       .from('drivers')
       .update({
@@ -52,7 +67,7 @@ export function Profile() {
         ...(last.trim() ? { last_name: last.trim() } : null),
         ...(mail ? { email: mail } : null),
       })
-      .eq('id', driver?.id ?? '');
+      .eq('id', driver.id);
 
     setBusy(false);
     if (error) {
