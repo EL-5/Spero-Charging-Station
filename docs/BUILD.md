@@ -116,3 +116,83 @@ hours of work, and why I would not do it first.
   still reload instantly, exactly as now.
 * The web preview at `localhost:8099` keeps working and is still the fastest
   way to check layout at 390px.
+
+---
+
+# An APK, for running the simulations off a real phone
+
+Android needs no developer account and no enrolment — EAS makes the keystore,
+you download an APK and sideload it. This is the quickest way to hold the real
+app in your hand while the iOS side waits for next year.
+
+## Once, to link the project
+
+```bash
+cd app
+npx eas-cli login
+npx eas-cli init          # writes extra.eas.projectId into app.json
+```
+
+## The one step that is easy to miss
+
+`app/.env` is gitignored, so **a cloud build never sees it.** Build without
+doing this and you get an APK that installs, opens, and then does nothing at
+all, because `EXPO_PUBLIC_SUPABASE_URL` is undefined — there is no error on
+screen, because there is nothing to connect to in order to fail.
+
+```bash
+npx eas-cli env:push --environment development --path .env
+```
+
+If that subcommand is not in your CLI version, the long way does the same job:
+
+```bash
+npx eas-cli env:create --environment development \
+    --name EXPO_PUBLIC_SUPABASE_URL --value "..." --visibility plaintext
+```
+
+The URL and the publishable key are plaintext on purpose — both ship inside the
+binary whatever you do, so pretending otherwise buys nothing. The dev driver's
+password is a credential: give it `--visibility secret` if you create the
+variables by hand.
+
+## Which profile
+
+```bash
+npx eas-cli build --platform android --profile preview
+```
+
+**preview**, not development. `development` builds a dev client that needs
+Metro running on your Mac to get its JavaScript — useful for iterating, useless
+on a phone in a car park. `preview` bundles everything in, so the APK is
+self-contained: install it, open it, it works.
+
+EAS gives you a URL and a QR code when it finishes. Open that on the Android
+phone and it downloads the APK; Android will ask you to allow installs from
+that browser the first time.
+
+## Running a live charge from it
+
+The phone must be on the same Wi-Fi as the Mac, and
+`EXPO_PUBLIC_FUNCTIONS_URL` must be the Mac's address on that network — not
+`localhost`, which on a phone means the phone.
+
+```bash
+ipconfig getifaddr en0     # the value for app/.env
+```
+
+Then `docs/LIVETEST.md` applies unchanged: the gateway, the dev functions, the
+simulator for the car, and the phone in your hand pressing Start.
+
+`app.config.js` turns on Android's cleartext-HTTP opt-in for every profile
+except production, which is what lets the APK reach that `http://` address at
+all. Android has blocked plain HTTP by default since Android 9, and a release
+APK without the opt-in fails every Start and Stop with a network error that
+never mentions cleartext.
+
+## What an APK will not do
+
+- **iOS.** Obviously, but worth saying: an Android build proves the JavaScript
+  and the flows, not the iOS layout. They diverge in fonts and safe areas.
+- **Over-the-air updates**, unless you publish to the `preview` channel.
+  Changing JavaScript means another build, or `eas update --channel preview`.
