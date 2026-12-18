@@ -2,32 +2,46 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
+import { Flag, Group, GroupHead, Lede, ListRow, SplitAct, Tip } from '@/components/bits';
+import { Fact, StatLine } from '@/components/board';
 import { Button } from '@/components/button';
-import { Notice } from '@/components/notice';
-import { Row } from '@/components/row';
+import { Car } from '@/components/car';
+import { IconButton, NavBar, TabBar } from '@/components/chrome';
 import { Screen } from '@/components/screen';
-import { Figure, Label, Words } from '@/components/type';
-import { fitsTheEstate, useGarage, type CatalogueCar } from '@/hooks/use-vehicles';
+import { Slider } from '@/components/slider';
+import { Label, Words } from '@/components/type';
+import { useChargeLimit } from '@/hooks/use-charge-limit';
 import { useTokens } from '@/hooks/use-theme';
-import { TAP, radius, space } from '@/theme';
+import { fitsTheEstate, useGarage, type CatalogueCar } from '@/hooks/use-vehicles';
+import { TAP, space } from '@/theme';
 
 /**
- * The garage. Picking a car sets the range estimate shown during a charge, and
- * — more importantly — it is where a driver finds out that this network cannot
- * charge their car at all.
+ * 13 · GARAGE — the car every estimate in the app comes from.
  *
- * Every SPERO bay is CCS2. A CHAdeMO or AC-only car is a dead end, and saying
- * so here is far kinder than letting someone drive to Tema to find out.
+ * So the car is the screen, and the figure over it is the one a driver
+ * actually feels: usable battery × real-world efficiency = kilometres on a
+ * full charge. Every minute and every kilometre anywhere in this product is
+ * derived from the two numbers printed under that drawing, and the tip says so
+ * in one sentence.
+ *
+ * The charge limit lives here and on the session screen and writes the same
+ * value, so moving it here moves home's datum with it.
  */
 export function Garage() {
   const t = useTokens();
   const { vehicles, catalogue, loading, error, add } = useGarage();
+  const { limit, setLimit, commit } = useChargeLimit();
+
   const [picking, setPicking] = useState(false);
   const [query, setQuery] = useState('');
   const [chosen, setChosen] = useState<CatalogueCar | null>(null);
   const [plate, setPlate] = useState('');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+
+  const car = vehicles.find((v) => v.is_default) ?? vehicles[0];
+  const others = vehicles.filter((v) => v !== car);
+  const range = car ? Math.round(car.usable_kwh * car.km_per_kwh) : null;
 
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -51,41 +65,53 @@ export function Garage() {
     setQuery('');
   }
 
-  // ── choosing ──────────────────────────────────────────────────────────
+  /* ── choosing a car ───────────────────────────────────────────────── */
   if (picking) {
     const dead = chosen && !fitsTheEstate(chosen.standard);
-
     return (
-      <Screen act={Boolean(chosen) && !dead}>
-        <View style={styles.head}>
-          <Label variant="lab">Add a car</Label>
-          <Words variant="h1" style={styles.title}>
-            {chosen ? `${chosen.make} ${chosen.model}` : 'Which car?'}
-          </Words>
-        </View>
-
+      <Screen
+        head={
+          <NavBar
+            title={chosen ? `${chosen.make} ${chosen.model}` : 'Add a vehicle'}
+            onBack={() => (chosen ? setChosen(null) : setPicking(false))}
+          />
+        }
+        dock={
+          chosen ? (
+            <View style={styles.dockPad}>
+              <Button
+                label={busy ? 'Adding…' : 'Add this car'}
+                tone={dead ? 'line' : 'ink'}
+                loading={busy}
+                onPress={save}
+              />
+            </View>
+          ) : undefined
+        }
+      >
         {!chosen ? (
           <>
             <TextInput
               value={query}
               onChangeText={setQuery}
               placeholder="Search make or model"
-              placeholderTextColor={t['ink-dis']}
+              placeholderTextColor={t['ink-3']}
               accessibilityLabel="Search the catalogue"
               style={[
-                styles.input,
-                { color: t.ink, backgroundColor: t['paper-hi'], borderColor: t.rule },
+                styles.search,
+                { color: t.ink, backgroundColor: t['paper-hi'], borderBottomColor: t['rule-2'] },
               ]}
             />
-            <View style={styles.board}>
+            <Group>
               {matches.map((c) => (
-                <Row
+                <ListRow
                   key={c.id}
+                  icon="car"
                   title={`${c.make} ${c.model}`}
-                  note={`${c.standard} · ${c.usable_kwh} kWh`}
+                  sub={`${c.standard} · ${c.usable_kwh} kWh · ${c.km_per_kwh} km/kWh`}
                   onPress={() => setChosen(c)}
                   right={
-                    fitsTheEstate(c.standard) ? null : (
+                    fitsTheEstate(c.standard) ? undefined : (
                       <Label variant="lab_sm" tone="caution-fig">
                         No SPERO bay
                       </Label>
@@ -93,53 +119,51 @@ export function Garage() {
                   }
                 />
               ))}
-              {matches.length === 0 ? (
-                <Words variant="note">Nothing matches “{query}”.</Words>
-              ) : null}
-            </View>
+            </Group>
+            {matches.length === 0 ? (
+              <Words variant="note" style={styles.gap}>{`Nothing matches “${query}”.`}</Words>
+            ) : null}
           </>
         ) : (
           <>
-            <View style={styles.spec}>
-              <View>
-                <Label variant="lab_sm">Usable battery</Label>
-                <Figure size="board" value={chosen.usable_kwh.toFixed(1)} unit="kWh" />
-              </View>
-              <View>
-                <Label variant="lab_sm">Real-world</Label>
-                <Figure size="board" value={chosen.km_per_kwh.toFixed(1)} unit="km/kWh" />
-              </View>
-              <View>
-                <Label variant="lab_sm">Socket</Label>
-                <Figure size="board" value={chosen.standard} />
-              </View>
+            <View style={styles.carbed}>
+              <Car width={260} />
             </View>
+            <Lede
+              label="Km on a full battery"
+              value={`${Math.round(chosen.usable_kwh * chosen.km_per_kwh)}`}
+            />
+            <StatLine
+              items={[
+                { value: `${chosen.usable_kwh}`, unit: 'kWh usable' },
+                { value: chosen.standard },
+                { value: `${chosen.km_per_kwh}`, unit: 'km / kWh' },
+              ]}
+            />
 
             {dead ? (
-              <View style={styles.problem}>
-                <Notice
-                  kind="caution"
-                  title="No SPERO bay fits this car"
-                  body={`Every bay in the estate is CCS2 and this ${chosen.make} is ${chosen.standard}. You can keep it in your garage, but you will not be able to charge it on this network.`}
-                />
+              <View style={styles.gap}>
+                <Tip kind="warn" icon="alert">
+                  {`Every bay in the estate is CCS2 and this ${chosen.make} is ${chosen.standard}. You can keep it in your garage, but you will not be able to charge it on this network.`}
+                </Tip>
               </View>
             ) : null}
 
-            <View style={styles.form}>
-              <Label variant="lab_sm">Number plate (optional)</Label>
+            <View style={styles.input}>
+              <Label variant="lab">Number plate (optional)</Label>
               <TextInput
                 value={plate}
                 onChangeText={setPlate}
                 placeholder="GR 4821-24"
-                placeholderTextColor={t['ink-dis']}
+                placeholderTextColor={t['ink-3']}
                 autoCapitalize="characters"
                 accessibilityLabel="Number plate"
                 style={[
-                  styles.input,
+                  styles.search,
                   {
                     color: t.ink,
                     backgroundColor: t['paper-hi'],
-                    borderColor: t.rule,
+                    borderBottomColor: t['rule-2'],
                     fontFamily: 'AzeretMono_500Medium',
                   },
                 ]}
@@ -147,104 +171,156 @@ export function Garage() {
             </View>
 
             {problem ? (
-              <View style={styles.problem}>
-                <Notice title="Not added" body={problem} />
+              <View style={styles.gap}>
+                <Tip kind="bad" icon="alert">
+                  {problem}
+                </Tip>
               </View>
             ) : null}
-
-            <Button
-              label={busy ? 'Adding…' : 'Add this car'}
-              tone={dead ? 'line' : 'ink'}
-              disabled={busy}
-              onPress={save}
-              style={styles.action}
-            />
-            <Button
-              label="Pick another"
-              tone="quiet"
-              onPress={() => setChosen(null)}
-              style={styles.second}
-            />
           </>
         )}
       </Screen>
     );
   }
 
-  // ── the garage itself ─────────────────────────────────────────────────
-  return (
-    <Screen act>
-      <View style={styles.head}>
-        <Label variant="lab">Your garage</Label>
-        <Words variant="h1" style={styles.title}>
-          {vehicles.length === 0
-            ? 'No car yet.'
-            : `${vehicles.length} ${vehicles.length === 1 ? 'car' : 'cars'}.`}
-        </Words>
-        {vehicles.length === 0 ? (
-          <Words variant="body">
-            Adding your car lets SPERO show how far a charge will take you.
+  /* ── the garage ───────────────────────────────────────────────────── */
+  if (!car && !loading) {
+    return (
+      <Screen
+        head={<NavBar title="My vehicles" onBack={() => router.back()} />}
+        tabs={<TabBar />}
+      >
+        <View style={styles.empty}>
+          <Car width={220} />
+          <Words variant="h2">No vehicle yet</Words>
+          <Words variant="body" style={styles.centre}>
+            Add your car and SPERO can tell you how long a charge will take and how far it gets
+            you. You can charge without one.
           </Words>
-        ) : null}
+          <View style={styles.emptyAction}>
+            <Button label="Add a vehicle" tone="ink" icon="plus" onPress={() => setPicking(true)} />
+          </View>
+        </View>
+        <View style={styles.gap}>
+          <Tip kind="warn" icon="info">
+            Without a car, every screen that shows km or minutes falls back to kWh and cedis only.
+            That is the whole cost of skipping this.
+          </Tip>
+        </View>
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen
+      head={
+        <NavBar
+          title="My vehicles"
+          onBack={() => router.back()}
+          right={<IconButton name="plus" label="Add a vehicle" onPress={() => setPicking(true)} />}
+        />
+      }
+      tabs={<TabBar />}
+    >
+      <View style={styles.nameRow}>
+        <Words variant="h2" numberOfLines={1}>
+          {car ? (car.nickname ?? `${car.make} ${car.model}`) : '—'}
+        </Words>
+        <Flag kind="ok">Default</Flag>
+      </View>
+
+      <View style={styles.carbed}>
+        <Car width={260} />
+      </View>
+
+      <Lede label="Km on a full battery" value={range != null ? `${range}` : '—'} />
+      {car ? (
+        <StatLine
+          items={[
+            { value: `${car.usable_kwh}`, unit: 'kWh usable' },
+            { value: car.standard },
+            { value: `${car.km_per_kwh}`, unit: 'km / kWh' },
+          ]}
+        />
+      ) : null}
+
+      <GroupHead title="On the road" />
+      <Group>
+        <Fact label="Number plate" value={car?.plate ?? '—'} />
+        <Fact label="Socket" value={car?.standard ?? '—'} />
+      </Group>
+      <SplitAct left="Edit" right="Remove" destructive />
+
+      <GroupHead title="Charge limit" right={<Label variant="lab">Used everywhere</Label>} />
+      <Slider value={limit} onChange={setLimit} onCommit={commit} />
+      <Words variant="note" style={styles.under}>
+        {car
+          ? `We stop telling you to keep waiting at this point. You can change it during any charge. At ${limit}% this car holds ${((car.usable_kwh * limit) / 100).toFixed(1)} kWh, about ${Math.round((car.usable_kwh * limit * car.km_per_kwh) / 100)} km.`
+          : 'We stop telling you to keep waiting at this point. You can change it during any charge.'}
+      </Words>
+
+      {others.length ? (
+        <>
+          <GroupHead title="Other vehicles" />
+          <Group>
+            {others.map((o) => (
+              <ListRow
+                key={o.id}
+                icon="car"
+                title={o.nickname ?? `${o.make} ${o.model}`}
+                sub={`${o.usable_kwh} kWh · ${o.standard}`}
+                right={<Label variant="lab_sm">Make default</Label>}
+              />
+            ))}
+          </Group>
+        </>
+      ) : null}
+
+      <View style={styles.gap}>
+        <Button label="Add a vehicle" tone="line" icon="plus" onPress={() => setPicking(true)} />
       </View>
 
       {error ? (
-        <View style={styles.problem}>
-          <Notice title="Could not read your garage" body={error} />
+        <View style={styles.gap}>
+          <Tip kind="bad" icon="alert">
+            {error}
+          </Tip>
         </View>
       ) : null}
 
-      <View style={styles.board}>
-        {loading ? <Words variant="note">Reading…</Words> : null}
-        {vehicles.map((v) => (
-          <Row
-            key={v.id}
-            title={v.nickname ?? `${v.make} ${v.model}`}
-            note={[v.plate, `${v.standard} · ${v.usable_kwh} kWh`].filter(Boolean).join(' · ')}
-            right={
-              fitsTheEstate(v.standard) ? (
-                v.is_default ? (
-                  <Label variant="lab_sm" tone="ready">
-                    Default
-                  </Label>
-                ) : null
-              ) : (
-                <Label variant="lab_sm" tone="caution-fig">
-                  No SPERO bay
-                </Label>
-              )
-            }
-          />
-        ))}
+      <View style={styles.gap}>
+        <Tip icon="info">
+          We use the battery size and the connector to work out your range and how long a charge
+          will take. Nothing else.
+        </Tip>
       </View>
-
-      <Button label="Add a car" tone="ink" onPress={() => setPicking(true)} style={styles.action} />
-      <Button label="Done" tone="quiet" onPress={() => router.replace('/home')} style={styles.second} />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  head: { gap: space['2'], marginTop: space['6'] },
-  title: { marginTop: space['1'] },
-  input: {
-    minHeight: TAP + space['2'],
-    borderRadius: radius['r-tap'],
-    borderWidth: StyleSheet.hairlineWidth * 2,
-    paddingHorizontal: space['5'],
-    fontFamily: 'Archivo_400Regular',
-    fontSize: 16,
-    marginTop: space['6'],
-  },
-  spec: {
+  nameRow: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
     gap: space['4'],
-    marginTop: space['8'],
+    paddingTop: space['2'],
+    paddingBottom: space['4'],
   },
-  form: { gap: space['2'], marginTop: space['8'] },
-  board: { marginTop: space['6'] },
-  problem: { marginTop: space['6'] },
-  action: { marginTop: space['8'] },
-  second: { marginTop: space['3'] },
+  carbed: { alignItems: 'center', paddingVertical: space['4'] },
+  search: {
+    minHeight: TAP + space['2'],
+    paddingHorizontal: space['4'],
+    borderBottomWidth: 2,
+    fontFamily: 'Archivo_400Regular',
+    fontSize: 16,
+    marginBottom: space['5'],
+  },
+  input: { gap: space['2'], marginTop: space['6'] },
+  empty: { alignItems: 'center', gap: space['3'], marginTop: space['8'] },
+  emptyAction: { width: '100%', maxWidth: 260, marginTop: space['4'] },
+  centre: { textAlign: 'center' },
+  under: { marginTop: space['2'] },
+  gap: { marginTop: space['5'] },
+  dockPad: { paddingHorizontal: space.gutter, paddingBottom: space['5'], paddingTop: space['3'] },
 });

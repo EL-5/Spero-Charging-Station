@@ -1,12 +1,14 @@
 import { router } from 'expo-router';
 import { RefreshControl, StyleSheet, View } from 'react-native';
 
-import { Group, GroupHead, Lede, ListRow, Tip } from '@/components/bits';
+import { Flag, Group, GroupHead, Lede, ListRow, Tip } from '@/components/bits';
 import { Board, Cell } from '@/components/board';
-import { Button } from '@/components/button';
-import { Dock, NavBar } from '@/components/chrome';
+import { Button, ButtonRow } from '@/components/button';
+import { LiveField } from '@/components/live-field';
+import { Dock, NavBar, TabBar } from '@/components/chrome';
 import { Screen } from '@/components/screen';
 import { Figure, Label, Words } from '@/components/type';
+import { useCharge } from '@/hooks/use-charge';
 import { useDriver } from '@/hooks/use-driver';
 import { useHistory } from '@/hooks/use-history';
 import { useTariff } from '@/hooks/use-tariff';
@@ -43,10 +45,19 @@ function day(iso: string): string {
  * unit.
  */
 export function Wallet() {
-  const { wallet, error } = useDriver();
+  const { driver, wallet, error } = useDriver();
   const { movements, loading, reload } = useWallet();
   const { months } = useHistory();
   const { tariff } = useTariff();
+  const { charge, open, estimate, soc } = useCharge();
+
+  // A charge in progress is the one thing changing this balance, so it is the
+  // screen's single orange field — which means the balance beside it demotes
+  // to ink, and the mono unit carries the meaning instead.
+  const after =
+    wallet != null && estimate != null ? Number(wallet.balance) - estimate : null;
+  const kwhLeft =
+    wallet != null && tariff ? Math.round(Number(wallet.balance) / tariff.energy_per_kwh) : null;
 
   const [cedi, pes] = ghs(wallet?.balance).split('.');
   const month = months[0];
@@ -58,11 +69,20 @@ export function Wallet() {
 
   return (
     <Screen
+      act={open}
       head={<NavBar title="Wallet" onBack={() => router.back()} />}
+      tabs={<TabBar live={open} />}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}
       dock={
         <Dock>
-          <Button label="Top up with MoMo" tone="ink" icon="card" disabled />
+          <ButtonRow>
+            <View style={styles.half}>
+              <Button label="Top up" tone="ink" icon="plus" disabled />
+            </View>
+            <View style={styles.half}>
+              <Button label="Send" tone="line" icon="up" disabled />
+            </View>
+          </ButtonRow>
           <Words variant="note" style={styles.centre}>
             Top-ups need a Mobile Money merchant agreement, which Spero does not have yet. Nothing in
             the app can add money until it does.
@@ -70,12 +90,27 @@ export function Wallet() {
         </Dock>
       }
     >
-      <Lede label="Balance · GHS" value={cedi} unit={pes ? `.${pes}` : undefined} tone="money" />
+      <Lede label="Available · GHS" value={cedi} unit={pes ? `.${pes}` : undefined} tone="money" />
+      <Words variant="note">
+        {kwhLeft != null && tariff
+          ? `About ${kwhLeft} kWh at today's tariff of ${ghs(tariff.energy_per_kwh)} GHS / kWh.`
+          : 'Nothing in the wallet yet.'}
+      </Words>
 
-      {wallet && Number(wallet.reserved) > 0 ? (
-        <Words variant="body">
-          {`${ghs(wallet.reserved)} of that is held against a charge in progress.`}
-        </Words>
+      {open && charge ? (
+        <View style={styles.live}>
+          <LiveField
+            pct={soc}
+            setpoint={null}
+            toGo={ghs(estimate)}
+            eta={`pending · ${charge.reference}`}
+            bay="Charging now"
+          />
+          <View style={styles.after}>
+            <Label variant="lab">Leaves you</Label>
+            <Figure size="row" value={ghs(after)} unit="GHS" />
+          </View>
+        </View>
       ) : null}
 
       {low ? (
@@ -98,6 +133,20 @@ export function Wallet() {
           </Tip>
         </View>
       ) : null}
+
+      <GroupHead title="How you pay" right={<Label variant="lab">Default first</Label>} />
+      <Group>
+        <ListRow
+          icon="card"
+          title="MTN MoMo"
+          sub={driver ? `··· ${driver.msisdn.slice(-4)} · Default` : null}
+          right={<Flag kind="ok">Default</Flag>}
+        />
+      </Group>
+      <Words variant="note" style={styles.under}>
+        Mobile Money settles in seconds. Nothing else can be added until Spero has a merchant
+        agreement.
+      </Words>
 
       <GroupHead
         title="Every movement"
@@ -151,5 +200,14 @@ export function Wallet() {
 
 const styles = StyleSheet.create({
   gap: { marginTop: space['5'] },
+  half: { flex: 1 },
+  live: { marginTop: space['6'] },
+  after: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    paddingTop: space['3'],
+  },
+  under: { marginTop: space['2'] },
   centre: { textAlign: 'center' },
 });

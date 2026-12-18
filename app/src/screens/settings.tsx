@@ -1,140 +1,203 @@
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { Flag, Group, GroupHead, ListRow, SplitAct, Tip } from '@/components/bits';
-import { Fact } from '@/components/board';
+import { Flag, Group, GroupHead, ListRow, Tip } from '@/components/bits';
 import { Button } from '@/components/button';
 import { NavBar, TabBar } from '@/components/chrome';
 import { Screen } from '@/components/screen';
-import { Label, Words } from '@/components/type';
+import { Figure, Label, Words } from '@/components/type';
+import { useChargeLimit } from '@/hooks/use-charge-limit';
 import { useDriver } from '@/hooks/use-driver';
+import { useFavourites, useNotices } from '@/hooks/use-notices';
+import { useHistory } from '@/hooks/use-history';
+import { useScheme, useTokens } from '@/hooks/use-theme';
 import { useGarage } from '@/hooks/use-vehicles';
-import { useNotices } from '@/hooks/use-notices';
 import { useTariff } from '@/hooks/use-tariff';
-import { supabase } from '@/lib/supabase';
 import { ghs } from '@/lib/money';
+import { supabase } from '@/lib/supabase';
 import { formatGh } from '@/utils/msisdn';
-import { space } from '@/theme';
+import { radius, space } from '@/theme';
 
 /**
- * 16 · PROFILE & SETTINGS.
+ * 16 · PROFILE — a directory, not a form.
  *
- * The number is the account, the wallet and the MoMo identity, so it is stated
- * once at the top and never asked for again. Everything below is a fact or a
- * destination; the only destructive action is last and is the only red word on
- * the screen.
+ * Four groups, and every row in the first carries its own current value, so a
+ * driver can read the state of their account without opening anything. The
+ * values come from the same hooks the four screens they link to use, so this
+ * screen cannot drift from them.
+ *
+ * There is no headline figure and no colour beyond the verified stamp: a
+ * directory that shouts is a directory you have to read twice.
  */
 export function Settings() {
+  const t = useTokens();
+  const scheme = useScheme();
   const { driver, wallet } = useDriver();
   const { vehicles } = useGarage();
   const { unread } = useNotices();
+  const { siteIds } = useFavourites();
+  const { months } = useHistory();
+  const { limit } = useChargeLimit();
   const { tariff } = useTariff();
 
   const car = vehicles.find((v) => v.is_default) ?? vehicles[0];
+  const month = months[0];
+  const initials = (driver?.first_name ?? '?').slice(0, 1).toUpperCase();
 
   return (
     <Screen
-      head={<NavBar title="Profile" onBack={() => router.back()} />}
+      head={
+        <NavBar
+          title="Profile"
+          onBack={() => router.back()}
+          right={<Button label="Edit" tone="quiet" onPress={() => router.push('/profile')} />}
+        />
+      }
       tabs={<TabBar />}
     >
       <View style={styles.who}>
-        <Words variant="h1">{driver?.first_name ?? 'Your account'}</Words>
-        <Label variant="lab">{driver ? formatGh(driver.msisdn) : '—'}</Label>
+        <View style={[styles.avatar, { backgroundColor: t.ink }]}>
+          <Label variant="lab_lg" style={{ color: t.paper }}>
+            {initials}
+          </Label>
+        </View>
+        <View style={styles.whoBody}>
+          <Words variant="h2" numberOfLines={1}>
+            {driver?.first_name ?? 'Your account'}
+          </Words>
+          <Label variant="lab">Your account is your number</Label>
+        </View>
       </View>
 
-      <GroupHead title="Payment" />
+      <View style={styles.number}>
+        <Figure size="row" value={driver ? formatGh(driver.msisdn) : '—'} />
+        <Flag kind="ok">Verified</Flag>
+      </View>
+
+      <GroupHead title="Your SPERO" />
       <Group>
         <ListRow
           icon="card"
-          title="MTN MoMo"
-          sub={driver ? `··· ${driver.msisdn.slice(-4)} · this number` : null}
-          right={<Flag kind="ok">Ready</Flag>}
-        />
-        <ListRow
-          icon="list"
-          title="Wallet"
-          sub="Balance and every movement"
+          title="Wallet and payment"
+          sub={driver ? `${ghs(wallet?.balance)} GHS · MTN MoMo` : null}
           onPress={() => router.push('/wallet')}
-          right={<Label variant="lab_sm">{ghs(wallet?.balance)}</Label>}
         />
-      </Group>
-      <Words variant="note" style={styles.under}>
-        Nothing to set up: the number you verified is the wallet every charge settles against.
-      </Words>
-
-      <GroupHead title="Your things" />
-      <Group>
         <ListRow
           icon="car"
-          title="Garage"
-          sub={car ? `${car.make} ${car.model}${car.plate ? ` · ${car.plate}` : ''}` : 'No car yet'}
+          title={car ? 'My vehicles' : 'Add your car'}
+          sub={car ? `${car.make} ${car.model} · ${car.standard}` : 'For range and time estimates'}
           onPress={() => router.push('/garage')}
         />
         <ListRow
           icon="heart"
           title="Saved stations"
-          sub="The ones you come back to"
+          sub={`${siteIds.length} saved`}
           onPress={() => router.push('/favorites')}
-        />
-        <ListRow
-          icon="bell"
-          title="Notifications"
-          sub={unread > 0 ? `${unread} unread` : 'Nothing new'}
-          onPress={() => router.push('/notifications')}
         />
         <ListRow
           icon="list"
           title="Charging history"
-          sub="Receipts and months"
+          sub={`${month?.sessions ?? 0} charges this month`}
           onPress={() => router.push('/history')}
         />
       </Group>
 
-      <GroupHead title="What charging costs" />
+      <GroupHead title="Settings" />
       <Group>
-        {tariff ? (
-          <>
-            <Fact label="Tariff" value={ghs(tariff.energy_per_kwh)} unit="GHS / kWh" tone="money" />
-            <Fact label="Session fee" value={ghs(tariff.session_fee)} unit="GHS" tone="money" />
-            <Fact
-              label={`Idle after ${tariff.idle_grace_min} min`}
-              value={ghs(tariff.idle_per_min)}
-              unit="GHS / min"
-              tone="money"
-            />
-          </>
-        ) : (
-          <Fact label="Tariff" value="—" />
-        )}
+        <ListRow
+          icon="bell"
+          title="Notifications"
+          sub="Charging, money and network"
+          onPress={() => router.push('/notifications')}
+          right={unread > 0 ? <Label variant="lab">{`${unread} new`}</Label> : undefined}
+        />
+        <ListRow
+          icon={scheme === 'night' ? 'moon' : 'sun'}
+          title="Appearance"
+          sub={scheme === 'night' ? 'Night · follows your phone' : 'Paper · follows your phone'}
+        />
+        <ListRow
+          icon="plug"
+          title="Charge limit"
+          sub={`${limit}%`}
+          onPress={() => router.push('/garage')}
+        />
+        <ListRow icon="shield" title="Privacy and data" sub="What we store, and deleting it" />
       </Group>
-      <Words variant="note" style={styles.under}>
-        The tariff in force when a charge starts is the one it is billed at, whatever changes later.
-      </Words>
+
+      <GroupHead title="Help" />
+      <Group>
+        <ListRow
+          icon="info"
+          title="How charging works"
+          sub="The first-run explainer, any time"
+          onPress={() => router.push('/onboarding')}
+        />
+        <ListRow icon="alert" title="Report a problem with a charger" sub="Tell Operations" />
+        <ListRow icon="user" title="Contact SPERO" sub="WhatsApp or call" />
+      </Group>
+
+      <GroupHead title="Legal" />
+      <Group>
+        <ListRow title="Terms of use" />
+        <ListRow title="Privacy notice" />
+        <ListRow
+          title="Tariffs"
+          sub={
+            tariff
+              ? `${ghs(tariff.energy_per_kwh)} / kWh · ${ghs(tariff.session_fee)} session · ${ghs(tariff.idle_per_min)} / min`
+              : null
+          }
+        />
+      </Group>
 
       <View style={styles.gap}>
         <Tip icon="shield">
-          SPERO never asks for your MoMo PIN, and never asks for it by SMS or by phone. Every payment
-          is approved on your own phone.
+          SPERO never asks for your MoMo PIN, and never asks for it by SMS or by phone. Every
+          payment is approved on your own phone.
         </Tip>
       </View>
 
-      <View style={styles.gap}>
-        <SplitAct
-          left="Sign out"
-          right="Delete account"
-          destructive
-          onLeft={() => {
+      <View style={styles.signout}>
+        <Button
+          label="Sign out"
+          tone="quiet"
+          onPress={() => {
             void supabase.auth.signOut();
             router.replace('/sign-in');
           }}
         />
       </View>
+      <Words variant="note" style={styles.version}>
+        SPERO Charge · Spero Energy Resources Limited
+      </Words>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  who: { gap: space['2'], paddingBottom: space['4'] },
-  under: { marginTop: space['2'] },
+  who: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space['4'],
+    paddingTop: space['2'],
+    paddingBottom: space['4'],
+  },
+  avatar: {
+    width: 52,
+    height: 52,
+    borderRadius: radius['r-tap'],
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  whoBody: { flex: 1, gap: space['2'] },
+  number: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingBottom: space['5'],
+  },
   gap: { marginTop: space['6'] },
+  signout: { marginTop: space['6'], alignItems: 'center' },
+  version: { marginTop: space['3'], textAlign: 'center' },
 });

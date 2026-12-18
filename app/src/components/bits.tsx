@@ -128,6 +128,7 @@ export function ListRow({
   icon,
   title,
   sub,
+  body,
   right,
   onPress,
   disabled = false,
@@ -135,7 +136,10 @@ export function ListRow({
 }: {
   icon?: IconName;
   title: string;
+  /** Tracked mono. Facts, units, codes. */
   sub?: string | null;
+  /** Archivo. A sentence — use this when the second line is prose. */
+  body?: string | null;
   right?: ReactNode;
   onPress?: () => void;
   disabled?: boolean;
@@ -143,7 +147,7 @@ export function ListRow({
 }) {
   const t = useTokens();
 
-  const body = (
+  const inner = (
     <>
       {icon ? (
         <View style={styles.rowIcon}>
@@ -155,13 +159,18 @@ export function ListRow({
           {title}
         </Words>
         {sub ? <Label variant="lab_sm">{sub}</Label> : null}
+        {body ? (
+          <Words variant="note" tone="ink-3">
+            {body}
+          </Words>
+        ) : null}
       </View>
       {right ? <View style={styles.rowRight}>{right}</View> : null}
     </>
   );
 
   if (!onPress) {
-    return <View style={[styles.row, { borderBottomColor: t.rule }]}>{body}</View>;
+    return <View style={[styles.row, { borderBottomColor: t.rule }]}>{inner}</View>;
   }
 
   return (
@@ -176,7 +185,7 @@ export function ListRow({
         { borderBottomColor: t.rule, opacity: disabled ? 0.45 : pressed ? 0.6 : 1 },
       ]}
     >
-      {body}
+      {inner}
     </Pressable>
   );
 }

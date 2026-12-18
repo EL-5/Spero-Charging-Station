@@ -10,6 +10,7 @@ import { Screen } from '@/components/screen';
 import { Figure, Label } from '@/components/type';
 import { useCharge } from '@/hooks/use-charge';
 import { useDriver } from '@/hooks/use-driver';
+import { useNotices } from '@/hooks/use-notices';
 import { useHistory } from '@/hooks/use-history';
 import { useSites } from '@/hooks/use-sites';
 import { ghs, kwh as fmtKwh } from '@/lib/money';
@@ -32,6 +33,7 @@ export function Home() {
   const { sites, loading, error } = useSites();
   const { charge, open, kwh, soc, stale, estimate, kw } = useCharge();
   const { months } = useHistory();
+  const { unread } = useNotices();
 
   const month = months[0];
   const freeNow = sites.reduce((n, s) => n + (s.free ?? 0), 0);
@@ -43,7 +45,12 @@ export function Home() {
         <AppBar
           right={
             <>
-              <IconButton name="bell" label="Notifications" onPress={() => router.push('/notifications')} />
+              <IconButton
+                name="bell"
+                label="Notifications"
+                badge={unread || undefined}
+                onPress={() => router.push('/notifications')}
+              />
               <IconButton name="user" label="Profile and settings" onPress={() => router.push('/settings')} />
             </>
           }
