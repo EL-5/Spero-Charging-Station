@@ -20,3 +20,5 @@ console/.next/
 console/node_modules/
 console/.env.local
 console/AGENTS.md
+console/tsconfig.tsbuildinfo
+console/next-env.d.ts
