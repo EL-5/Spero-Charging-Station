@@ -44,6 +44,11 @@ export function Screen({
     paddingTop: head ? 0 : insets.top + space['4'],
     paddingBottom: dock || tabs ? space['6'] : insets.bottom + space['6'],
     paddingHorizontal: bleed ? 0 : space.gutter,
+    // A short screen fills the viewport rather than stopping halfway down and
+    // leaving a third of the phone empty under it. Anything a screen wants
+    // pushed to the bottom can then say marginTop:'auto' and mean it; long
+    // screens are unaffected, because flexGrow only ever grows.
+    flexGrow: 1,
   };
 
   const body = scroll ? (

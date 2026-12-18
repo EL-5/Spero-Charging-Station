@@ -161,16 +161,23 @@ export function Home() {
         {error ? <View style={styles.gap}><Tip kind="bad" icon="alert">{error}</Tip></View> : null}
       </View>
 
-      <Board top>
-        <Cell label="GHS in wallet" value={ghs(wallet?.balance)} tone="money" />
-        <Cell label="Charged this month" value={fmtKwh(month?.kwh, 1)} unit="kWh" />
-      </Board>
+      {/* The standing figures sit at the FOOT of the screen, not wherever the
+          station list happens to end. On a phone with three stations that left
+          a third of the display empty beneath them, which read as a page that
+          had failed to finish loading. */}
+      <View style={styles.foot}>
+        <Board top>
+          <Cell label="GHS in wallet" value={ghs(wallet?.balance)} tone="money" />
+          <Cell label="Charged this month" value={fmtKwh(month?.kwh, 1)} unit="kWh" />
+        </Board>
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   pad: { paddingHorizontal: space.gutter, paddingTop: space['4'], gap: space['3'] },
+  foot: { marginTop: 'auto', paddingTop: space['6'] },
   half: { flex: 1 },
   gap: { marginTop: space['3'] },
 });

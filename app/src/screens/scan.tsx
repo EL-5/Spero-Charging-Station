@@ -1,17 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 
 import { Flag, Group, GroupHead, ListRow, Tip } from '@/components/bits';
 import { Button } from '@/components/button';
 import { Dock, NavBar } from '@/components/chrome';
-import { Icon } from '@/components/icon';
+import { Scanner } from '@/components/scanner';
 import { Screen } from '@/components/screen';
-import { Words } from '@/components/type';
+import { Label, Words } from '@/components/type';
 import { useBay } from '@/hooks/use-bays';
-import { useStill } from '@/hooks/use-still';
 import { useTariff } from '@/hooks/use-tariff';
 import { useTokens } from '@/hooks/use-theme';
+import { bayFromCode, tidyBayId } from '@/lib/bay-code';
 import { ghs } from '@/lib/money';
 import { space } from '@/theme';
 
@@ -25,14 +25,105 @@ import { space } from '@/theme';
  *
  * It leads to STARTING, never straight to a live session — nothing here knows
  * whether the charger will answer.
+ *
+ * THREE STATES, one screen: looking through the camera, typing the id by hand,
+ * and confirming the bay once either of those has produced one. Arriving with a
+ * ?bay= parameter (from the map, a site, a saved station) skips straight to the
+ * third — picking a bay from a list and then being asked to photograph it would
+ * be absurd.
  */
 export function Scan() {
   const t = useTokens();
-  const { bay: bayId } = useLocalSearchParams<{ bay?: string }>();
-  const { bay } = useBay(bayId);
+  const { bay: param } = useLocalSearchParams<{ bay?: string }>();
+
+  const [picked, setPicked] = useState<string | null>(param ?? null);
+  const [typing, setTyping] = useState(false);
+  const [typed, setTyped] = useState('');
+
+  const { bay } = useBay(picked ?? undefined);
   const { tariff } = useTariff();
 
   const ready = bay?.public_state === 'free';
+  const typedBay = bayFromCode(typed);
+
+  /* LOOKING, or TYPING. Both end the same way: a validated bay id and the
+     confirmation below. Neither navigates on its own — the driver sees which
+     bay they landed on and presses Start themselves, because a scanner that
+     starts charging the instant it reads a sticker is a scanner that charges
+     the wrong car. */
+  if (!picked) {
+    return (
+      <Screen
+        head={
+          <NavBar
+            title={typing ? 'Type the bay ID' : 'Scan the bay'}
+            onBack={() => (typing ? setTyping(false) : router.back())}
+          />
+        }
+        dock={
+          typing ? (
+            <Dock>
+              <Button
+                label="Continue"
+                tone="ink"
+                disabled={!typedBay}
+                onPress={() => typedBay && setPicked(typedBay)}
+              />
+              <View style={styles.centre}>
+                <Button label="Use the camera" tone="quiet" onPress={() => setTyping(false)} />
+              </View>
+            </Dock>
+          ) : (
+            <Dock>
+              <View style={styles.centre}>
+                <Button
+                  label="Type the bay ID instead"
+                  tone="quiet"
+                  onPress={() => setTyping(true)}
+                />
+              </View>
+            </Dock>
+          )
+        }
+      >
+        <Tip icon="plug">
+          Plug the cable into your car first. Push it in until it clicks and the car holds it.
+          Scanning before the cable is in will not start anything.
+        </Tip>
+
+        {typing ? (
+          <View style={styles.gap}>
+            <Label variant="lab">Bay ID</Label>
+            <TextInput
+              value={typed}
+              onChangeText={(v) => setTyped(tidyBayId(v))}
+              placeholder="SPR-ACC-01"
+              placeholderTextColor={t['ink-dis']}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              autoFocus
+              maxLength={12}
+              style={[styles.entry, { color: t.ink, borderBottomColor: t['rule-2'] }]}
+              accessibilityLabel="Bay ID, as printed under the code"
+              onSubmitEditing={() => typedBay && setPicked(typedBay)}
+            />
+            <Words variant="note" style={styles.under}>
+              It is printed under the square code on the front of the unit, in the same ink —
+              three letters for the station and two digits for the bay.
+            </Words>
+          </View>
+        ) : (
+          <>
+            <Scanner onCode={setPicked} onNoCamera={() => setTyping(true)} />
+            <Words variant="note" style={styles.under}>
+              The code is printed on the front of the unit, above the cable holster. Hold the
+              phone about a hand&apos;s width away. It reads in sunlight.
+            </Words>
+          </>
+        )}
+      </Screen>
+    );
+  }
 
   return (
     <Screen
@@ -47,15 +138,31 @@ export function Scan() {
                 tone="act"
                 sub={tariff ? `${ghs(tariff.energy_per_kwh)} GHS / kWh` : undefined}
                 onPress={() =>
-                  router.push({ pathname: '/starting', params: { bay: bayId ?? '' } })
+                  router.push({ pathname: '/starting', params: { bay: picked } })
                 }
               />
               <View style={styles.centre}>
-                <Button label="Type the bay ID instead" tone="quiet" onPress={() => router.back()} />
+                <Button
+                  label="Scan a different bay"
+                  tone="quiet"
+                  onPress={() => {
+                    setPicked(null);
+                    setTyped('');
+                    setTyping(false);
+                  }}
+                />
               </View>
             </>
           ) : (
-            <Button label="Find another bay" tone="line" onPress={() => router.back()} />
+            <Button
+              label="Scan a different bay"
+              tone="line"
+              onPress={() => {
+                setPicked(null);
+                setTyped('');
+                setTyping(false);
+              }}
+            />
           )}
         </Dock>
       }
@@ -65,22 +172,6 @@ export function Scan() {
         before the cable is in will not start anything.
       </Tip>
 
-      <View
-        style={[styles.viewfinder, { borderColor: t['rule-2'], backgroundColor: t['paper-lo'] }]}
-        accessibilityRole="image"
-        accessibilityLabel="Camera viewfinder. Point it at the code on the front of the unit."
-      >
-        <Icon name="qr" size={120} color={t['ink-3']} />
-        <View style={[styles.corner, styles.tl, { borderColor: t.ink }]} />
-        <View style={[styles.corner, styles.tr, { borderColor: t.ink }]} />
-        <View style={[styles.corner, styles.bl, { borderColor: t.ink }]} />
-        <View style={[styles.corner, styles.br, { borderColor: t.ink }]} />
-        <Sweep colour={t.ink} />
-      </View>
-      <Words variant="note" style={styles.under}>
-        The code is printed on the front of the unit, above the cable holster. Hold the phone about a
-        hand&apos;s width away. It reads in sunlight.
-      </Words>
 
       <GroupHead title="The bay you picked" />
       <Group>
@@ -116,74 +207,16 @@ export function Scan() {
 }
 
 
-/* ── the sweep ────────────────────────────────────────────────────────
-   One graduation travelling the frame, capped at both ends the way every
-   other graduation in this product is. A camera has no component in this
-   system, so the viewfinder is built from the ones it does have; this is
-   the only thing on the screen that moves, and like every animation here it
-   stops for anyone who has asked the phone for less motion. */
-
-function Sweep({ colour }: { colour: string }) {
-  const [h, setH] = useState(0);
-  const still = useStill();
-  const y = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    if (still || !h) return undefined;
-    const leg = (to: number) =>
-      Animated.timing(y, {
-        toValue: to,
-        duration: 1300,
-        easing: Easing.inOut(Easing.cubic),
-        useNativeDriver: true,
-      });
-    const loop = Animated.loop(Animated.sequence([leg(1), leg(0)]));
-    loop.start();
-    return () => loop.stop();
-  }, [still, h, y]);
-
-  const top = h * 0.08;
-  const travel = h * 0.84;
-
-  return (
-    <View
-      style={StyleSheet.absoluteFill}
-      pointerEvents="none"
-      onLayout={(e) => setH(e.nativeEvent.layout.height)}
-    >
-      <Animated.View
-        style={[
-          styles.sweep,
-          { backgroundColor: colour, top: still ? h / 2 : top },
-          still ? null : { transform: [{ translateY: y.interpolate({ inputRange: [0, 1], outputRange: [0, travel] }) }] },
-        ]}
-      >
-        <View style={[styles.sweepCap, styles.capL, { backgroundColor: colour }]} />
-        <View style={[styles.sweepCap, styles.capR, { backgroundColor: colour }]} />
-      </Animated.View>
-    </View>
-  );
-}
-
-const CORNER = 26;
 
 const styles = StyleSheet.create({
-  sweep: { position: 'absolute', left: 0, right: 0, height: 2 },
-  sweepCap: { position: 'absolute', top: -4, width: 2, height: 10 },
-  capL: { left: 0 },
-  capR: { right: 0 },
-  viewfinder: {
-    marginTop: space['6'],
-    aspectRatio: 1,
-    borderWidth: StyleSheet.hairlineWidth * 2,
-    alignItems: 'center',
-    justifyContent: 'center',
+  entry: {
+    fontFamily: 'AzeretMono_700Bold',
+    fontSize: 30,
+    letterSpacing: 2,
+    paddingVertical: space['3'],
+    borderBottomWidth: 2,
+    marginTop: space['2'],
   },
-  corner: { position: 'absolute', width: CORNER, height: CORNER, borderWidth: 2 },
-  tl: { top: -1, left: -1, borderRightWidth: 0, borderBottomWidth: 0 },
-  tr: { top: -1, right: -1, borderLeftWidth: 0, borderBottomWidth: 0 },
-  bl: { bottom: -1, left: -1, borderRightWidth: 0, borderTopWidth: 0 },
-  br: { bottom: -1, right: -1, borderLeftWidth: 0, borderTopWidth: 0 },
   under: { marginTop: space['3'] },
   gap: { marginTop: space['5'] },
   centre: { flexDirection: 'row', justifyContent: 'center' },

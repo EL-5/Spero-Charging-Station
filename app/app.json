@@ -38,6 +38,12 @@
           "isIosBackgroundLocationEnabled": false,
           "isAndroidBackgroundLocationEnabled": false
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "SPERO uses the camera only to read the code printed on a charging bay, so it knows which bay you are at. Nothing is recorded and no image leaves your phone."
+        }
       ]
     ],
     "scheme": "sperocharge",
