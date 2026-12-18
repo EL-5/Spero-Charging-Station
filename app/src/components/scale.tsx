@@ -1,7 +1,8 @@
-import { StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 
 import { useHasAct } from '@/components/act';
 import { Label } from '@/components/type';
+import { useEased } from '@/hooks/use-eased';
 import { useTokens } from '@/hooks/use-theme';
 import { fields } from '@/theme';
 import { space } from '@/theme';
@@ -15,6 +16,9 @@ import { space } from '@/theme';
  *   · a datum at the limit setpoint, crossing the track so it reads as a
  *     setpoint and not as a second fill
  *   · the reading labelled at the head of the fill, where a needle would be
+ *   · the fill and its head glide to each new reading over `motion.state`;
+ *     the datum does not, because it tracks a finger on the limit slider and
+ *     anything that lags behind a finger reads as a dropped touch
  *   · numerals at 0 / 20 / 40 / 60 / 80 / 100
  *
  * The track is bounded by a drawn rule in both themes, so the boundary rather
@@ -54,6 +58,13 @@ export function Scale({
   const pct = Math.max(0, Math.min(100, value));
   const set = setpoint == null ? null : Math.max(0, Math.min(100, setpoint));
 
+  // The travelled position: one animated value drives both the fill's width
+  // and the head's offset, so the label can never part company with the fill.
+  const travelled = useEased(pct).interpolate({
+    inputRange: [0, 100],
+    outputRange: ['0%', '100%'],
+  });
+
   const fill = onField
     ? fields['on-field']
     : state === 'bad'
@@ -85,18 +96,20 @@ export function Scale({
       accessibilityLabel={label}>
       {head ? (
         <View style={styles.headRow}>
-          <View style={[styles.headAt, { left: `${pct}%` }]}>
+          <Animated.View style={[styles.headAt, { left: travelled }]}>
             <Label variant="lab_sm" style={{ color: headInk }}>
               {head}
             </Label>
-          </View>
+          </Animated.View>
         </View>
       ) : (
         <View style={styles.headRow} />
       )}
 
       <View style={[styles.track, { backgroundColor: plate, borderColor: rule }]}>
-        <View style={[styles.fill, { width: `${pct}%`, backgroundColor: fill }]} />
+        <Animated.View
+          style={[styles.fill, { width: travelled, backgroundColor: fill }]}
+        />
       </View>
 
       {set != null ? (

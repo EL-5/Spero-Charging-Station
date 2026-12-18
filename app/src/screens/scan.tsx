@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 
 import { Flag, Group, GroupHead, ListRow, Tip } from '@/components/bits';
 import { Button } from '@/components/button';
@@ -9,6 +9,7 @@ import { Icon } from '@/components/icon';
 import { Screen } from '@/components/screen';
 import { Words } from '@/components/type';
 import { useBay } from '@/hooks/use-bays';
+import { useStill } from '@/hooks/use-still';
 import { useTariff } from '@/hooks/use-tariff';
 import { useTokens } from '@/hooks/use-theme';
 import { ghs } from '@/lib/money';
@@ -119,25 +120,13 @@ export function Scan() {
    One graduation travelling the frame, capped at both ends the way every
    other graduation in this product is. A camera has no component in this
    system, so the viewfinder is built from the ones it does have; this is
-   the only thing on the screen that moves, and it stops moving for anyone
-   who has asked the phone for less motion. */
+   the only thing on the screen that moves, and like every animation here it
+   stops for anyone who has asked the phone for less motion. */
 
 function Sweep({ colour }: { colour: string }) {
   const [h, setH] = useState(0);
-  const [still, setStill] = useState(false);
+  const still = useStill();
   const y = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    let live = true;
-    AccessibilityInfo.isReduceMotionEnabled().then((r) => {
-      if (live) setStill(r);
-    });
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setStill);
-    return () => {
-      live = false;
-      sub.remove();
-    };
-  }, []);
 
   useEffect(() => {
     if (still || !h) return undefined;
