@@ -12,6 +12,8 @@ import { useCharge } from '@/hooks/use-charge';
 import { useDriver } from '@/hooks/use-driver';
 import { useNotices } from '@/hooks/use-notices';
 import { useHistory } from '@/hooks/use-history';
+import { useWhere } from '@/hooks/use-where';
+import { fmtKm, wayTo } from '@/lib/distance';
 import { useSites } from '@/hooks/use-sites';
 import { ghs, kwh as fmtKwh } from '@/lib/money';
 import { space } from '@/theme';
@@ -37,7 +39,15 @@ export function Home() {
 
   const month = months[0];
   const freeNow = sites.reduce((n, s) => n + (s.free ?? 0), 0);
-  const nearest = sites.slice(0, 3);
+
+  /* NEAREST MEANS NEAREST. While the phone's position is unknown the list
+     keeps the order the database gave it rather than claiming a ranking it
+     cannot justify. */
+  const { at } = useWhere();
+  const nearest = [...sites]
+    .map((s) => ({ s, ...wayTo(at, s) }))
+    .sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity))
+    .slice(0, 3);
 
   return (
     <Screen
@@ -112,12 +122,16 @@ export function Home() {
           right={<Button label="All stations" tone="quiet" onPress={() => router.push('/map')} />}
         />
         <Group>
-          {nearest.map((s) => (
+          {nearest.map(({ s, km, mins }) => (
             <ListRow
               key={s.site_id}
               icon="pin"
               title={s.name ?? '—'}
-              sub={[s.area, s.power_ceiling_kw ? `${s.power_ceiling_kw} kW` : null]
+              sub={[
+                km != null ? `${fmtKm(km)} km` : s.area,
+                mins != null ? `${mins} min` : null,
+                s.power_ceiling_kw ? `${s.power_ceiling_kw} kW` : null,
+              ]
                 .filter(Boolean)
                 .join(' · ')}
               accessibilityLabel={`${s.name}, ${s.free ?? 0} of ${s.total ?? 0} bays free`}

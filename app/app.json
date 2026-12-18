@@ -28,7 +28,16 @@
     "plugins": [
       "expo-router",
       "expo-font",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "SPERO uses your location only to show how far each charging station is and how long it takes to get there. It is never stored and never shared.",
+          "locationWhenInUsePermission": "SPERO uses your location only to show how far each charging station is and how long it takes to get there. It is never stored and never shared.",
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false
+        }
+      ]
     ],
     "scheme": "sperocharge",
     "newArchEnabled": true,

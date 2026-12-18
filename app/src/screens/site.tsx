@@ -13,6 +13,8 @@ import { useFavourites } from '@/hooks/use-notices';
 import { useSites } from '@/hooks/use-sites';
 import { useTariff } from '@/hooks/use-tariff';
 import { ghs } from '@/lib/money';
+import { useWhere } from '@/hooks/use-where';
+import { ACCRA_KMH, fmtKm, wayTo } from '@/lib/distance';
 import { space } from '@/theme';
 
 /**
@@ -27,6 +29,7 @@ import { space } from '@/theme';
 export function Site({ code }: { code: string }) {
   const { bays, loading, error, reload } = useBays(code);
   const { sites } = useSites();
+  const { at } = useWhere();
   const { tariff } = useTariff();
   const { siteIds, toggle } = useFavourites();
 
@@ -132,6 +135,11 @@ export function Site({ code }: { code: string }) {
       <GroupHead title="This site" />
       <Group>
         <Fact label="Fastest bay" value={ceiling ? ceiling.toFixed(0) : '—'} unit="kW" />
+        <Fact
+          label="Distance"
+          value={fmtKm(wayTo(at, site).km)}
+          unit={wayTo(at, site).mins != null ? `km · ${wayTo(at, site).mins} min` : 'km'}
+        />
         <Fact label="Sockets" value={sockets || '—'} />
         <Fact label="Bays" value={`${bays.length}`} />
       </Group>

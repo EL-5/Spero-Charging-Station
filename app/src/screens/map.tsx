@@ -14,6 +14,8 @@ import { useSites, type SiteRow } from '@/hooks/use-sites';
 import { useTariff } from '@/hooks/use-tariff';
 import { useTokens } from '@/hooks/use-theme';
 import { ghs } from '@/lib/money';
+import { useWhere } from '@/hooks/use-where';
+import { fmtKm, wayTo } from '@/lib/distance';
 import { TAP, radius, space } from '@/theme';
 
 /**
@@ -34,6 +36,7 @@ type FilterKey = 'free' | 'fast' | 'open24';
 export function Map() {
   const t = useTokens();
   const { sites, loading, error, reload } = useSites();
+  const { at } = useWhere();
   const { tariff } = useTariff();
   const [on, setOn] = useState<FilterKey[]>(['free']);
   const [selected, setSelected] = useState<string | null>(null);
@@ -154,7 +157,13 @@ export function Map() {
             key={s.site_id}
             icon="pin"
             title={s.name ?? '—'}
-            sub={[s.code, s.area].filter(Boolean).join(' · ')}
+            sub={[
+              s.code,
+              wayTo(at, s).km != null ? `${fmtKm(wayTo(at, s).km)} km` : s.area,
+              s.power_ceiling_kw ? `${s.power_ceiling_kw} kW` : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
             onPress={() => setSelected(s.site_id)}
             accessibilityLabel={`${s.name}, ${s.free ?? 0} of ${s.total ?? 0} free`}
             right={

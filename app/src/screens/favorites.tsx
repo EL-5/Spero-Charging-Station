@@ -8,6 +8,8 @@ import { Screen } from '@/components/screen';
 import { Figure, Label, Words } from '@/components/type';
 import { useFavourites } from '@/hooks/use-notices';
 import { useSites } from '@/hooks/use-sites';
+import { useWhere } from '@/hooks/use-where';
+import { fmtKm, wayTo } from '@/lib/distance';
 import { space } from '@/theme';
 
 function now(): string {
@@ -33,6 +35,7 @@ function now(): string {
 export function Favorites() {
   const { sites, loading } = useSites();
   const { siteIds, toggle } = useFavourites();
+  const { at } = useWhere();
 
   const saved = sites.filter((s) => siteIds.includes(s.site_id));
   const rest = sites.filter((s) => !siteIds.includes(s.site_id));
@@ -89,7 +92,13 @@ export function Favorites() {
               <ListRow
                 key={s.site_id}
                 title={s.name ?? '—'}
-                sub={`${s.power_ceiling_kw ?? '—'} kW · ${hours(s)}`}
+                sub={[
+                  wayTo(at, s).km != null ? `${fmtKm(wayTo(at, s).km)} km` : null,
+                  `${s.power_ceiling_kw ?? '—'} kW`,
+                  hours(s),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
                 onPress={() =>
                   s.code ? router.push({ pathname: '/site/[code]', params: { code: s.code } }) : undefined
                 }
@@ -125,7 +134,13 @@ export function Favorites() {
           <ListRow
             key={s.site_id}
             title={s.name ?? '—'}
-            sub={`${s.power_ceiling_kw ?? '—'} kW · ${hours(s)}`}
+            sub={[
+                  wayTo(at, s).km != null ? `${fmtKm(wayTo(at, s).km)} km` : null,
+                  `${s.power_ceiling_kw ?? '—'} kW`,
+                  hours(s),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
             onPress={() =>
               s.code ? router.push({ pathname: '/site/[code]', params: { code: s.code } }) : undefined
             }

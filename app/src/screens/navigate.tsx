@@ -11,10 +11,11 @@ import { useBays } from '@/hooks/use-bays';
 import { useSites } from '@/hooks/use-sites';
 import { useTariff } from '@/hooks/use-tariff';
 import { ghs } from '@/lib/money';
+import { useWhere } from '@/hooks/use-where';
+import { ACCRA_KMH, fmtKm, wayTo } from '@/lib/distance';
 import { space } from '@/theme';
 
 /** Accra traffic averages about this. A route engine would know better. */
-const CITY_KMH = 24;
 
 function hhmm(d: Date): string {
   return d.toLocaleTimeString('en-GH', { hour: '2-digit', minute: '2-digit', hour12: false });
@@ -36,9 +37,13 @@ export function Navigate() {
   const site = sites.find((s) => s.code === code);
   const free = bays.filter((b) => b.public_state === 'free').length;
 
-  // No distance in the database — sites carry no coordinates yet, so there is
-  // nothing to measure from. Saying so beats inventing a kilometre figure.
-  const known = site?.lat != null && site?.lon != null;
+  /* THE ONLY TWO DERIVED FIGURES IN THE PRODUCT. There is no routing service
+     here: the distance is the straight line, and the time is that line at the
+     speed Accra actually moves — which the screen states, so nobody mistakes
+     it for a route. Either end being unknown gives dashes, not a guess. */
+  const { at, denied } = useWhere();
+  const { km, mins } = wayTo(at, site);
+  const positioned = site?.lat != null && site?.lon != null;
 
   return (
     <Screen
@@ -55,14 +60,18 @@ export function Navigate() {
       }
     >
       <Lede
-        label={known ? `Drive time · at ${CITY_KMH} km/h` : 'Drive time'}
-        value={known ? '—' : '—'}
+        label={mins != null ? `Drive time · ${fmtKm(km)} km away` : 'Drive time'}
+        value={mins != null ? `${mins}` : '—'}
         unit="min"
       />
       <Words variant="note">
-        {known
-          ? `At ${CITY_KMH} km/h, which is what Accra traffic averages. SPERO does not give turn-by-turn — open your phone's maps for that.`
-          : 'This site has no coordinates on record yet, so SPERO cannot work out a distance. It will not guess one.'}
+        {mins != null
+          ? `Straight-line distance at ${ACCRA_KMH} km/h, which is what Accra traffic averages. SPERO does not give turn-by-turn — open your phone's maps for that.`
+          : !positioned
+            ? 'This site has no position on record yet, so SPERO cannot work out a distance. It will not guess one.'
+            : denied
+              ? 'SPERO does not know where this phone is, so there is no distance to work out. Turn location on for SPERO and this fills in.'
+              : 'Finding where this phone is…'}
       </Words>
 
       <GroupHead title="On arrival" />
