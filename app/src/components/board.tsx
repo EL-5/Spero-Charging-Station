@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Children, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Figure, Label, Words } from '@/components/type';
@@ -36,9 +36,19 @@ export function Cell({
   );
 }
 
-/** Two to four cells divided by hairlines. */
+/**
+ * Two to four cells divided by hairlines.
+ *
+ * The hairlines are the point and they were missing: every cell sat flush
+ * against the next with no rule between them, and the first one began at the
+ * very edge of the screen, so a wallet balance ran into the bezel. The
+ * prototype rules each cell off from its neighbour and gives the first the
+ * page's own gutter — `.board .cell` and `.board .cell:first-child`. Without
+ * that this is not a board, it is two figures that happen to be side by side.
+ */
 export function Board({ children, top = false }: { children: ReactNode; top?: boolean }) {
   const t = useTokens();
+  const cells = Children.toArray(children).filter(Boolean);
   return (
     <View
       style={[
@@ -47,7 +57,19 @@ export function Board({ children, top = false }: { children: ReactNode; top?: bo
         top ? { borderTopWidth: 2, borderTopColor: t.ink } : null,
       ]}
     >
-      {children}
+      {cells.map((cell, i) => (
+        <View
+          key={i}
+          style={[
+            styles.slot,
+            i === 0
+              ? styles.slotFirst
+              : { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: t.rule },
+          ]}
+        >
+          {cell}
+        </View>
+      ))}
     </View>
   );
 }
@@ -107,6 +129,8 @@ export function StatLine({ items }: { items: { value: string; unit?: string }[] 
 const styles = StyleSheet.create({
   board: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth * 2 },
   cell: { flex: 1, paddingVertical: space['3'], minWidth: 0 },
+  slot: { flex: 1, minWidth: 0, paddingLeft: space['4'] },
+  slotFirst: { paddingLeft: space.gutter },
   cellLabel: { marginTop: space['2'] },
   fact: {
     flexDirection: 'row',

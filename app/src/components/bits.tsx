@@ -149,16 +149,34 @@ export function ListRow({
 
   const face = (
     <>
+      {/* THE PLATE. The prototype draws a row's icon inside a 40 x 40 square
+          bounded by the drawn rule — `.lrow .ic` — not as a bare glyph. It is
+          what gives a list of stations its ruled, instrument look instead of
+          reading as a phone contacts list. */}
       {icon ? (
-        <View style={styles.rowIcon}>
-          <Icon name={icon} size={19} color={disabled ? t['ink-dis'] : t.ink} />
+        <View
+          style={[
+            styles.rowIcon,
+            { borderColor: disabled ? t.rule : t['rule-2'] },
+            disabled ? styles.rowIconOff : null,
+          ]}
+        >
+          <Icon name={icon} size={19} color={disabled ? t['ink-dis'] : t['ink-2']} />
         </View>
       ) : null}
       <View style={styles.rowBody}>
-        <Words variant="name" tone={disabled ? 'ink-dis' : 'ink'} numberOfLines={1}>
+        {/* `.lrow .nm` is 15px, not the 19px `t-name` used for a heading. A
+            row's name is a row's name; at 19 it shouts over the figure beside
+            it and the list stops reading as a board. */}
+        <Text
+          numberOfLines={1}
+          style={[styles.rowName, { color: disabled ? t['ink-dis'] : t.ink }]}
+        >
           {title}
-        </Words>
-        {sub ? <Label variant="lab_sm">{sub}</Label> : null}
+        </Text>
+        {/* `.lrow .sub` is its own rule — 11px mono, .09em, weight 500 — and
+            not the tighter, smaller lab_sm used for a standalone label. */}
+        {sub ? <Text style={[styles.rowSub, { color: t['ink-3'] }]}>{sub}</Text> : null}
         {body ? (
           <Words variant="note" tone="ink-3">
             {body}
@@ -336,7 +354,12 @@ const styles = StyleSheet.create({
 
   ghd: {
     flexDirection: 'row',
-    alignItems: 'baseline',
+    /* The prototype says `align-items:baseline`, and in CSS that lines the
+       heading up with the text inside the action beside it. In React Native a
+       44px tap target does not expose its text baseline that way, so baseline
+       dropped the action half a line low and it read as a wrapped second line.
+       Centring gets the result the prototype's rule is FOR. */
+    alignItems: 'center',
     gap: space['3'],
     paddingTop: space['4'],
     paddingBottom: space['2'],
@@ -353,7 +376,32 @@ const styles = StyleSheet.create({
     paddingVertical: space['3'],
     borderBottomWidth: StyleSheet.hairlineWidth * 2,
   },
-  rowIcon: { width: 24, alignItems: 'center' },
+  rowIcon: {
+    width: 40,
+    height: 40,
+    flexShrink: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+  },
+  rowIconOff: { borderStyle: 'dashed' },
+  rowName: {
+    fontFamily: faces.display,
+    fontWeight: '700',
+    fontSize: 15,
+    lineHeight: 18,
+    letterSpacing: -0.225,
+  },
+  rowSub: {
+    fontFamily: faces.mono,
+    fontWeight: '500',
+    fontSize: 11,
+    lineHeight: 11,
+    letterSpacing: 0.99,
+    textTransform: 'uppercase',
+    fontVariant: ['tabular-nums'],
+    marginTop: space['1'],
+  },
   rowBody: { flex: 1, gap: space['1'] },
   rowRight: { alignItems: 'flex-end', gap: space['1'] },
 
