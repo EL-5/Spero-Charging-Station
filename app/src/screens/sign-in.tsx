@@ -80,7 +80,7 @@ export function SignIn() {
           Enter your phone number
         </Words>
         <Words variant="body">
-          Your number is your SPERO account and your MoMo wallet. We send a five-digit code to
+          Your number is your SPERO account and your MoMo wallet. We send a six-digit code to
           confirm it.
         </Words>
       </View>
@@ -116,7 +116,7 @@ export function SignIn() {
             ? 'A Ghanaian mobile number is 9 digits after +233.'
             : badPrefix
               ? 'That is not a Ghanaian mobile number. Check the first two digits.'
-              : 'We send a five-digit code to this number.'}
+              : 'We send a six-digit code to this number.'}
         </Words>
       </View>
 

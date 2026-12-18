@@ -143,14 +143,18 @@ unless the OTP length is changed at the same time.
    disabled in favour of hooks refers to the Twilio credential fields, not to
    this toggle.
 
-2. **Set the OTP length to 5.** Auth's default is six digits. The design system
-   specifies five, `verify.tsx` draws exactly five cells, and the sign-in screen
-   promises "a five-digit code". If Auth sends six, the driver types the code
-   they were sent into a row that cannot hold it and the Verify button never
-   enables — with nothing anywhere reporting an error.
+2. **Leave the OTP length at 6.** The design system specifies five and
+   Supabase will not issue five: the SMS OTP length has a floor of six, which
+   is a platform limit rather than a setting. Auth generates the code, so Auth
+   decides. The app draws six cells and `send-sms` expects six, so all three
+   agree — but on Auth's number, not ours.
 
-`send-sms` now expects five too, so all three agree. `SPERO_OTP_DIGITS`
-overrides the function's half if that ever changes.
+   The cells are elastic with 52px as their ceiling, because six at the
+   designed width overflows a 390pt screen by two pixels and an iPhone SE by
+   seventeen.
+
+   `SPERO_OTP_DIGITS` overrides the function's half if Auth's floor ever
+   moves.
 
 **The approved sender ID is `SperoCharge`**, confirmed on the Kairos portal and
 set as `KAIROS_SENDER_ID`. Eleven characters, which is the ceiling for an

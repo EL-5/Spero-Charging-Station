@@ -107,7 +107,13 @@ export function Otp({
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: space['2'] },
   digit: {
-    width: 52,
+    /* SIX cells, not five, and six at the designed 52px overflows a 390pt
+       screen by two pixels — and an iPhone SE by seventeen. So the cell is
+       elastic with the designed width as its ceiling: it holds 52 wherever
+       there is room and gives way where there is not, rather than pushing a
+       digit off the edge of the phone. */
+    flex: 1,
+    maxWidth: 52,
     height: 60,
     borderBottomWidth: 2,
     textAlign: 'center',
