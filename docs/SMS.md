@@ -125,3 +125,33 @@ Spero's SMS balance a cedi at a time, so before launch:
 * watch the Kairos balance — the package exposes
   `/external/account/balance`, and the console's Today screen is the right
   place for it to appear once that screen exists.
+
+
+---
+
+## Turning it on, and the two settings that must agree
+
+Everything above is configured and verified. Sign-up stays blocked until the
+Phone provider itself is enabled, and it will break on the first real code
+unless the OTP length is changed at the same time.
+
+**Supabase dashboard → Authentication → Sign In / Providers → Phone**
+
+1. **Enable the Phone provider.** Without it Auth refuses `POST /otp` outright
+   with `phone_provider_disabled` — "400: Unsupported phone provider" — and the
+   SMS hook is never called at all. The banner saying SMS provider settings are
+   disabled in favour of hooks refers to the Twilio credential fields, not to
+   this toggle.
+
+2. **Set the OTP length to 5.** Auth's default is six digits. The design system
+   specifies five, `verify.tsx` draws exactly five cells, and the sign-in screen
+   promises "a five-digit code". If Auth sends six, the driver types the code
+   they were sent into a row that cannot hold it and the Verify button never
+   enables — with nothing anywhere reporting an error.
+
+`send-sms` now expects five too, so all three agree. `SPERO_OTP_DIGITS`
+overrides the function's half if that ever changes.
+
+**The approved sender ID is `SperoCharge`**, confirmed on the Kairos portal and
+set as `KAIROS_SENDER_ID`. Eleven characters, which is the ceiling for an
+alphanumeric sender on the Ghanaian networks.

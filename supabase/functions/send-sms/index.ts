@@ -16,7 +16,7 @@
 // Configure (never commit these):
 //   supabase secrets set KAIROS_API_KEY=...        from the Kairos portal
 //   supabase secrets set KAIROS_API_SECRET=...     from the Kairos portal
-//   supabase secrets set KAIROS_SENDER_ID=SPERO    approved on the portal
+//   supabase secrets set KAIROS_SENDER_ID=SperoCharge   approved on the portal
 //   supabase secrets set SEND_SMS_HOOK_SECRET=v1,whsec_...   from Supabase
 //
 // See docs/SMS.md.
@@ -28,7 +28,14 @@ const KAIROS_URL = 'https://api.kairosafrika.com/v1/external/sms/quick';
 
 /** How many digits Auth is configured to generate. The app draws exactly this
  *  many cells, so the two must agree — see docs/SMS.md. */
-const EXPECTED_DIGITS = Number(Deno.env.get('SPERO_OTP_DIGITS') ?? '6');
+/* FIVE, because that is what the design system specifies and what the app
+   draws. Supabase Auth's own default is SIX, so Auth has to be set to five as
+   well — if the two disagree the driver types the code they were sent into a
+   row of cells that is the wrong length and the Verify button never enables.
+   This default was 6 and the app has always been 5, which would have failed on
+   the very first real code. SPERO_OTP_DIGITS overrides it if that ever
+   changes. */
+const EXPECTED_DIGITS = Number(Deno.env.get('SPERO_OTP_DIGITS') ?? '5');
 
 type HookPayload = {
   user?: { phone?: string };
