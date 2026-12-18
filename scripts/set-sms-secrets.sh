@@ -55,7 +55,7 @@ if [[ ! -s "$ENVF" ]]; then
 fi
 
 say "Setting $(wc -l < "$ENVF" | tr -d ' ') secret(s)"
-supabase secrets set --env-file "$ENVF" --project-ref "$REF"
+supabase secrets set --env-file "$ENVF" --remote="$REF"
 cleanup; trap - EXIT INT TERM
 
 say "Edge Functions take a few seconds to pick up new secrets"

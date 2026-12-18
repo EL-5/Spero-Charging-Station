@@ -33,7 +33,7 @@ case "$CODE" in
     ;;
   500)
     echo "✗ A secret is missing — the body above names which one."
-    echo "  Set it with: supabase secrets set NAME --project-ref $REF"
+    echo "  Set it with: ./scripts/set-sms-secrets.sh"
     ;;
   405)
     echo "✗ The function answered but refused the method. Deployed, but this"
