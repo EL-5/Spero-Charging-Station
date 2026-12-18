@@ -33,7 +33,7 @@ import { space } from '@/theme';
 export function Home() {
   const { driver, wallet } = useDriver();
   const { sites, loading, error } = useSites();
-  const { charge, open, kwh, soc, stale, estimate, kw } = useCharge();
+  const { charge, open, kwh, soc, stale, estimate, kw, minutesTo } = useCharge();
   const { months } = useHistory();
   const { unread } = useNotices();
 
@@ -78,7 +78,12 @@ export function Home() {
           <LiveField
             pct={soc}
             setpoint={driver?.charge_limit_pct ?? null}
-            toGo={stale ? '—' : kw != null ? Math.max(0, Math.round(kw)).toString() : '—'}
+            toGo={(() => {
+              if (stale) return '—';
+              const m = minutesTo(driver?.charge_limit_pct ?? null);
+              return m == null ? '—' : String(m);
+            })()}
+            unit="min"
             eta={stale ? 'no reading' : `to ${driver?.charge_limit_pct ?? 80}%`}
             bay={charge.reference}
           />

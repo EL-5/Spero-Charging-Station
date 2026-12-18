@@ -252,6 +252,72 @@ def _no_error(v):
     return None if v in (None, "", "NoError") else v
 
 
+# ═════════════════════ one MeterValues entry, flattened ════════════════════
+
+# OCPP 1.6 names its measurands in full, and a sampledValue with no measurand
+# at all means the energy register — the specification says so, and chargers
+# rely on it. Anything not in this table is kept in `raw` and not pivoted.
+MEASURANDS = {
+    "Energy.Active.Import.Register": "energy_wh",
+    "Power.Active.Import":           "power_w",
+    "SoC":                           "soc",
+    "Voltage":                       "voltage_v",
+    "Current.Import":                "current_a",
+    "Temperature":                   "temp_c",
+}
+
+# A charger may report energy in Wh or kWh and power in W or kW, and the unit
+# is the only thing that says which. Reading kWh as Wh understates a charge by
+# a thousand times, so there is no default: an unrecognised unit is dropped.
+SCALE = {
+    "energy_wh": {"Wh": 1, "kWh": 1000, "varh": None, "kvarh": None},
+    "power_w":   {"W": 1, "kW": 1000, "VA": None, "kVA": None,
+                  "var": None, "kvar": None},
+}
+
+
+def pivot_sampled(samples: list) -> dict:
+    """Turn a list of sampledValue readings into one row.
+
+    Only the main connector's own readings are taken. A 1.6J frame may carry
+    per-phase values and a reading for the charger's own supply (location
+    "Inlet" or "EV"); for the figures this product shows, the one that counts
+    is the outlet, which is the reading with no phase and no location or
+    location "Outlet".
+    """
+    row: dict = {}
+    for sv in samples:
+        if not isinstance(sv, dict):
+            continue
+        if sv.get("phase"):
+            continue                                  # a phase, not the total
+        if sv.get("location") not in (None, "Outlet"):
+            continue
+        key = MEASURANDS.get(sv.get("measurand") or "Energy.Active.Import.Register")
+        if key is None:
+            continue
+        try:
+            value = float(sv.get("value"))
+        except (TypeError, ValueError):
+            continue
+        unit = sv.get("unit")
+        if key in SCALE:
+            factor = SCALE[key].get(unit, 1 if unit is None else None)
+            if factor is None:
+                continue                              # a unit we will not guess at
+            value *= factor
+        if key in ("energy_wh", "power_w", "soc"):
+            row[key] = int(round(value))
+        else:
+            row[key] = round(value, 1)
+    # A register that is negative is a charger exporting or a parse that went
+    # wrong; either way it is not something to put under a bill.
+    if row.get("energy_wh") is not None and row["energy_wh"] < 0:
+        row.pop("energy_wh")
+    if row.get("soc") is not None and not 0 <= row["soc"] <= 100:
+        row.pop("soc")
+    return row
+
 # ════════════════════════════ the mirror ═══════════════════════════════════
 
 class Mirror:
@@ -268,6 +334,8 @@ class Mirror:
         self.q: asyncio.Queue = asyncio.Queue(maxsize=depth)
         self.dropped = 0
         self.written = 0
+        # readings that arrived before there was a session to hang them on
+        self.unplaced = 0
 
     def offer(self, cp_id: str, action: str, payload: dict) -> None:
         if action not in MIRRORED:
@@ -296,12 +364,17 @@ class Mirror:
                 self.q.task_done()
 
     async def _write(self, cp_id: str, action: str, payload: dict) -> None:
-        # Only connector_state is cheap enough and useful enough to push on every
-        # frame. Sessions are SteVe's to open and close — mirroring those from
-        # here would race the transaction ids it assigns, so sync-steve brings
-        # them over once SteVe has settled them.
-        if action != "StatusNotification":
-            return
+        # Sessions are SteVe's to open and close — mirroring those from here
+        # would race the transaction ids it assigns, so reconciliation brings
+        # them over once SteVe has settled them. Bay state and readings are
+        # different: both are cheap, both are wanted within the second, and
+        # neither decides anything about money.
+        if action == "StatusNotification":
+            await self._bay_state(cp_id, payload)
+        elif action == "MeterValues":
+            await self._meter_values(cp_id, payload)
+
+    async def _bay_state(self, cp_id: str, payload: dict) -> None:
         connector = int(payload.get("connectorId", 0))
         if connector == 0:
             return                                     # the unit, not a bay
@@ -313,6 +386,49 @@ class Mirror:
                        else payload.get("errorCode"),
             "p_as_at": payload.get("timestamp") or now(),
         })
+
+    async def _meter_values(self, cp_id: str, payload: dict) -> None:
+        """One MeterValues frame, flattened into one row per timestamp.
+
+        THIS IS WHY EVERY LIVE FIGURE IN THE APP WAS A DASH. The frames were
+        already arriving here and were already being dropped on the floor.
+
+        A 1.6J frame carries a list of meterValue entries, each with its own
+        timestamp and a list of sampledValue readings — one per measurand. The
+        app wants a row, not a list of measurands, so they are pivoted here and
+        the whole original goes into `raw` so nothing is lost by the pivot.
+        """
+        connector = int(payload.get("connectorId", 0))
+        if connector == 0:
+            return                                     # the unit, not a bay
+        tx = payload.get("transactionId")
+        for entry in payload.get("meterValue") or []:
+            if not isinstance(entry, dict):
+                continue
+            row = pivot_sampled(entry.get("sampledValue") or [])
+            if not row:
+                continue                                # nothing we understand
+            out = await self.rpc("shim_meter_value", {
+                "p_charge_point":   cp_id,
+                "p_connector":      connector,
+                "p_transaction_id": int(tx) if tx is not None else None,
+                "p_taken_at":       entry.get("timestamp") or now(),
+                "p_energy_wh":      row.get("energy_wh"),
+                "p_power_w":        row.get("power_w"),
+                "p_soc":            row.get("soc"),
+                "p_voltage_v":      row.get("voltage_v"),
+                "p_current_a":      row.get("current_a"),
+                "p_temp_c":         row.get("temp_c"),
+                "p_raw":            entry,
+            })
+            if isinstance(out, dict) and not out.get("applied"):
+                # Not an error worth raising: a bay still being commissioned, a
+                # session not yet reconciled, a charger with a wrong clock. Say
+                # it once in a while rather than on every reading.
+                self.unplaced += 1
+                if self.unplaced % 25 == 1:
+                    LOG.info("reading not placed (%s so far): %s",
+                             self.unplaced, out.get("reason"))
 
     async def rpc(self, name: str, args: dict) -> Any:
         """Call one of the gateway's SECURITY DEFINER functions."""

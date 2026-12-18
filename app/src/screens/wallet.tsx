@@ -103,6 +103,7 @@ export function Wallet() {
             pct={soc}
             setpoint={null}
             toGo={ghs(estimate)}
+            unit="GHS"
             eta={`pending · ${charge.reference}`}
             bay="Charging now"
           />

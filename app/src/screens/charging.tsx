@@ -40,7 +40,7 @@ function clock(iso: string | null): string {
  * the meaning. Orange is never both things on one screen.
  */
 export function Charging() {
-  const { charge, reading, loading, error, open, stale, ageMs, kwh, kw, soc, estimate, tariff, reload } =
+  const { charge, reading, loading, error, open, stale, ageMs, kwh, kw, soc, estimate, tariff, minutesTo, reload } =
     useCharge();
   const { vehicles } = useGarage();
   const { sites } = useSites();
@@ -114,13 +114,22 @@ export function Charging() {
       <LiveField
         pct={soc}
         setpoint={limit}
-        toGo={kw != null && !stale ? kw.toFixed(1) : '—'}
+        /* Minutes to the limit, from the car's own state of charge and what it
+           is drawing right now. The kilowatts are on the board below; putting
+           them here too would spend the one big figure on the screen saying
+           something twice. */
+        toGo={(() => {
+          if (stale || past) return '—';
+          const m = minutesTo(limit);
+          return m == null ? '—' : String(m);
+        })()}
+        unit="min"
         eta={
           stale
             ? 'no reading yet'
             : past
               ? `past the ${limit}% limit`
-              : `drawing now · to ${limit}%`
+              : `to ${limit}% at ${kw != null ? kw.toFixed(0) : '—'} kW`
         }
         bay={charge?.reference ?? ''}
       />

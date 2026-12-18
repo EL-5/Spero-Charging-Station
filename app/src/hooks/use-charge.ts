@@ -183,7 +183,17 @@ export function useCharge(sessionId?: string) {
   const ageMs = lastAt ? Date.now() - new Date(lastAt).getTime() : null;
   const stale = open && (ageMs === null || ageMs > STALE_AFTER_MS);
 
-  const kwh = charge?.energy_wh != null ? charge.energy_wh / 1000 : null;
+  /* `sessions.energy_wh` is written ONCE, by the close trigger, from the
+     gateway's own stop reading. During a charge it is null — so until now
+     "Delivered" was a dash for the whole of every session, even with readings
+     arriving. The live figure is the latest register minus the one the charge
+     started at, which is the same arithmetic the close trigger does. */
+  const kwh =
+    charge?.energy_wh != null
+      ? charge.energy_wh / 1000
+      : reading?.energy_wh != null && charge?.meter_start_wh != null
+        ? Math.max(0, reading.energy_wh - charge.meter_start_wh) / 1000
+        : null;
   const kw = reading?.power_w != null ? reading.power_w / 1000 : null;
 
   /**

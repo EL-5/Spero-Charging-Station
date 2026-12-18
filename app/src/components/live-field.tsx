@@ -18,12 +18,18 @@ export function LiveField({
   pct,
   setpoint,
   toGo,
+  /* THE UNIT IS NOT OPTIONAL AND NOT ASSUMED. This slot used to stamp " min"
+     on whatever it was given, which meant home read kilowatts as minutes and
+     the wallet read cedis as minutes. A figure whose unit is decided somewhere
+     other than where the figure comes from is a figure waiting to lie. */
+  unit,
   eta,
   bay,
 }: {
   pct: number | null;
   setpoint: number | null;
   toGo: string;
+  unit: string;
   eta: string;
   bay: string;
 }) {
@@ -52,7 +58,7 @@ export function LiveField({
         <View style={styles.toGo}>
           <Text style={[T.figures.lead as never, { color: ink }]}>
             {toGo}
-            <Text style={[T.figures.lead_unit as never, { color: ink }]}> min</Text>
+            <Text style={[T.figures.lead_unit as never, { color: ink }]}>{` ${unit}`}</Text>
           </Text>
           <Label variant="lab" style={{ color: ink, marginTop: space['2'] }}>
             {eta}
