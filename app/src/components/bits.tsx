@@ -147,7 +147,7 @@ export function ListRow({
 }) {
   const t = useTokens();
 
-  const inner = (
+  const face = (
     <>
       {icon ? (
         <View style={styles.rowIcon}>
@@ -165,15 +165,28 @@ export function ListRow({
           </Words>
         ) : null}
       </View>
-      {right ? <View style={styles.rowRight}>{right}</View> : null}
     </>
   );
 
+  const tail = right ? <View style={styles.rowRight}>{right}</View> : null;
+
   if (!onPress) {
-    return <View style={[styles.row, { borderBottomColor: t.rule }]}>{inner}</View>;
+    return (
+      <View style={[styles.row, { borderBottomColor: t.rule }]}>
+        {face}
+        {tail}
+      </View>
+    );
   }
 
-  return (
+  /* A ROW THAT OPENS SOMETHING AND ALSO CARRIES ITS OWN ACTION IS NOT ONE
+     BUTTON. Saved stations put a 44px navigate target at the end of a row that
+     itself opens the station; wrapping the whole row would nest one control
+     inside another — which the web build reports as invalid and which, on a
+     phone, makes it a coin toss which of the two a thumb gets. So the tappable
+     part is the face, and anything in `right` stays outside it with its own
+     target. */
+  const pressable = (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? title}
@@ -181,12 +194,22 @@ export function ListRow({
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
-        styles.row,
-        { borderBottomColor: t.rule, opacity: disabled ? 0.45 : pressed ? 0.6 : 1 },
+        tail ? styles.rowFace : styles.row,
+        tail ? null : { borderBottomColor: t.rule },
+        { opacity: disabled ? 0.45 : pressed ? 0.6 : 1 },
       ]}
     >
-      {inner}
+      {face}
     </Pressable>
+  );
+
+  if (!tail) return pressable;
+
+  return (
+    <View style={[styles.row, { borderBottomColor: t.rule }]}>
+      {pressable}
+      {tail}
+    </View>
   );
 }
 
@@ -293,6 +316,8 @@ export function SplitAct({
 }
 
 const styles = StyleSheet.create({
+  /* the tappable part of a row that also carries its own action */
+  rowFace: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space['3'], minHeight: TAP },
   avatar: { borderRadius: radius['r-tap'], alignItems: 'center', justifyContent: 'center' },
   avatarTap: { alignItems: 'center', justifyContent: 'center' },
   flag: { flexDirection: 'row', alignItems: 'center', gap: space['2'] },

@@ -179,7 +179,11 @@ export function Charging() {
             <MoneyLine label="Total so far" value={ghs(estimate)} kind="total" />
           </>
         ) : (
-          <Words variant="note">The tariff could not be read, so nothing is estimated here.</Words>
+          <Words variant="note">
+            {loading
+              ? 'Reading the tariff\u2026'
+              : 'The tariff could not be read, so nothing is estimated here.'}
+          </Words>
         )}
 
         <GroupHead title="This session" />

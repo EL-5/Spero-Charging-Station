@@ -19,6 +19,9 @@ export type PublishedTariff = {
 export function useTariff() {
   const [tariff, setTariff] = useState<PublishedTariff | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /* NOT YET READ IS NOT THE SAME AS COULD NOT BE READ. Without this, every
+     screen that quotes a price has to treat its first frame as a failure. */
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let live = true;
@@ -33,11 +36,12 @@ export function useTariff() {
         if (!live) return;
         setTariff(data ?? null);
         setError(e?.message ?? null);
+        setLoading(false);
       });
     return () => {
       live = false;
     };
   }, []);
 
-  return { tariff, error };
+  return { tariff, error, loading };
 }
