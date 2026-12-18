@@ -119,6 +119,14 @@ export function Scan() {
               The code is printed on the front of the unit, above the cable holster. Hold the
               phone about a hand&apos;s width away. It reads in sunlight.
             </Words>
+            {/* The Simulator has no camera hardware, so the viewfinder sits
+                black there and nothing will ever be read. Saying so costs one
+                line and saves whoever is testing from concluding the scanner
+                is broken. */}
+            <Words variant="note" style={styles.under}>
+              On the iOS Simulator there is no camera, so this stays dark — type the bay ID
+              instead.
+            </Words>
           </>
         )}
       </Screen>
