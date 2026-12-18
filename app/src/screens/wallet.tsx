@@ -116,7 +116,7 @@ export function Wallet() {
       {low ? (
         <View style={styles.gap}>
           <Tip kind="warn" icon="alert">
-            {`A charge will not start below ${ghs(floor)} — the session fee plus five kWh. That is the database's rule, not the app's, so topping up is the only way past it.`}
+            {`A charge will not start below GHS ${ghs(floor)} — the session fee plus five kWh. That is the database's rule, not the app's, so topping up is the only way past it.`}
           </Tip>
         </View>
       ) : null}

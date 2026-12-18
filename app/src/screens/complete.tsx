@@ -130,7 +130,7 @@ export function Complete() {
           {tariff ? (
             <View style={styles.gap}>
               <Words variant="note">
-                {`Charged at the ${tariff.name} tariff in force when this session started: ${ghs(tariff.energy_per_kwh)} a kWh plus ${ghs(tariff.session_fee)}.`}
+                {`Charged at the ${tariff.name} tariff in force when this session started: GHS ${ghs(tariff.energy_per_kwh)} a kWh plus GHS ${ghs(tariff.session_fee)}.`}
               </Words>
             </View>
           ) : null}

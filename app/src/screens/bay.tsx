@@ -214,7 +214,7 @@ export function Bay({ bayId }: { bayId: string }) {
       {tariff ? (
         <View style={styles.gap}>
           <Tip icon="clock">
-            {`The idle fee starts ${tariff.idle_grace_min} minutes after your car stops drawing power. ${ghs(tariff.idle_per_min)} a minute after that.`}
+            {`The idle fee starts ${tariff.idle_grace_min} minutes after your car stops drawing power. GHS ${ghs(tariff.idle_per_min)} per minute after that.`}
           </Tip>
         </View>
       ) : null}
