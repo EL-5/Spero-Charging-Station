@@ -158,6 +158,12 @@ grant execute on function shim_meter_value(text, integer, bigint, timestamptz, b
   to service_role;
 
 -- ── so the app can say so rather than guess ────────────────────────────────
+-- stop_requested_at is APPENDED at the end rather than placed beside the
+-- session's other fields where it reads better. `create or replace view` can
+-- only add columns at the end; getting a tidier column order would mean
+-- dropping a live view, which is a destructive statement for a cosmetic gain.
+-- Column order in a view nobody selects by position is worth nothing. Not
+-- dropping a live view is worth something.
 create or replace view v_session_live as
 select
   s.id                                               as session_id,
@@ -165,7 +171,6 @@ select
   s.state,
   s.started_at,
   s.tariff_id,
-  s.stop_requested_at,
   r.taken_at                                         as as_at,
   r.energy_wh                                        as register_wh,
   greatest(0, coalesce(r.energy_wh, s.meter_start_wh) - s.meter_start_wh)
@@ -179,7 +184,8 @@ select
   m.idle_accrued_min,
   m.idle_amount,
   m.total,
-  (r.taken_at is null or now() - r.taken_at > interval '90 seconds') as stale
+  (r.taken_at is null or now() - r.taken_at > interval '90 seconds') as stale,
+  s.stop_requested_at
 from sessions s
 left join lateral (
   select mv.taken_at, mv.energy_wh, mv.power_w, mv.soc
@@ -200,3 +206,18 @@ where s.state in ('starting', 'charging', 'suspended', 'finishing')
 
 grant select on v_session_live to authenticated;
 revoke insert, update, delete on v_session_live from anon, authenticated;
+
+-- ── proved against the live database before any hardware ran ───────────────
+-- A test session (SPR-T1, is_test) on a free bay, driven through the real
+-- function:
+--
+--   55% → stop_now false
+--   80% → stop_now true, transaction 9001, "state of charge 80% reached the
+--         driver's 80% limit"
+--   85% → stop_now FALSE — the claim is already taken, so no second stop is
+--         ever asked for however many readings follow
+--
+-- v_session_live returned 0 rows to a caller who is neither that driver nor
+-- staff. The running figure read GHS 156.00 (28.000 kWh x 5.50 + 2.00) and the
+-- receipt the close trigger then wrote read GHS 156.00. One function, one
+-- figure.
