@@ -1,10 +1,36 @@
-import { Camera, Map, Marker } from '@maplibre/maplibre-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import { Tip } from '@/components/bits';
 import { Label } from '@/components/type';
 import { useScheme, useTokens } from '@/hooks/use-theme';
 import { ACCRA, TILE_CREDIT, plotStyle } from '@/lib/plot-style';
+
+/* THE RENDERER IS LOADED AT RUN TIME, NOT AT IMPORT.
+   MapLibre wraps a native SDK, so it exists in a development build and in a
+   store build and does not exist in Expo Go. A top-level import would take
+   the whole app down in Expo Go the moment anything reached this file —
+   which would cost the phone preview that this product has been checked on
+   all the way through. Loaded this way, Expo Go keeps working everywhere and
+   this one component says the plot is a build thing. */
+type MapLibre = {
+  Camera: React.ComponentType<Record<string, unknown>>;
+  Map: React.ComponentType<Record<string, unknown>>;
+  Marker: React.ComponentType<Record<string, unknown>>;
+};
+
+let renderer: MapLibre | null | undefined;
+
+function maplibre(): MapLibre | null {
+  if (renderer !== undefined) return renderer;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const m = require('@maplibre/maplibre-react-native');
+    renderer = m?.Map ? (m as MapLibre) : null;
+  } catch {
+    renderer = null;
+  }
+  return renderer;
+}
 
 export type Pin = {
   id: string;
@@ -43,6 +69,16 @@ export function Plot({
   const t = useTokens();
   const scheme = useScheme();
   const style = plotStyle(scheme);
+  const ml = maplibre();
+
+  if (!ml) {
+    return (
+      <Tip icon="map">
+        The surveyed plot needs the native map renderer, which is in a development build and not
+        in Expo Go. Everything else on this screen is the same in both.
+      </Tip>
+    );
+  }
 
   if (!style) {
     return (
@@ -58,7 +94,7 @@ export function Plot({
 
   return (
     <View style={[styles.frame, { height, borderColor: t['rule-2'], backgroundColor: t['paper-lo'] }]}>
-      <Map
+      <ml.Map
         style={styles.fill}
         mapStyle={style as never}
         /* The renderer's own furniture is off: this product draws its own
@@ -70,9 +106,9 @@ export function Plot({
         touchRotate={false}
         touchPitch={false}
       >
-        <Camera center={[centre.lon, centre.lat]} zoom={zoom} />
+        <ml.Camera center={[centre.lon, centre.lat]} zoom={zoom} />
         {pins.map((p) => (
-          <Marker key={p.id} id={p.id} lngLat={[p.lon, p.lat]} anchor="center" onPress={p.onPress}>
+          <ml.Marker key={p.id} id={p.id} lngLat={[p.lon, p.lat]} anchor="center" onPress={p.onPress}>
             <View style={styles.pin} pointerEvents="none">
               {/* the map's own instrument, as the onboarding survey draws it:
                   a crosshair in ink, never the emblem — the mark is not
@@ -88,9 +124,9 @@ export function Plot({
                 </Label>
               ) : null}
             </View>
-          </Marker>
+          </ml.Marker>
         ))}
-      </Map>
+      </ml.Map>
 
       {/* OpenStreetMap's credit, set in the product's own type rather than in
           a renderer badge */}
