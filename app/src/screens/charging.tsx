@@ -55,7 +55,55 @@ export function Charging() {
   if (!loading && charge && !open) {
     return <Redirect href={{ pathname: '/complete', params: { id: charge.id } }} />;
   }
-  if (!loading && !charge) return <Redirect href="/home" />;
+  /* CHARGING IS A TAB, AND A TAB MUST NOT BOUNCE.
+     This used to redirect to Home when no charge was running — so tapping
+     CHARGING drew the whole screen from nulls for a moment and then threw the
+     driver back where they came from. It reads as the app refusing to open,
+     and the dashes it flashes on the way out look like a charge that has gone
+     wrong. A tab in a tab bar always opens, and says what it has. */
+  if (loading && !charge) {
+    return (
+      <Screen head={<NavBar title="Charging" />} tabs={<TabBar live={false} />}>
+        <View style={styles.pad}>
+          <Words variant="note">Looking for a charge…</Words>
+        </View>
+      </Screen>
+    );
+  }
+
+  if (!charge) {
+    return (
+      <Screen
+        /* The actuator. Starting energy is the one thing this screen can do
+           when there is nothing to stop, so it is the one orange field — and
+           the screen has to declare it, or the guard throws in development. */
+        act
+        head={<NavBar title="Charging" />}
+        tabs={<TabBar live={false} />}
+        dock={
+          <Dock>
+            <Button label="Scan a bay" tone="act" onPress={() => router.push('/scan')} />
+          </Dock>
+        }
+      >
+        <View style={styles.pad}>
+          <Group>
+            <GroupHead title="Nothing charging" />
+            <Words variant="note" style={styles.under}>
+              When a charge is running this is where it lives — what the bay is delivering, what
+              it has cost so far, and the button that stops it. Scan the code on a bay to start
+              one.
+            </Words>
+          </Group>
+          <View style={styles.gap}>
+            <Tip icon="info">
+              Your past charges are under History, with the receipt for each.
+            </Tip>
+          </View>
+        </View>
+      </Screen>
+    );
+  }
 
   const car = vehicles.find((v) => v.is_default) ?? vehicles[0];
   const km = car && kwh != null ? Math.round(kwh * car.km_per_kwh) : null;

@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { NativeModules, StyleSheet, TurboModuleRegistry, View } from 'react-native';
 
 import { Tip } from '@/components/bits';
 import { Label } from '@/components/type';
@@ -20,8 +20,43 @@ type MapLibre = {
 
 let renderer: MapLibre | null | undefined;
 
+/**
+ * Is the NATIVE side of MapLibre in this binary?
+ *
+ * Asking this first, before requiring the package, is the whole trick. The
+ * package's own entry point reaches TurboModuleRegistry.getEnforcing() while
+ * it is still being evaluated — `getEnforcing` is named for what it does, and
+ * it throws. Wrapping the require in try/catch is not enough in practice:
+ * Metro caches a module that threw and rethrows on every later require, and in
+ * a release build the throw can escape before our catch is installed. So we
+ * ask the non-enforcing form, which answers null instead of throwing, and
+ * never touch the package unless the answer is yes.
+ *
+ * This is also what makes a STALE DEVELOPMENT BUILD survive. A build made
+ * before the MapLibre config plugin was added has the JavaScript and not the
+ * native module, and looks exactly like Expo Go from in here: the import
+ * resolves, the component mounts, and MLRNCameraModule is not registered.
+ */
+function nativeIsPresent(): boolean {
+  try {
+    if (TurboModuleRegistry?.get?.('MLRNCameraModule')) return true;
+  } catch {
+    /* older runtimes throw rather than answer; fall through */
+  }
+  try {
+    const nm = NativeModules as Record<string, unknown>;
+    return Boolean(nm.MLRNCameraModule ?? nm.MLRNModule ?? nm.MLNModule);
+  } catch {
+    return false;
+  }
+}
+
 function maplibre(): MapLibre | null {
   if (renderer !== undefined) return renderer;
+  if (!nativeIsPresent()) {
+    renderer = null;
+    return renderer;
+  }
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const m = require('@maplibre/maplibre-react-native');
@@ -74,8 +109,9 @@ export function Plot({
   if (!ml) {
     return (
       <Tip icon="map">
-        The surveyed plot needs the native map renderer, which is in a development build and not
-        in Expo Go. Everything else on this screen is the same in both.
+        The surveyed plot needs the native map renderer. It is in a development build made since
+        the map was added, and not in Expo Go. Everything else on this screen is the same in
+        both.
       </Tip>
     );
   }
