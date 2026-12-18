@@ -1,0 +1,127 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   SPERO Charge — GENERATED FROM design-system/tokens.json. DO NOT EDIT.
+   Run `python3 design-system/build.py` after changing the source, and
+   `python3 design-system/check.py` to prove the two outputs still agree.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+:root{
+  /* ramps — fixed values, never theme-swapped */
+  --stock-0:#FFFFFF; --stock-50:#F6F4F0; --stock-100:#EDEAE3; --stock-200:#D6D7D8; --stock-300:#B1B5BE;
+  --night-0:#05090F; --night-50:#0A111E; --night-100:#141D2D; --night-200:#253044; --night-300:#3E4A61; --night-400:#5A6E92;
+  --ink-50:#EEF1F7; --ink-100:#DAE1ED; --ink-200:#B6C2D9; --ink-300:#9AA6BC; --ink-400:#67748F; --ink-500:#51628A; --ink-600:#2B4A7E; --ink-700:#183870; --ink-800:#0F2348; --ink-900:#0A1628;
+  --nink-0:#F7F5F1; --nink-100:#DCD8D0; --nink-200:#A7B4CB; --nink-300:#5A6E92;
+  --sun-50:#FDF1E2; --sun-100:#FCE8CE; --sun-200:#F9CF9B; --sun-300:#F6A33C; --sun-400:#F09000; --sun-500:#E88000; --sun-600:#D47600; --sun-700:#A85A00; --sun-800:#6B3A00; --sun-900:#452600;
+  --grass-50:#F1F8E3; --grass-100:#E4F3CE; --grass-200:#C9E79D; --grass-300:#96D341; --grass-400:#82C62B; --grass-500:#70B818; --grass-600:#64A414; --grass-700:#46740E; --grass-800:#2F4F08; --grass-900:#1C3105;
+  --red-50:#FDEEEB; --red-100:#F8DED9; --red-300:#FF7A66; --red-500:#F05437; --red-700:#C02718; --red-900:#7F1709;
+  --yellow-100:#FDF2CC; --yellow-300:#FBE08A; --yellow-500:#F5C518; --yellow-800:#6F5300;
+  --grey-200:#D5D7DA; --grey-400:#9AA0A8; --grey-600:#5F6670; --grey-800:#3A3F47;
+
+  /* space · the 4px rule binds every padding, margin, gap and tap box */
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:20px; --s-6:24px; --s-8:32px; --s-10:40px; --s-12:48px; --s-16:64px;
+  --gutter:20px;
+  --r-0:0px; --r-tap:999px;  /* the whole radius system: round means tappable */
+  --tap:44px;
+
+  /* motion. There is no elevation token, in either theme: depth is size,
+     space and the ruling system. */
+  --t-press:120ms; --t-state:180ms; --t-sheet:240ms; --t-screen:320ms; --t-sweep:900ms;
+  --ease:cubic-bezier(.2,.8,.2,1);
+
+  --f-d:Archivo,"Archivo SemiBold",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-m:"Azeret Mono","Azeret Mono Thin",ui-monospace,SFMono-Regular,"SF Mono","DejaVu Sans Mono",Menlo,Consolas,monospace;
+}
+
+/* theme · paper — the default, because the app is read outdoors */
+:root,:root[data-app="light"],.t-paper{
+  --paper:#F6F4F0;
+  --paper-hi:#FFFFFF;
+  --paper-lo:#EDEAE3;
+  --paper-over:#FFFFFF;
+  --rule:#D6D7D8;
+  --rule-2:#67748F;
+  --ink:#0F2348;
+  --ink-2:#183870;
+  --ink-3:#51628A;
+  --ink-dis:#67748F;
+  --money:#A85A00;
+  --ready:#46740E;
+  --stop-fig:#C02718;
+  --caution-fig:#6F5300;
+  --off:#5F6670;
+  --stop:#C02718;
+  --on-stop:#FFFFFF;
+  --focus:#A85A00;
+  color-scheme:light;
+}
+
+/* theme · night — the same plate on dark stock, never an inversion */
+:root[data-app="dark"],.t-panel{
+  --paper:#0A111E;
+  --paper-hi:#141D2D;
+  --paper-lo:#05090F;
+  --paper-over:#141D2D;
+  --rule:#253044;
+  --rule-2:#5A6E92;
+  --ink:#F7F5F1;
+  --ink-2:#DCD8D0;
+  --ink-3:#A7B4CB;
+  --ink-dis:#5A6E92;
+  --money:#E88000;
+  --ready:#70B818;
+  --stop-fig:#FF7A66;
+  --caution-fig:#F5C518;
+  --off:#9AA0A8;
+  --stop:#FF7A66;
+  --on-stop:#05090F;
+  --focus:#E88000;
+  color-scheme:dark;
+}
+
+/* fields — theme-locked, deliberately, in BOTH themes. A painted sign
+   does not change colour when the sun goes down. */
+:root,:root[data-app="light"],:root[data-app="dark"],.t-paper,.t-panel{
+  --on-field:#0F2348;
+  --field-sun:#E88000;
+  --field-sun-press:#D47600;
+  --field-grass:#70B818;
+  --field-grass-press:#64A414;
+  --field-caution:#F5C518;
+  --field-plate:#FFFFFF;
+  --field-rule:rgba(15,35,72,.30);
+}
+
+/* type — words in Archivo, every figure and every label in Azeret Mono */
+.t-h1{font:800 32px/1.0 var(--f-d);letter-spacing:-0.035em;color:var(--ink)}
+.t-h2{font:700 22px/1.1 var(--f-d);letter-spacing:-0.025em;color:var(--ink)}
+.t-h3{font:700 17px/1.25 var(--f-d);letter-spacing:-0.015em;color:var(--ink)}
+.t-name{font:700 19px/1.15 var(--f-d);letter-spacing:-0.02em;color:var(--ink)}
+.t-body{font:400 15px/1.5 var(--f-d);letter-spacing:0em;color:var(--ink-2)}
+.t-note{font:400 13px/1.5 var(--f-d);letter-spacing:0em;color:var(--ink-3)}
+
+.f-mega,.f-lead,.f-board,.f-row,.f-sm{font-family:var(--f-m);font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;color:var(--ink);white-space:nowrap}
+.f-mega{font-weight:700;font-size:118px;line-height:0.8;letter-spacing:-0.05em}
+.f-lead{font-weight:700;font-size:38px;line-height:1.0;letter-spacing:-0.03em}
+.f-board{font-weight:700;font-size:26px;line-height:1.0;letter-spacing:-0.03em}
+.f-row{font-weight:500;font-size:15px;line-height:1.1;letter-spacing:-0.005em}
+.f-sm{font-weight:400;font-size:12.5px;line-height:1.3;letter-spacing:0.02em;color:var(--ink-3)}
+
+/* the unit rides with the figure, never as an element a layout can orphan */
+.f-mega .u{font:700 28px/1 var(--f-m)}
+.f-lead .u{font:600 16px/1 var(--f-m)}
+.f-board .u{font:600 13px/1 var(--f-m)}
+.f-row .u{font:500 11px/1 var(--f-m)}
+
+.lab{font:600 10.5px/1 var(--f-m);letter-spacing:0.17em;text-transform:uppercase;color:var(--ink-3)}
+.lab-i{font:600 10.5px/1 var(--f-m);letter-spacing:0.17em;text-transform:uppercase;color:var(--ink)}
+.lab-sm{font:600 9.5px/1 var(--f-m);letter-spacing:0.16em;text-transform:uppercase;color:var(--ink-3)}
+.lab-lg{font:600 13px/1 var(--f-m);letter-spacing:0.2em;text-transform:uppercase;color:var(--ink)}
+.btn-sub{font:500 11px/1 var(--f-m);letter-spacing:0.1em;text-transform:uppercase;color:var(--ink)}
+
+/* role tints. These are the ONLY ways a figure is coloured. */
+.is-money{color:var(--money)}
+.is-ready{color:var(--ready)}
+.is-stop{color:var(--stop-fig)}
+.is-caution{color:var(--caution-fig)}
+.is-off{color:var(--off)}
+.is-mute{color:var(--ink-3)}
+.num{font-variant-numeric:tabular-nums!important;font-feature-settings:"tnum" 1}

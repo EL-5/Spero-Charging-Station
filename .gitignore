@@ -14,3 +14,9 @@ steve/application-docker.properties
 **/supabase/.temp/
 supabase/.env.local
 .venv/
+
+# the console
+console/.next/
+console/node_modules/
+console/.env.local
+console/AGENTS.md
