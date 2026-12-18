@@ -76,9 +76,29 @@ const stop = () => {
 Deno.addSignalListener('SIGINT', stop);
 Deno.addSignalListener('SIGTERM', stop);
 
-console.log(`\nrouter on http://localhost:${ROUTER_PORT}  (POST /<function-name>)\n`);
+/* THE ROUTER LISTENS ON EVERY INTERFACE, THE FUNCTIONS ON NONE.
+   A phone running the APK has to reach this router across the Wi-Fi, so the
+   hostname is stated rather than left to a Deno default that has changed
+   before. The child functions stay on 127.0.0.1 (see DENO_SERVE_ADDRESS
+   above) because nothing outside this machine has any business calling them
+   directly — the router is the only door. */
+const LAN = Deno.networkInterfaces()
+  .filter((n) => n.family === "IPv4" && n.address !== "127.0.0.1")
+  .map((n) => n.address);
 
-Deno.serve({ port: ROUTER_PORT }, async (req) => {
+console.log(`\nrouter on http://localhost:${ROUTER_PORT}  (POST /<function-name>)`);
+if (LAN.length) {
+  console.log(`\nFor a phone on this Wi-Fi, app/.env wants one of:`);
+  for (const ip of LAN) console.log(`  EXPO_PUBLIC_FUNCTIONS_URL=http://${ip}:${ROUTER_PORT}`);
+  console.log(
+    `\nIf the phone cannot reach it, macOS is firewalling the port:\n` +
+    `  System Settings > Network > Firewall > Options, and allow deno.\n`,
+  );
+} else {
+  console.log(`\nNo LAN address — a phone will not be able to reach this.\n`);
+}
+
+Deno.serve({ port: ROUTER_PORT, hostname: "0.0.0.0" }, async (req) => {
   const name = new URL(req.url).pathname.replace(/^\/+|\/+$/g, '');
   const port = ports.get(name);
   if (!port) {
