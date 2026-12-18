@@ -37,6 +37,12 @@ export type ReceiptSession = {
   ended_at: string | null;
   stop_reason: string | null;
   site_id: string;
+  /** The car's own reading at both ends, when the charger reported it. Null
+   *  until the gateway mirrors meter values, so every screen that reads these
+   *  must cope with not knowing. */
+  soc_start: number | null;
+  soc_end: number | null;
+  vehicle_id: string | null;
 };
 
 export function useReceipt(sessionId: string | undefined) {
@@ -55,7 +61,7 @@ export function useReceipt(sessionId: string | undefined) {
     const [s, c, l] = await Promise.all([
       supabase
         .from('sessions')
-        .select('id, reference, state, started_at, ended_at, stop_reason, site_id')
+        .select('id, reference, state, started_at, ended_at, stop_reason, site_id, soc_start, soc_end, vehicle_id')
         .eq('id', sessionId)
         .maybeSingle<ReceiptSession>(),
       supabase

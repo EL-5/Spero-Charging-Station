@@ -8,8 +8,10 @@ import { Dock, NavBar } from '@/components/chrome';
 import { Scale } from '@/components/scale';
 import { Screen } from '@/components/screen';
 import { Label, Words } from '@/components/type';
+import { useChargeLimit } from '@/hooks/use-charge-limit';
 import { useReceipt } from '@/hooks/use-receipt';
 import { useTariff } from '@/hooks/use-tariff';
+import { useGarage } from '@/hooks/use-vehicles';
 import { ghs } from '@/lib/money';
 import { space } from '@/theme';
 
@@ -39,6 +41,28 @@ export function Complete() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { session, charges, lines, siteName, loading, error } = useReceipt(id);
   const { tariff } = useTariff();
+  const { vehicles } = useGarage();
+  const { limit } = useChargeLimit();
+
+  /* the car this session was charged into, not whichever car is default now */
+  const car =
+    vehicles.find((v) => v.id === session?.vehicle_id) ??
+    vehicles.find((v) => v.is_default) ??
+    null;
+
+  /* THE GAUGE READS STATE OF CHARGE WHEN THE CHARGER REPORTED IT, AND SAYS SO
+     WHEN IT DID NOT. OCPP 1.6 carries state of charge in meter values; until
+     the gateway mirrors those, soc_start and soc_end are null and this screen
+     draws what it actually has — energy against the car's usable figure — under
+     a heading that says energy rather than state of charge. */
+  const socEnd = session?.soc_end ?? null;
+  const socStart = session?.soc_start ?? null;
+  const km =
+    car && charges ? Math.round(Number(charges.energy_kwh) * car.km_per_kwh) : null;
+  const toGo =
+    car && socEnd != null && limit != null && socEnd < limit
+      ? (((limit - socEnd) / 100) * car.usable_kwh).toFixed(1)
+      : null;
 
   const [cedi, pes] = charges ? Number(charges.total).toFixed(2).split('.') : ['—', ''];
   const mins =
@@ -72,7 +96,7 @@ export function Complete() {
 
       {siteName ? (
         <Words variant="body">
-          {`At ${siteName}. The cable is unlocked — take it out and the bay is free for the next car.`}
+          {`${km != null ? `${km} km of range added at ${siteName}` : `At ${siteName}`}. The cable is unlocked — take it out and the bay is free for the next car.`}
         </Words>
       ) : null}
 
@@ -96,21 +120,45 @@ export function Complete() {
       {charges ? (
         <>
           <GroupHead
-            title="State of charge"
+            title={socEnd != null ? 'State of charge' : 'Energy delivered'}
             right={<Label variant="lab">{`${clock(session?.started_at ?? null)} – ${clock(session?.ended_at ?? null)}`}</Label>}
           />
           <Scale
-            value={Math.min(100, (Number(charges.energy_kwh) / 60.5) * 100)}
+            value={
+              socEnd != null
+                ? socEnd
+                : car
+                  ? Math.min(100, (Number(charges.energy_kwh) / car.usable_kwh) * 100)
+                  : 0
+            }
             setpoint={null}
             state="idle"
-            head={`${Number(charges.energy_kwh).toFixed(1)} kWh`}
-            label="Energy delivered"
+            head={socEnd != null ? `${socEnd}%` : `${Number(charges.energy_kwh).toFixed(1)} kWh`}
+            label={socEnd != null ? 'State of charge' : 'Energy delivered'}
           />
+          {socEnd != null && socStart != null ? (
+            <Words variant="note" style={styles.undernote}>
+              {`${socStart}% when you plugged in, ${socEnd}% when it stopped.${
+                limit != null
+                  ? ` You set the limit at ${limit}%${toGo ? `, so there was ${toGo} kWh still to go` : ''}.`
+                  : ''
+              }`}
+            </Words>
+          ) : (
+            <Words variant="note" style={styles.undernote}>
+              The charger did not report your car&apos;s state of charge for this session, so the
+              reading above is the energy delivered{car ? ` against the ${car.usable_kwh} kWh this car holds` : ''}.
+            </Words>
+          )}
 
           <Board top>
             <Cell label="Energy" value={Number(charges.energy_kwh).toFixed(1)} unit="kWh" />
             <Cell label="Plugged in" value={mins != null ? `${mins}` : '—'} unit="min" />
-            <Cell label="Idle charged" value={`${charges.idle_min}`} unit="min" />
+            {km != null ? (
+              <Cell label="Range added" value={`${km}`} unit="km" />
+            ) : (
+              <Cell label="Idle charged" value={`${charges.idle_min}`} unit="min" />
+            )}
           </Board>
 
           <GroupHead title="What you paid" right={<Label variant="lab">{charges.currency}</Label>} />
@@ -147,6 +195,7 @@ export function Complete() {
 }
 
 const styles = StyleSheet.create({
+  undernote: { marginTop: space['2'] },
   gap: { marginTop: space['5'] },
   centre: { flexDirection: 'row', justifyContent: 'center' },
 });
