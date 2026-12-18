@@ -95,7 +95,7 @@ export function Favorites() {
                 sub={[
                   wayTo(at, s).km != null ? `${fmtKm(wayTo(at, s).km)} km` : null,
                   `${s.power_ceiling_kw ?? '—'} kW`,
-                  hours(s),
+                  wayTo(at, s).km != null ? null : hours(s),
                 ]
                   .filter(Boolean)
                   .join(' · ')}
@@ -137,7 +137,7 @@ export function Favorites() {
             sub={[
                   wayTo(at, s).km != null ? `${fmtKm(wayTo(at, s).km)} km` : null,
                   `${s.power_ceiling_kw ?? '—'} kW`,
-                  hours(s),
+                  wayTo(at, s).km != null ? null : hours(s),
                 ]
                   .filter(Boolean)
                   .join(' · ')}

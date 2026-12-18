@@ -7,6 +7,7 @@ import { Button } from '@/components/button';
 import { Dock, NavBar } from '@/components/chrome';
 import { Screen } from '@/components/screen';
 import { Words } from '@/components/type';
+import { Plot } from '@/components/plot';
 import { useBays } from '@/hooks/use-bays';
 import { useSites } from '@/hooks/use-sites';
 import { useTariff } from '@/hooks/use-tariff';
@@ -73,6 +74,20 @@ export function Navigate() {
               ? 'SPERO does not know where this phone is, so there is no distance to work out. Turn location on for SPERO and this fills in.'
               : 'Finding where this phone is…'}
       </Words>
+
+      {site?.lat != null && site?.lon != null ? (
+        <View style={styles.gap}>
+          <Plot
+            height={330}
+            at={{ lat: site.lat, lon: site.lon }}
+            zoom={13}
+            pins={[
+              { id: site.site_id, lat: site.lat, lon: site.lon, reading: `${free}`, free: free > 0 },
+              ...(at ? [{ id: 'me', lat: at.lat, lon: at.lon }] : []),
+            ]}
+          />
+        </View>
+      ) : null}
 
       <GroupHead title="On arrival" />
       <Group>

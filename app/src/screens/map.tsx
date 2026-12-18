@@ -10,6 +10,7 @@ import { Icon } from '@/components/icon';
 import { ListRow } from '@/components/bits';
 import { Screen } from '@/components/screen';
 import { Label, Words } from '@/components/type';
+import { Plot } from '@/components/plot';
 import { useSites, type SiteRow } from '@/hooks/use-sites';
 import { useTariff } from '@/hooks/use-tariff';
 import { useTokens } from '@/hooks/use-theme';
@@ -157,13 +158,20 @@ export function Map() {
             key={s.site_id}
             icon="pin"
             title={s.name ?? '—'}
-            sub={[
-              s.code,
-              wayTo(at, s).km != null ? `${fmtKm(wayTo(at, s).km)} km` : s.area,
-              s.power_ceiling_kw ? `${s.power_ceiling_kw} kW` : null,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
+            /* km · min · kW once the phone knows where it is; the area
+               instead while it does not, because three facts and a place name
+               will not fit on one line at 372px. */
+            sub={
+              wayTo(at, s).km != null
+                ? [
+                    `${fmtKm(wayTo(at, s).km)} km`,
+                    `${wayTo(at, s).mins} min`,
+                    s.power_ceiling_kw ? `${s.power_ceiling_kw} kW` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
+                : [s.code, s.area].filter(Boolean).join(' · ')
+            }
             onPress={() => setSelected(s.site_id)}
             accessibilityLabel={`${s.name}, ${s.free ?? 0} of ${s.total ?? 0} free`}
             right={
@@ -184,10 +192,20 @@ export function Map() {
       </View>
 
       <View style={styles.gap}>
-        <Tip icon="map">
-          The surveyed plot in the design goes here. It needs a map provider and a key, which is a
-          commercial decision — the stations, counts and distances below are the real ones either way.
-        </Tip>
+        <Plot
+          height={330}
+          at={at}
+          pins={shown
+            .filter((s) => s.lat != null && s.lon != null)
+            .map((s) => ({
+              id: s.site_id,
+              lat: s.lat as number,
+              lon: s.lon as number,
+              reading: `${s.free ?? 0}`,
+              free: (s.free ?? 0) > 0,
+              onPress: () => setSelected(s.site_id),
+            }))}
+        />
       </View>
     </Screen>
   );
